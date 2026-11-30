@@ -163,7 +163,6 @@ print.summary.meta <- function(x,
                                ...
                                ) {
   
-  
   #
   #
   # (1) Check for summary.meta object
@@ -177,65 +176,45 @@ print.summary.meta <- function(x,
   #
   args <- list(...)
   #
-  if (anyDuplicated(names(args)) || anyDuplicated(names(test)) ||
-      anyDuplicated(names(print)) ||
-      anyDuplicated(names(digits)))
-    stop("Formatting arguments must not be duplicated.", call. = FALSE)
+  if (anyDuplicated(names(args)))
+    stop("Duplicated arguments in '...'.", call. = FALSE)
   #
   # Columns shown when printing
   #
   print.list <-
     merge_legacy(print, args,
-                 print_defaults(x.meta, "summary.meta", func = "print"))
+                 print_defaults(x.meta, "summary.meta", func = "print"),
+                 check_unknown = TRUE)
   #
-  print.settings <- print.list$res
+  print <- print.list$res
   args <- print.list$args
   #
   if (print.list$miss[["subgroup.name"]])
-    print.settings["subgroup.name"] <- NULL
+    print["subgroup.name"] <- NULL
   #
-  print.tau2 <- print.settings[["tau2"]]
-  print.tau2.ci <- print.settings[["tau2.ci"]]
-  print.tau <- print.settings[["tau"]]
-  print.tau.ci <- print.settings[["tau.ci"]]
-  print.Q <- print.settings[["Q"]]
-  print.I2 <- print.settings[["I2"]]
-  print.I2.ci <- print.settings[["I2.ci"]]
-  print.H <- print.settings[["H"]]
-  print.Rb <- print.settings[["Rb"]]
+  chklogical_list(print, NULL.ok = c("CMH", "subgroup.name"))
   #
   # Digits used to round results
   #
   digits <- as_named_list(digits)
   digits.list <-
-    merge_legacy(digits, args, digits_defaults("summary.meta", func = "print"))
+    merge_legacy(digits, args, digits_defaults("summary.meta", func = "print"),
+                 check_unknown = TRUE)
   #
-  digits.settings <- digits.list$res
+  digits <- digits.list$res
   args <- digits.list$args
   #
-  digits <- digits.settings[["digits"]]
-  digits.se <- digits.settings[["se"]]
-  digits.stat <- digits.settings[["stat"]]
-  digits.pval <- digits.settings[["pval"]]
-  digits.tau2 <- digits.settings[["tau2"]]
-  digits.tau <- digits.settings[["tau"]]
-  digits.Q <- digits.settings[["Q"]]
-  digits.df <- digits.settings[["df"]]
-  digits.pval.Q <- digits.settings[["pval.Q"]]
-  digits.H <- digits.settings[["H"]]
-  digits.I2 <- digits.settings[["I2"]]
-  digits.prop <- digits.settings[["prop"]]
-  digits.weight <- digits.settings[["weight"]]
+  chknumeric_list(digits, strict = TRUE)
   #
   fbt <- x$x$func.backtransf
   abt <- x$x$args.backtransf
-  
   
   #
   #
   # (2) Check other arguments
   #
   #
+  
   error <- try(catch(enquo(sortvar), x.meta), silent = TRUE)
   #
   sortvar.in.data <- inherits(error, "try-error") || is.function(error)
@@ -298,31 +277,11 @@ print.summary.meta <- function(x,
   if (!is.null(irunit) && !is.na(irunit))
     chkchar(irunit)
   #
-  chknumeric(digits, min = 0, length = 1)
-  chknumeric(digits.se, min = 0, length = 1)
-  chknumeric(digits.stat, min = 0, length = 1)
-  chknumeric(digits.pval, min = 0, length = 1)
-  chknumeric(digits.tau2, min = 0, length = 1)
-  chknumeric(digits.tau, min = 0, length = 1)
-  chknumeric(digits.I2, min = 0, length = 1)
-  chknumeric(digits.prop, min = 0, length = 1)
-  chknumeric(digits.weight, min = 0, length = 1)
-  #
   chklogical(scientific.pval)
   chklogical(zero.pval)
   chklogical(JAMA.pval)
   #
   metainf.metacum <- inherits(x, "metainf") | inherits(x, "metacum")
-  #
-  chklogical(print.tau2)
-  chklogical(print.tau2.ci)
-  chklogical(print.tau)
-  chklogical(print.tau.ci)
-  chklogical(print.I2)
-  chklogical(print.I2.ci)
-  chklogical(print.H)
-  chklogical(print.Rb)
-  chklogical(print.Q)
   #
   chkchar(text.tau2, length = 1)
   chkchar(text.tau, length = 1)
@@ -387,12 +346,12 @@ print.summary.meta <- function(x,
   level.ma <- replaceNULL(x$level.ma, x$level.comb)
   level.predict <- x$level.predict
   
-  
   #
   #
   # (3) Some additional settings
   #
   #
+  
   ci.lab <- percent_label(level)
   #
   sm <- x$sm
@@ -416,12 +375,12 @@ print.summary.meta <- function(x,
   three.level <- !is.null(x$three.level) && any(x$three.level)
   n_of_1 <- !is.null(x$cycles)
   
-  
   #
   #
   # (4) Print title and details
   #
   #
+  
   is.metamiss <- inherits(x, "metamiss")
   show.imor <- is.metamiss &
     !is.null(x$IMOR.e) & !is.null(x$IMOR.c) &&
@@ -461,35 +420,35 @@ print.summary.meta <- function(x,
       #
       if (pscale == 1) {
         res <- cbind(res,
-                     p.e = formatN(round(x$event.e / x$n.e, digits.prop),
-                                   digits.prop, big.mark = big.mark))
+                     p.e = formatN(round(x$event.e / x$n.e, digits[["prop"]]),
+                                   digits[["prop"]], big.mark = big.mark))
         res <- cbind(res,
-                     p.c = formatN(round(x$event.c / x$n.c, digits.prop),
-                                   digits.prop, big.mark = big.mark))
+                     p.c = formatN(round(x$event.c / x$n.c, digits[["prop"]]),
+                                   digits[["prop"]], big.mark = big.mark))
       }
       else {
         res <- cbind(res,
                      events.e = formatN(round(pscale * x$event.e / x$n.e,
-                                              digits),
-                                        digits, "NA", big.mark = big.mark))
+                                              digits[["digits"]]),
+                                        digits[["digits"]], "NA", big.mark = big.mark))
         res <- cbind(res,
                      events.c = formatN(round(pscale * x$event.c / x$n.c,
-                                              digits),
-                                        digits, "NA", big.mark = big.mark))
+                                              digits[["digits"]]),
+                                        digits[["digits"]], "NA", big.mark = big.mark))
       }
     }
     else if (inherits(x, "metacont")) {
       res <- cbind(n.e = formatN(x$n.e, digits = 0,
                                  "NA", big.mark = big.mark),
-                   mean.e = formatN(round(x$mean.e, digits), digits,
+                   mean.e = formatN(round(x$mean.e, digits[["digits"]]), digits[["digits"]],
                                     "NA", big.mark = big.mark),
-                   sd.e = formatN(round(x$sd.e, digits.se), digits.se,
+                   sd.e = formatN(round(x$sd.e, digits[["se"]]), digits[["se"]],
                                   "NA", big.mark = big.mark),
                    n.c = formatN(x$n.c, digits = 0,
                                  "NA", big.mark = big.mark),
-                   mean.c = formatN(round(x$mean.c, digits), digits,
+                   mean.c = formatN(round(x$mean.c, digits[["digits"]]), digits[["digits"]],
                                     "NA", big.mark = big.mark),
-                   sd.c = formatN(round(x$sd.c, digits.se), digits.se,
+                   sd.c = formatN(round(x$sd.c, digits[["se"]]), digits[["se"]],
                                   "NA", big.mark = big.mark))
     }
     else if (inherits(x, "metacor")) {
@@ -498,40 +457,40 @@ print.summary.meta <- function(x,
                                "NA", big.mark = big.mark))
     }
     else if (inherits(x, "metagen")) {
-      res <- cbind(TE = formatN(round(x$TE, digits), digits,
+      res <- cbind(TE = formatN(round(x$TE, digits[["digits"]]), digits[["digits"]],
                                 "NA", big.mark = big.mark),
-                   seTE = formatN(round(x$seTE, digits.se), digits.se,
+                   seTE = formatN(round(x$seTE, digits[["se"]]), digits[["se"]],
                                   "NA", big.mark = big.mark))
     }
     else if (inherits(x, "metainc")) {
       res <- cbind(event.e = formatN(x$event.e, digits = 0,
                                      "NA", big.mark = big.mark),
-                   time.e = formatN(round(x$time.e, digits), digits,
+                   time.e = formatN(round(x$time.e, digits[["digits"]]), digits[["digits"]],
                                     "NA", big.mark = big.mark),
                    event.c = formatN(x$event.c, digits = 0,
                                      "NA", big.mark = big.mark),
-                   time.c = formatN(round(x$time.c, digits), digits,
+                   time.c = formatN(round(x$time.c, digits[["digits"]]), digits[["digits"]],
                                     "NA", big.mark = big.mark))
       #
       if (irscale == 1) {
         res <- cbind(res,
                      rate.e = formatN(round(x$event.e / x$time.e,
-                                            digits.prop),
+                                            digits[["prop"]]),
                                       big.mark = big.mark))
         res <- cbind(res,
                      rate.c = formatN(round(x$event.c / x$time.c,
-                                            digits.prop),
+                                            digits[["prop"]]),
                                       big.mark = big.mark))
       }
       else {
         res <- cbind(res,
                      events.e = formatN(round(irscale * x$event.e / x$n.e,
-                                              digits),
-                                        digits, "NA", big.mark = big.mark))
+                                              digits[["digits"]]),
+                                        digits[["digits"]], "NA", big.mark = big.mark))
         res <- cbind(res,
                      events.c = formatN(round(irscale * x$event.c / x$n.c,
-                                              digits),
-                                        digits, "NA", big.mark = big.mark))
+                                              digits[["digits"]]),
+                                        digits[["digits"]], "NA", big.mark = big.mark))
       }
     }
     else if (inherits(x, "metaprop")) {
@@ -541,36 +500,36 @@ print.summary.meta <- function(x,
                                "NA", big.mark = big.mark))
       if (pscale == 1)
         res <- cbind(res,
-                     p = formatN(round(x$event / x$n, digits.prop),
-                                 digits.prop, "NA", big.mark = big.mark))
+                     p = formatN(round(x$event / x$n, digits[["prop"]]),
+                                 digits[["prop"]], "NA", big.mark = big.mark))
       else
         res <- cbind(res,
-                     events = formatN(round(pscale * x$event / x$n, digits),
-                                      digits, "NA", big.mark = big.mark))
+                     events = formatN(round(pscale * x$event / x$n, digits[["digits"]]),
+                                      digits[["digits"]], "NA", big.mark = big.mark))
     }
     else if (inherits(x, "metarate")) {
       res <- cbind(event = formatN(x$event, digits = 0,
                                    "NA", big.mark = big.mark),
-                   time = formatN(x$time, digits = digits,
+                   time = formatN(x$time, digits = digits[["digits"]],
                                   "NA", big.mark = big.mark))
       if (irscale == 1)
         res <- cbind(res,
-                     rate = formatN(round(x$event / x$time, digits.prop),
-                                    digits.prop, "NA", big.mark = big.mark))
+                     rate = formatN(round(x$event / x$time, digits[["prop"]]),
+                                    digits[["prop"]], "NA", big.mark = big.mark))
       else
         res <- cbind(res,
                      events = formatN(round(irscale * x$event / x$time,
-                                            digits),
-                                      digits, "NA", big.mark = big.mark))
+                                            digits[["digits"]]),
+                                      digits[["digits"]], "NA", big.mark = big.mark))
       if (!is.null(x$n))
         res <- cbind(res,
                      n = formatN(x$n, digits = 0,
                                  "NA", big.mark = big.mark))
     }
     else {
-      res <- cbind(TE = formatN(round(x$TE, digits), digits,
+      res <- cbind(TE = formatN(round(x$TE, digits[["digits"]]), digits[["digits"]],
                                 "NA", big.mark = big.mark),
-                   seTE = formatN(round(x$seTE, digits), digits,
+                   seTE = formatN(round(x$seTE, digits[["digits"]]), digits[["digits"]],
                                   "NA", big.mark = big.mark))
     }
     #
@@ -617,12 +576,12 @@ print.summary.meta <- function(x,
     cat("\n")
   }
   
-  
   #
   #
   # (5) Print results for individual studies
   #
   #
+  
   if (k.all == 1 &&
       !(inherits(x, c("metaprop", "metarate")) |
         (inherits(x, "metabin") && x$sm %in% c("RR", "VE") &&
@@ -631,11 +590,12 @@ print.summary.meta <- function(x,
         (inherits(x, c("metacont", "metamean")) && x$method.ci == "t"))) {
     do.call(
       print.meta,
-       c(list(x.meta,
-              header = FALSE,
-              test = test,
-              print = print.settings,
-             digits = digits.settings,
+      c(list(x.meta,
+             header = FALSE,
+             test = test,
+             print = print[intersect(names(print),
+                                     names(print_defaults(x.meta, func = "print")))],
+             digits = digits[names(digits_defaults(func = "print"))],
              #
              backtransf = backtransf, pscale = pscale,
              irscale = irscale, irunit = irunit,
@@ -698,9 +658,9 @@ print.summary.meta <- function(x,
       uppTE[swap] <- tmp.l
     }
     #
-    TE <- round(TE, digits)
-    lowTE <- round(lowTE, digits)
-    uppTE <- round(uppTE, digits)
+    TE <- round(TE, digits[["digits"]])
+    lowTE <- round(lowTE, digits[["digits"]])
+    uppTE <- round(uppTE, digits[["digits"]])
     #
     if (!metainf.metacum) {
       if (common) {
@@ -716,10 +676,10 @@ print.summary.meta <- function(x,
             sum(w.common) > 0) {
           if (is.matrix(w.common))
             w.common.p <-
-              round(apply(w.common, 2, calcPercent), digits.weight)
+              round(apply(w.common, 2, calcPercent), digits[["weight"]])
           else
             w.common.p <-
-              round(calcPercent(w.common), digits.weight)
+              round(calcPercent(w.common), digits[["weight"]])
         }
         else
           w.common.p <- w.common
@@ -741,10 +701,10 @@ print.summary.meta <- function(x,
             sum(w.random) > 0) {
           if (is.matrix(w.random))
             w.random.p <-
-              round(apply(w.random, 2, calcPercent), digits.weight)
+              round(apply(w.random, 2, calcPercent), digits[["weight"]])
           else
             w.random.p <-
-              round(calcPercent(w.random), digits.weight)
+              round(calcPercent(w.random), digits[["weight"]])
         }
         else
           w.random.p <- w.random
@@ -778,33 +738,33 @@ print.summary.meta <- function(x,
       #
       is.random <- x$pooled == "random"
       #
-      I2 <- formatN(round(100 * x$I2, digits.I2), digits.I2, "")
+      I2 <- formatN(round(100 * x$I2, digits[["I2"]]), digits[["I2"]], "")
       #
-      pval <- formatPT(x$pval, digits = digits.pval,
+      pval <- formatPT(x$pval, digits = digits[["pval"]],
                        scientific = scientific.pval,
                        zero = zero.pval, JAMA = JAMA.pval,
                        lab.NA = "")
       #
-      tau2 <- formatN(round(x$tau2, digits.tau2), digits.tau2, "",
+      tau2 <- formatN(round(x$tau2, digits[["tau2"]]), digits[["tau2"]], "",
                       big.mark = big.mark)
-      tau <- formatN(round(x$tau, digits.tau), digits.tau, "",
+      tau <- formatN(round(x$tau, digits[["tau"]]), digits[["tau"]], "",
                      big.mark = big.mark)
       #
-      res <- cbind(formatN(round(TE, digits), digits, "",
+      res <- cbind(formatN(round(TE, digits[["digits"]]), digits[["digits"]], "",
                            big.mark = big.mark),
-                   formatCI(formatN(round(lowTE, digits), digits, "NA",
+                   formatCI(formatN(round(lowTE, digits[["digits"]]), digits[["digits"]], "NA",
                                     big.mark = big.mark),
-                            formatN(round(uppTE, digits), digits, "NA",
+                            formatN(round(uppTE, digits[["digits"]]), digits[["digits"]], "NA",
                                     big.mark = big.mark)),
                    pval,
-                   if (print.tau2) paste0(" ", tau2),
-                   if (print.tau) paste0(" ", tau),
-                   if (print.I2) paste0(" ", I2, ifelse(I2 == "", "", "%")))
+                   if (print[["tau2"]]) paste0(" ", tau2),
+                   if (print[["tau"]]) paste0(" ", tau),
+                   if (print[["I2"]]) paste0(" ", I2, ifelse(I2 == "", "", "%")))
       dimnames(res) <- list(x$studlab,
                             c(sm.lab, ci.lab, "p-value",
-                              if (print.tau2) text.tau2,
-                              if (print.tau) text.tau,
-                              if (print.I2) text.I2))
+                              if (print[["tau2"]]) text.tau2,
+                              if (print[["tau"]]) text.tau,
+                              if (print[["I2"]]) text.I2))
       #
       if (inherits(x, "metainf")) {
         if (!is.random)
@@ -830,12 +790,12 @@ print.summary.meta <- function(x,
                 func.transf = x$func.transf,
                 backtransf = backtransf, func.backtransf = x$func.backtransf,
                 #
-                big.mark = big.mark, digits = digits,
-                digits.tau = digits.tau,
+                big.mark = big.mark, digits = digits[["digits"]],
+                digits.tau = digits[["tau"]],
                 text.tau = text.tau, text.tau2 = text.tau2, text.I2 = text.I2,
                 #
-                print.tau2 = print.tau2, print.tau = print.tau,
-                print.I2 = print.I2)
+                print.tau2 = print[["tau2"]], print.tau = print[["tau"]],
+                print.I2 = print[["I2"]])
     }
     else {
       show.w.common  <-
@@ -845,17 +805,17 @@ print.summary.meta <- function(x,
         (overall | by) &
         (random && !all(is.na(w.random.p)))
       #
-      res <- cbind(formatN(round(TE, digits), digits, "NA",
+      res <- cbind(formatN(round(TE, digits[["digits"]]), digits[["digits"]], "NA",
                            big.mark = big.mark),
-                   formatCI(formatN(round(lowTE, digits), digits, "NA",
+                   formatCI(formatN(round(lowTE, digits[["digits"]]), digits[["digits"]], "NA",
                                     big.mark = big.mark),
-                            formatN(round(uppTE, digits), digits, "NA",
+                            formatN(round(uppTE, digits[["digits"]]), digits[["digits"]], "NA",
                                     big.mark = big.mark)),
                    if (show.w.common)
-                     formatN(w.common.p, digits.weight,
+                     formatN(w.common.p, digits[["weight"]],
                              big.mark = big.mark),
                    if (show.w.random)
-                     formatN(w.random.p, digits.weight,
+                     formatN(w.random.p, digits[["weight"]],
                              big.mark = big.mark),
                    if (three.level) as.character(x$cluster),
                    if (n_of_1) x$cycles,
@@ -864,12 +824,12 @@ print.summary.meta <- function(x,
                    if (show.imor) round(x$IMOR.c, 4),
                    if (!is.null(x$exclude))
                      ifelse(is.na(x$exclude), "",
-                     ifelse(x$exclude, "*", "")))
+                            ifelse(x$exclude, "*", "")))
       # Printout for a single proportion, mean difference or mean:
       if (k.all == 1) {
         #
-        print.stat <- FALSE
-        print.pval <- FALSE
+        print[["stat"]] <- FALSE
+        print[["pval"]] <- FALSE
         #
         if (!is.null(x$method.ci)) {
           if (x$method.ci == "t") {
@@ -882,20 +842,20 @@ print.summary.meta <- function(x,
               if (any(!is.na(x$statistic))) {
                 res <- cbind(res,
                              formatN(x$statistic,
-                                     digits = digits.stat,
+                                     digits = digits[["stat"]],
                                      big.mark = big.mark))
                 #
-                print.stat <- TRUE
+                print[["stat"]] <- TRUE
               }
               #
               if (any(!is.na(x$pval))) {
                 res <- cbind(res,
-                             formatPT(x$pval, digits = digits.pval,
+                             formatPT(x$pval, digits = digits[["pval"]],
                                       scientific = scientific.pval,
                                       zero = zero.pval, JAMA = JAMA.pval,
                                       lab.NA = ""))
                 #
-                print.pval <- TRUE
+                print[["pval"]] <- TRUE
               }
             }
           }            
@@ -907,12 +867,12 @@ print.summary.meta <- function(x,
             #
             if (any(!is.na(x$pval))) {
               res <- cbind(res,
-                           formatPT(x$pval, digits = digits.pval,
+                           formatPT(x$pval, digits = digits[["pval"]],
                                     scientific = scientific.pval,
                                     zero = zero.pval, JAMA = JAMA.pval,
                                     lab.NA = ""))
               #
-              print.pval <- TRUE
+              print[["pval"]] <- TRUE
             }
           }
           else if (x$method.ci == "WS")
@@ -969,9 +929,9 @@ print.summary.meta <- function(x,
                      if (n_of_1) "cycles",
                      if (by) subgroup.name,
                      if (!is.null(x$exclude)) "exclude",
-                     if (print.stat) "t",
-                     if (print.pval) "p-value")
-                   )
+                     if (print[["stat"]]) "t",
+                     if (print[["pval"]]) "p-value")
+              )
             prmatrix(res, quote = FALSE, right = TRUE)
             cat("\n")
           }
@@ -994,7 +954,7 @@ print.summary.meta <- function(x,
                 sm.details <-
                   paste0(sm.details,
                          "\n- Null hypothesis: effect is equal to ",
-                         format(round(x$null.effect * pscale, digits),
+                         format(round(x$null.effect * pscale, digits[["digits"]]),
                                 scientific = FALSE, big.mark = big.mark),
                          " events per ",
                          format(pscale, scientific = FALSE,
@@ -1038,12 +998,12 @@ print.summary.meta <- function(x,
       }
     }
     
-    
     #
     #
     # (6) Print result for meta-analysis
     #
     #
+    
     if (ma & !metainf.metacum) {
       if (!all(is.na(x$k)))
         cat("\n")
@@ -1051,11 +1011,12 @@ print.summary.meta <- function(x,
       attr(x.meta, ".print.study.results.") <- max(k.all, na.rm = TRUE) > 1
       do.call(
         print.meta,
-         c(list(x.meta,
-                header = FALSE,
-                test = test,
-                print = print.settings,
-               digits = digits.settings,
+        c(list(x.meta,
+               header = FALSE,
+               test = test,
+               print = print[intersect(names(print),
+                                       names(print_defaults(x.meta, func = "print")))],
+               digits = digits[names(digits_defaults(func = "print"))],
                #
                common = common, random = random,
                overall = overall,
@@ -1073,7 +1034,6 @@ print.summary.meta <- function(x,
       )
     }
   }
-  
   
   invisible(NULL)
 }

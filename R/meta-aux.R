@@ -1179,6 +1179,7 @@ drop_from_dots <- function(x, drop = NULL, replace = list(),
   for (old in drop) {
     if (!is.null(x[[old]])) {
       new <- replace[[old]]
+      #
       if (!is.null(new) && length(new) == 1 && nzchar(new))
         warning("Argument '", old, "' ignored; please use argument '",
                 new, "' instead.",
@@ -1191,9 +1192,9 @@ drop_from_dots <- function(x, drop = NULL, replace = list(),
       else
         warning("Argument '", old, "' ignored as it is set internally.",
                 call. = FALSE)
-      #
-      x[[old]] <- NULL
     }
+    #
+    x[[old]] <- NULL
   }
   #
   x
@@ -1226,20 +1227,39 @@ warn_ignore_dots <- function(x, func = "") {
 
 merge_legacy <- function(x, args, default,
                          prefix = deparse(substitute(x)),
-                         inherit = NULL, warn = FALSE) {
+                         inherit = NULL, warn = FALSE,
+                         NA_as_char = FALSE, check_unknown = FALSE) {
   nam.x <- deparse(substitute(x))
   force(prefix)
+  #
+  chklogical(NA_as_char)
   #
   if (is.null(x))
     x <- list()
   #
   if (!is.list(x) || (length(x) > 0 && is.null(names(x))))
-    stop("Argument '", nam.x, "' must be a named list or NULL.", call. = FALSE)
+    stop("Argument '", nam.x, "' must be a named list or NULL.",
+         call. = FALSE)
   #
   if (!is.list(default) || is.null(names(default)))
-    stop("Bug: argument 'default' must be a named list.", call. = FALSE)
+    stop("Bug: argument 'default' must be a named list.",
+         call. = FALSE)
   #
   supplied <- names(x)
+  #
+  if (length(x) > 0 &&
+      (anyNA(supplied) || any(!nzchar(supplied)) || anyDuplicated(supplied)))
+    stop("Argument '", nam.x,
+         "' must be a named list with non-empty, unique names.",
+         call. = FALSE)
+  #
+  if (check_unknown) {
+    unknown <- setdiff(supplied, names(default))
+    if (length(unknown) > 0)
+      stop("Unknown element(s) in argument '", nam.x, "': ",
+           paste(shQuote(unknown), collapse = ", "), ".",
+           call. = FALSE)
+  }
   #
   res <- modifyList(default, x, keep.null = TRUE)
   #
@@ -1300,6 +1320,10 @@ merge_legacy <- function(x, args, default,
         break
     }
   }
+  #
+  if (NA_as_char)
+    res <- lapply(res, function(value)
+      if (identical(value, NA)) NA_character_ else value)
   #
   list(res = res, args = args, miss = miss, null = null)
 }
@@ -1409,8 +1433,7 @@ fs_defaults <- function(fontsize) {
     lr = fontsize,
     rob = gs("fs.rob"),
     rob.symbols = gs("fs.rob.symbols"),
-    details = fontsize - 1
-  )
+    details = fontsize - 1)
 }
 
 ff_defaults <- function() {
@@ -1436,8 +1459,7 @@ ff_defaults <- function() {
     lr = gs("ff.lr"),
     rob = "plain",
     rob.symbols = "bold",
-    details = "plain"
-  )
+    details = "plain")
 }
 
 col_defaults <- function(x, class = "meta") {
@@ -1485,8 +1507,7 @@ col_defaults <- function(x, class = "meta") {
       lines = col.lines,
       header.line = col.lines,
       jama.line = col.subgroup,
-      cid = gs("col.cid")
-    )
+      cid = gs("col.cid"))
   }
   else if (class == "metacum" || class == "metainf") {
     res <- list(
@@ -1511,6 +1532,14 @@ col_defaults <- function(x, class = "meta") {
       predict = NULL,
       predict.lines = NULL)
   }
+  else if (class == "metareg") {
+    res <- list(
+      col = "black",
+      line = "black",
+      ref = "lightgray",
+      ci = "gray40",
+      predict = "gray60")
+  }
   #
   res
 }
@@ -1528,8 +1557,7 @@ calcwidth_defaults <- function(common, random, overall, subgroup) {
     tests = gs("calcwidth.tests"),
     subgroup = gs("calcwidth.subgroup"),
     addline = gs("calcwidth.addline"),
-    details = gs("calcwidth.details")
-  )
+    details = gs("calcwidth.details"))
 }
 
 print_defaults <- function(x, class = "meta", func = "forest") {
@@ -1688,8 +1716,7 @@ label_defaults <- function(x) {
     test.subgroup.common = NULL,
     test.subgroup.random = NULL,
     test.effect.subgroup.common = NULL,
-    test.effect.subgroup.random = NULL
-  )
+    test.effect.subgroup.random = NULL)
 }
 
 colgap_defaults <- function() {
@@ -1705,8 +1732,7 @@ colgap_defaults <- function() {
     forest.left = colgap.forest,
     forest.right = colgap.forest,
     rob = "1mm",
-    rob.overall = "2mm"
-  )
+    rob.overall = "2mm")
 }
 
 just_defaults <- function(layout) {
@@ -1722,8 +1748,7 @@ just_defaults <- function(layout) {
     addcols.right = just.addcols,
     label.e = just,
     label.c = just,
-    rob = "left"
-  )
+    rob = "left")
 }
 
 digits_defaults <- function(class = "meta", func = "forest") {
@@ -1832,8 +1857,7 @@ test_defaults <- function(x, common, random, overall,
     subgroup.random = test.subgroup & random,
     effect.subgroup = gs("test.effect.subgroup"),
     effect.subgroup.common = NULL,
-    effect.subgroup.random = NULL
-  )
+    effect.subgroup.random = NULL)
 }
 
 type_defaults <- function(study.results, class = "meta") {
@@ -1846,8 +1870,7 @@ type_defaults <- function(study.results, class = "meta") {
       random = gs("type.common"),
       subgroup = type.subgroup,
       subgroup.common = type.subgroup,
-      subgroup.random = type.subgroup
-    )
+      subgroup.random = type.subgroup)
   }
   else if (class == "metabind") {
     res <- list(
@@ -1860,19 +1883,25 @@ type_defaults <- function(study.results, class = "meta") {
   res
 }
 
-fill_defaults <- function() {
-  fill.cid <- gs("fill.cid")
-  fill.equi <- gs("fill.equi")
-  #
-  list(
-    fill = gs("fill"),
-    cid = fill.cid,
-    cid.below.null = fill.cid,
-    cid.above.null = rev(fill.cid),
-    equi = fill.equi,
-    lower.equi = fill.equi,
-    upper.equi = rev(fill.equi)
-  )
+fill_defaults <- function(class = "meta") {
+  if (class == "meta") {
+    fill.cid <- gs("fill.cid")
+    fill.equi <- gs("fill.equi")
+    #
+    list(
+      fill = gs("fill"),
+      cid = fill.cid,
+      cid.below.null = fill.cid,
+      cid.above.null = rev(fill.cid),
+      equi = fill.equi,
+      lower.equi = fill.equi,
+      upper.equi = rev(fill.equi))
+  }
+  else if (class == "metareg") {
+    res <- list(
+      ci = adjustcolor("gray50", alpha.f = 0.25),
+      predict = adjustcolor("gray50", alpha.f = 0.10))
+  }
 }
 
 cid_defaults <- function(x = NULL) {
@@ -1917,20 +1946,36 @@ text_defaults <- function(x) {
   )
 }
 
-lty_defaults <- function() {
-  list(
-    common = gs("lty.common"),
-    random = gs("lty.random"),
-    cid = gs("lty.cid")
-  )
+lty_defaults <- function(class = "meta") {
+  if (class == "meta") {
+    list(
+      common = gs("lty.common"),
+      random = gs("lty.random"),
+      cid = gs("lty.cid"))
+  }
+  else if (class == "metareg") {
+    list(
+      lty = 1,
+      ref = 1,
+      ci = 2,
+      predict = 3)
+  }
 }
 
-lwd_defaults <- function() {
-  list(
+lwd_defaults <- function(class = "meta") {
+  if (class == "meta") {
+    list(
     lwd = gs("lwd"),
     square = gs("lwd.square"),
-    diamond = gs("lwd.diamond")
-  )
+    diamond = gs("lwd.diamond"))
+  }
+  else if (class == "metareg") {
+    list(
+      lwd = 1,
+      ref = 1,
+      ci = 1,
+      predict = 1)
+  }
 }
 
 rob_defaults <- function(x) {
@@ -1938,6 +1983,5 @@ rob_defaults <- function(x) {
     rob = x$rob,
     text = "Risk of Bias",
     legend = TRUE,
-    only = FALSE
-  )
+    only = FALSE)
 }

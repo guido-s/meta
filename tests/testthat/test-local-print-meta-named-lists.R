@@ -72,6 +72,36 @@ test_that("summary named settings reach individual and pooled results", {
   }
 })
 
+test_that("summary internal flags and precision stay within the receiving print schema", {
+  models <- list(
+    metagen(c(.12345, .45678, .78901), c(.1, .2, .15), method.tau = "DL"),
+    metagen(.12345, .1, method.tau = "DL"),
+    metaprop(3, 20, method = "Inverse", method.ci = "CP", null.effect = .2),
+    metamean(20, 4.12345, .5, method.ci = "t", method.tau = "DL"))
+  received <- list()
+  testthat::local_mocked_bindings(
+    print.meta = function(x, ...) {
+      received[[length(received) + 1L]] <<- list(...)
+      invisible(NULL)
+    }, .package = "meta")
+
+  for (model in models) {
+    for (flags in list(NULL, list(subgroup.name = NULL))) {
+      received <- list()
+      expect_silent(invisible(capture.output(print(
+        summary(model), print = flags,
+        digits = list(digits = 2, se = 3, prop = 3, weight = 1)))))
+      expect_length(received, 1)
+      expect_true(all(names(received[[1]]$print) %in%
+                        names(meta:::print_defaults(model, func = "print"))))
+      expect_false(any(c("stat", "pval") %in% names(received[[1]]$print)))
+      expect_named(received[[1]]$digits,
+                    names(meta:::digits_defaults(func = "print")))
+      expect_equal(received[[1]]$digits$digits, 2)
+    }
+  }
+})
+
 test_that("cumulative and influence printers forward lists and nonformat settings", {
   ma <- metagen(c(0.12345, 0.65432, -0.23456, 0.45678),
                 c(0.1, 0.2, 0.3, 0.15), sm = "MD", method.tau = "DL",
@@ -147,10 +177,13 @@ test_that("formatting duplicates and invalid values are rejected", {
     expect_error(print(model, digits = list(pval = 3), digits.pval = 2),
                  "cannot both be specified")
     expect_error(print(model, print = list(tau = TRUE, tau = FALSE)),
-                 "duplicated")
-    expect_error(print(model, digits = list(pval = 3, pval = 2)), "duplicated")
-    expect_error(print(model, print.tau = TRUE, print.tau = FALSE), "duplicated")
-    expect_error(print(model, digits.pval = 3, digits.pval = 2), "duplicated")
+                 "non-empty, unique names", fixed = TRUE)
+    expect_error(print(model, digits = list(pval = 3, pval = 2)),
+                 "non-empty, unique names", fixed = TRUE)
+    expect_error(print(model, print.tau = TRUE, print.tau = FALSE),
+                 "Duplicated arguments in '...'.", fixed = TRUE)
+    expect_error(print(model, digits.pval = 3, digits.pval = 2),
+                 "Duplicated arguments in '...'.", fixed = TRUE)
     expect_error(print(model, print = TRUE), "named list")
     expect_error(print(model, digits = list(2)), "named list")
     expect_error(print(model, print = list(tau = NA)), "must be a logical")
@@ -222,9 +255,9 @@ test_that("subgroup-test lists reject duplicates and invalid controls", {
                   "cannot both be specified")
     expect_error(capture.output(print(model, test = list(subgroup = TRUE,
                                                         subgroup = FALSE))),
-                  "duplicated")
+                  "non-empty, unique names", fixed = TRUE)
     expect_error(capture.output(print(model, test.subgroup = TRUE,
                                       test.subgroup = FALSE)),
-                  "duplicated")
+                  "Duplicated arguments in '...'.", fixed = TRUE)
   }
 })

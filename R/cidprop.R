@@ -460,7 +460,8 @@ print.cidprop <- function(x,
     names(digits) <- "cid"
   #
   digits.list <-
-    merge_legacy(digits, args, list(cid = gs("digits.cid"), percent = 1))
+    merge_legacy(digits, args, list(cid = gs("digits.cid"), percent = 1),
+                 check_unknown = TRUE)
   #
   digits <- digits.list$res
   args <- digits.list$args

@@ -1,6 +1,29 @@
-## meta, version 9.0-1 (2026-mm-dd)
+## meta, version 9.1-0 (2026-mm-dd)
+
+### Major changes
+
+* The minimum required version of R package **metafor** is now 3.8-1.
 
 ### User-visible changes
+
+* `bubble()`: use `regplot()` from R package **metafor** for plotting, with
+  confidence intervals shown by default and optional prediction intervals.
+  Argument `covariate` selects the model-matrix column shown on the x-axis.
+  For a numeric covariate entered as a single linear term, this is the
+  variable itself. Other model-matrix columns are held at their means.
+  Bubble sizing and label placement now follow `regplot()`, and separate
+  reference-versus-category factor plots are no longer produced.
+
+  Formatting can be supplied through named lists `col`, `lty`, `lwd`, and
+  `fill`, while corresponding individual arguments remain supported;
+  see `help("meta-formatting")`.
+
+  Arguments `pos.studlab`, `offset`, `axes`, `box`, `pscale`, and `irscale`
+  are deprecated and ignored with a warning. Use `atransf` and `ylab` for
+  custom tick-label scaling.
+
+  With exponential back-transformation, `ylim`, `at`, and `ref` use the
+  original effect scale, as in `forest()`.
 
 * `metacum()`, `metainf()`: new arguments `method.random.ci`, `adhoc.hakn.ci`,
   `method.predict`, and `adhoc.hakn.pi` to select among confidence- and
@@ -46,6 +69,7 @@
   functions, such as `sortvar = order`. Invalid `sortvar` arguments, such as
   functions, data frames, matrices, and lists, now produce more informative
   error messages.
+
 
 ## meta, version 9.0-0 (2026-11-13)
 

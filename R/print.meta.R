@@ -120,8 +120,8 @@
 #' @param warn.deprecated A logical indicating whether warnings should
 #'   be printed if deprecated arguments are used.
 #' @param \dots Additional arguments, including individual \code{test.*},
-#'   \code{print.*}, and \code{digits.*} settings. Remaining arguments are passed to
-#'   \code{prmatrix}.
+#'   \code{print.*}, and \code{digits.*} settings. Remaining arguments are
+#'   passed to \code{prmatrix}.
 #' 
 #' @rdname print.meta
 #' @method print meta
@@ -173,77 +173,57 @@ print.meta <- function(x,
                        warn.deprecated = gs("warn.deprecated"),
                        ...) {
   
-  
   #
   #
   # (1) Check for meta object
   #
   #
+  
   chkclass(x, "meta")
   x <- updateversion(x)
   #
   if (inherits(x, "metainf"))
     return(invisible(NULL))
+  
+  #
+  #
+  # (2) Check and set arguments
+  #
+  #
+  
+  is.netpairwise <- inherits(x, "netpairwise")
+  #
+  # Arguments in '...'
   #
   args <- list(...)
   #
-  if (anyDuplicated(names(args)) || anyDuplicated(names(test)) ||
-      anyDuplicated(names(print)) ||
-      anyDuplicated(names(digits)))
-    stop("Formatting arguments must not be duplicated.", call. = FALSE)
+  if (anyDuplicated(names(args)))
+    stop("Duplicated arguments in '...'.", call. = FALSE)
   #
-  # Tests for subgroup differences
+  # Check for deprecated arguments in '...'
   #
-  test.list <- merge_legacy(test, args, test_defaults(x, func = "print"))
+  chklogical(warn.deprecated)
   #
-  test <- test.list$res
-  args <- test.list$args
+  missing.common <- missing(common)
+  common <- deprecated(common, missing.common, args, "comb.fixed",
+                       warn.deprecated)
+  common <- deprecated(common, missing.common, args, "fixed",
+                       warn.deprecated)
+  chklogical(common)
   #
-  test.subgroup <- test[["subgroup"]]
-  test.subgroup.common <- test[["subgroup.common"]]
-  test.subgroup.random <- test[["subgroup.random"]]
+  random <- deprecated(random, missing(random), args, "comb.random", FALSE)
+  chklogical(random)
   #
-  # Columns shown when printing
+  subgroup.name <-
+    deprecated(subgroup.name, missing(subgroup.name), args, "bylab", FALSE)
   #
-  print.list <-
-    merge_legacy(print, args, print_defaults(x, func = "print"))
+  chklogical(prediction)
   #
-  print.settings <- print.list$res
-  args <- print.list$args
+  overall <- replaceNULL(overall, TRUE)
+  overall.hetstat <- replaceNULL(overall.hetstat, TRUE)
   #
-  print.subgroup.name <- print.settings[["subgroup.name"]]
-  print.CMH <- print.settings[["CMH"]]
-  print.tau2 <- print.settings[["tau2"]]
-  print.tau2.ci <- print.settings[["tau2.ci"]]
-  print.tau <- print.settings[["tau"]]
-  print.tau.ci <- print.settings[["tau.ci"]]
-  print.Q <- print.settings[["Q"]]
-  print.I2 <- print.settings[["I2"]]
-  print.I2.ci <- print.settings[["I2.ci"]]
-  print.H <- print.settings[["H"]]
-  print.Rb <- print.settings[["Rb"]]
-  #
-  # Digits used to round results
-  #
-  digits <- as_named_list(digits)
-  digits.list <-
-    merge_legacy(digits, args, digits_defaults(func = "print"))
-  #
-  digits.settings <- digits.list$res
-  args <- digits.list$args
-  #
-  digits <- digits.settings[["digits"]]
-  digits.stat <- digits.settings[["stat"]]
-  digits.pval <- digits.settings[["pval"]]
-  digits.tau2 <- digits.settings[["tau2"]]
-  digits.tau <- digits.settings[["tau"]]
-  digits.Q <- digits.settings[["Q"]]
-  digits.df <- digits.settings[["df"]]
-  digits.pval.Q <- digits.settings[["pval.Q"]]
-  digits.H <- digits.settings[["H"]]
-  digits.I2 <- digits.settings[["I2"]]
-  #
-  is.netpairwise <- inherits(x, "netpairwise")
+  chklogical(overall)
+  chklogical(overall.hetstat)
   #
   method <- x$method
   method.random <- x$method.random
@@ -268,53 +248,79 @@ print.meta <- function(x,
   #
   abt <- x$args.backtransf
   #
-  print.I2 <- print.I2 & ((overall.hetstat & !by) | by)
-  #
   pairwise <- replaceNULL(x$pairwise, FALSE) & any(table(x$studlab) > 1)
-  
-  
-  #
-  #
-  # (2) Check and set other arguments
-  #
-  #
-  chknumeric(digits, min = 0, length = 1)
-  chknumeric(digits.tau2, min = 0, length = 1)
-  chknumeric(digits.tau, min = 0, length = 1)
-  chknumeric(digits.stat, min = 0, length = 1)
-  chknumeric(digits.pval, min = 1, length = 1)
-  chknumeric(digits.pval.Q, min = 1, length = 1)
-  chknumeric(digits.Q, min = 0, length = 1)
-  chknumeric(digits.H, min = 0, length = 1)
-  chknumeric(digits.I2, min = 0, length = 1)
   #
   chkchar(big.mark, length = 1)
   chklogical(scientific.pval)
   chklogical(zero.pval)
   chklogical(JAMA.pval)
   #
-  chklogical(print.tau2)
-  chklogical(print.tau2.ci)
-  chklogical(print.tau)
-  chklogical(print.tau.ci)
+  # Tests for subgroup differences
+  #
+  test.list <- merge_legacy(test, args, test_defaults(x, func = "print"),
+                            check_unknown = TRUE)
+  #
+  test <- test.list$res
+  args <- test.list$args
+  #
+  test[["subgroup"]] <- replaceNA(replaceNULL(test[["subgroup"]], TRUE), FALSE)
+  #
+  chklogical_list(test, NULL.ok = c("subgroup.common", "subgroup.random"))
+  #
+  test[["subgroup.common"]] <-
+    replaceNULL(test[["subgroup.common"]],
+                test[["subgroup"]] &
+                  (common | !test.list$miss[["subgroup.common"]]))
+  test[["subgroup.random"]] <-
+    replaceNULL(test[["subgroup.random"]],
+                test[["subgroup"]] &
+                  (random | !test.list$miss[["subgroup.random"]]))
+  #
+  # Columns shown when printing
+  #
+  print.list <- merge_legacy(print, args, print_defaults(x, func = "print"),
+                             check_unknown = TRUE)
+  #
+  print <- print.list$res
+  args <- print.list$args
   #
   if (all(method == "LRP") & all(method.random == "LRP")) {
-    print.tau2 <- FALSE
-    print.tau <- FALSE
+    print[["tau2"]] <- FALSE
+    print[["tau"]] <- FALSE
   }
   #
-  chklogical(print.I2)
-  chklogical(print.I2.ci)
-  chklogical(print.H)
-  chklogical(print.Rb)
+  print[["I2"]] <- print[["I2"]] & ((overall.hetstat & !by) | by)
+  #
+  print[["subgroup.name"]] <-
+    deprecated(print[["subgroup.name"]], print.list$miss[["subgroup.name"]],
+               args, "print.byvar", FALSE)
+  #
+  if (!by)
+    chklogical_list(print, NULL.ok = c("CMH", "subgroup.name"))
+  else
+    chklogical_list(print, NULL.ok = "CMH")
+  #
+  # Digits used to round results
+  #
+  digits <- as_named_list(digits)
+  digits.list <- merge_legacy(digits, args, digits_defaults(func = "print"),
+                              check_unknown = TRUE)
+  #
+  digits <- digits.list$res
+  args <- digits.list$args
+  #
+  chknumeric_list(digits, strict = TRUE, min = list(pval = 1, pval.Q = 1))
   #
   chkchar(text.tau2, length = 1)
   chkchar(text.tau, length = 1)
   chkchar(text.I2, length = 1)
   chkchar(text.Rb, length = 1)
-  chklogical(print.Q)
   #
-  chklogical(warn.deprecated)
+  sep.subgroup <-
+    deprecated(sep.subgroup, missing(sep.subgroup), args, "byseparator", FALSE)
+  #
+  if (by)
+    chkchar(sep.subgroup, length = 1)
   #
   missing.pscale <- missing(pscale)
   pscale <- replaceNULL(pscale, 1)
@@ -325,26 +331,6 @@ print.meta <- function(x,
   chknumeric_strict(irscale, min = 1, length = 1)
   if (!is.null(irunit) && !is.na(irunit))
     chkchar(irunit)
-  #
-  chklogical(common)
-  chklogical(random)
-  chklogical(prediction)
-  overall <- replaceNULL(overall, TRUE)
-  chklogical(overall)
-  overall.hetstat <- replaceNULL(overall.hetstat, TRUE)
-  chklogical(overall.hetstat)
-  test.subgroup <- replaceNULL(test.subgroup, TRUE)
-  if (is.na(test.subgroup))
-    test.subgroup <- FALSE
-  chklogical(test.subgroup)
-  test.subgroup.common <- replaceNULL(test.subgroup.common,
-                                      if (test.list$miss[["subgroup.common"]])
-                                        test.subgroup & common else test.subgroup)
-  chklogical(test.subgroup.common)
-  test.subgroup.random <- replaceNULL(test.subgroup.random,
-                                      if (test.list$miss[["subgroup.random"]])
-                                        test.subgroup & random else test.subgroup)
-  chklogical(test.subgroup.random)
   #
   missing.prediction.subgroup <- missing(prediction.subgroup)
   #
@@ -402,9 +388,6 @@ print.meta <- function(x,
   else
     prediction.w <- FALSE
   #
-  if (!is.null(print.CMH))
-    chklogical(print.CMH)
-  #
   sort.tau <- catch(enquo(sort.tau), x)
   if (is.list(sort.tau))
     sort.tau <- unlist(sort.tau)
@@ -420,29 +403,6 @@ print.meta <- function(x,
   chklogical(header)
   #
   chklogical(details.methods)
-  #
-  # Check for deprecated arguments in '...'
-  #
-  missing.common <- missing(common)
-  common <- deprecated(common, missing.common, args, "comb.fixed",
-                       warn.deprecated)
-  common <- deprecated(common, missing.common, args, "fixed",
-                       warn.deprecated)
-  chklogical(common)
-  #
-  random <- deprecated(random, missing(random), args, "comb.random", FALSE)
-  chklogical(random)
-  #
-  subgroup.name <-
-    deprecated(subgroup.name, missing(subgroup.name), args, "bylab", FALSE)
-  #
-  print.subgroup.name <-
-    deprecated(print.subgroup.name, print.list$miss[["subgroup.name"]],
-               args, "print.byvar", FALSE)
-  #
-  sep.subgroup <-
-    deprecated(sep.subgroup, missing(sep.subgroup), args, "byseparator",
-               FALSE)
   #
   nchar.subgroup <-
     deprecated(nchar.subgroup, missing(nchar.subgroup), args, "nchar.subgroup",
@@ -469,23 +429,17 @@ print.meta <- function(x,
     irscale <- 1
   }
   #
-  if (by) {
-    chklogical(print.subgroup.name)
-    chkchar(sep.subgroup)
-  }
-  else {
-    if (!missing.prediction.subgroup)
-      warning("Argument 'prediction.subgroup' only considered for ",
-              "meta-analysis with subgroups.",
-              call. = FALSE)
-  }
-  
+  if (!by && !missing.prediction.subgroup)
+    warning("Argument 'prediction.subgroup' only considered for ",
+            "meta-analysis with subgroups.",
+            call. = FALSE)
   
   #
   #
   # (3) Some additional settings
   #
   #
+  
   k.all <- replaceNULL(x$k.all, length(x$TE))
   k <- x$k
   k.study <- replaceNULL(x$k.study, k)
@@ -521,10 +475,10 @@ print.meta <- function(x,
   #
   if (by)
     subgroup.levels <-
-      ifelse(nchar(x$subgroup.levels) > nchar.subgroup,
-             paste0(substring(x$subgroup.levels, 1, nchar.subgroup - 4),
-                    " ..."),
-             x$subgroup.levels)
+    ifelse(nchar(x$subgroup.levels) > nchar.subgroup,
+           paste0(substring(x$subgroup.levels, 1, nchar.subgroup - 4),
+                  " ..."),
+           x$subgroup.levels)
   #
   if (is.null(x$text.common))
     text.common <- gs("text.common")
@@ -567,12 +521,12 @@ print.meta <- function(x,
   #
   details <- NULL
   
-  
   #
   #
   # (4) Set and backtransform results of meta-analysis
   #
   #
+  
   TE.common <- x$TE.common
   lowTE.common <- x$lower.common
   uppTE.common <- x$upper.common
@@ -627,9 +581,9 @@ print.meta <- function(x,
     uppTE.predict.w <- x$upper.predict.w
     #
     harmonic.mean.w <- if (sm == "IRFT")
-                         x$t.harmonic.mean.w
-                       else
-                         x$n.harmonic.mean.w
+      x$t.harmonic.mean.w
+    else
+      x$n.harmonic.mean.w
     #
     Q.b.common <- unlist(x$Q.b.common)
     names(Q.b.common) <- colnames(lowTE.common.w)
@@ -644,7 +598,7 @@ print.meta <- function(x,
     df.Q.b.common <- replaceNULL(x$df.Q.b.common, df.Q.b)
     df.Q.b.random <- replaceNULL(x$df.Q.b.random, df.Q.b)    
     #
-    if (common && test.subgroup.common && length(Q.b.common) > 0L) {
+    if (common && test[["subgroup.common"]] && length(Q.b.common) > 0L) {
       df.Q.b.common <- subgroup_test_df(df.Q.b.common, length(Q.b.common))
       pval.Q.b.common <-
         replaceNULL(x$pval.Q.b.common, pval_subgroup(Q.b.common, df.Q.b.common))
@@ -652,7 +606,7 @@ print.meta <- function(x,
     pval.Q.w.common <-
       replaceNULL(x$pval.Q.w.common, pvalQ(Q.w.common, df.Q.w))
     #
-    if (random && test.subgroup.random && length(Q.b.random) > 0L) {
+    if (random && test[["subgroup.random"]] && length(Q.b.random) > 0L) {
       df.Q.b.random <- subgroup_test_df(df.Q.b.random, length(Q.b.random))
       pval.Q.b.random <-
         unlist(replaceNULL(x$pval.Q.b.random, pval_subgroup(Q.b.random, df.Q.b.random)))
@@ -804,49 +758,49 @@ print.meta <- function(x,
   #
   # Round and round ...
   #
-  TE.common    <- round(TE.common, digits)
-  lowTE.common <- round(lowTE.common, digits)
-  uppTE.common <- round(uppTE.common, digits)
-  sTE.common <- round(sTE.common, digits.stat)
+  TE.common    <- round(TE.common, digits[["digits"]])
+  lowTE.common <- round(lowTE.common, digits[["digits"]])
+  uppTE.common <- round(uppTE.common, digits[["digits"]])
+  sTE.common <- round(sTE.common, digits[["stat"]])
   #
-  TE.random    <- round(TE.random, digits)
-  lowTE.random <- round(lowTE.random, digits)
-  uppTE.random <- round(uppTE.random, digits)
+  TE.random    <- round(TE.random, digits[["digits"]])
+  lowTE.random <- round(lowTE.random, digits[["digits"]])
+  uppTE.random <- round(uppTE.random, digits[["digits"]])
   pTE.random <- x$pval.random
-  sTE.random <- round(x$statistic.random, digits.stat)
+  sTE.random <- round(x$statistic.random, digits[["stat"]])
   #
-  lowTE.predict <- round(lowTE.predict, digits)
-  uppTE.predict <- round(uppTE.predict, digits)
+  lowTE.predict <- round(lowTE.predict, digits[["digits"]])
+  uppTE.predict <- round(uppTE.predict, digits[["digits"]])
   #
   if (by) {
-    TE.common.w     <- round(TE.common.w, digits)
-    lowTE.common.w  <- round(lowTE.common.w, digits)
-    uppTE.common.w  <- round(uppTE.common.w, digits)
+    TE.common.w     <- round(TE.common.w, digits[["digits"]])
+    lowTE.common.w  <- round(lowTE.common.w, digits[["digits"]])
+    uppTE.common.w  <- round(uppTE.common.w, digits[["digits"]])
     #
-    TE.random.w    <- round(TE.random.w, digits)
-    lowTE.random.w <- round(lowTE.random.w, digits)
-    uppTE.random.w <- round(uppTE.random.w, digits)
+    TE.random.w    <- round(TE.random.w, digits[["digits"]])
+    lowTE.random.w <- round(lowTE.random.w, digits[["digits"]])
+    uppTE.random.w <- round(uppTE.random.w, digits[["digits"]])
     #
     if (prediction.w) {
-      lowTE.predict.w <- round(lowTE.predict.w, digits)
-      uppTE.predict.w <- round(uppTE.predict.w, digits)
+      lowTE.predict.w <- round(lowTE.predict.w, digits[["digits"]])
+      uppTE.predict.w <- round(uppTE.predict.w, digits[["digits"]])
     }
     #
-    if (print.I2)
-      I2.w <- round(100 * x$I2.w, digits.I2)
+    if (print[["I2"]])
+      I2.w <- round(100 * x$I2.w, digits[["I2"]])
     else
       I2.w <- NA
     #
-    if (print.Rb)
-      Rb.w <- round(100 * x$Rb.w, digits.I2)
+    if (print[["Rb"]])
+      Rb.w <- round(100 * x$Rb.w, digits[["I2"]])
     else
       Rb.w <- NA
   }
   #
-  if (print.H) {
-    H <- round(unlist(x$H), digits.H)
-    lowH <- round(unlist(x$lower.H), digits.H)
-    uppH <- round(unlist(x$upper.H), digits.H)
+  if (print[["H"]]) {
+    H <- round(unlist(x$H), digits[["H"]])
+    lowH <- round(unlist(x$lower.H), digits[["H"]])
+    uppH <- round(unlist(x$upper.H), digits[["H"]])
     if (all(!is.na(lowH) & !is.na(uppH)) && all(lowH == uppH)) {
       lowH <- NA
       uppH <- NA
@@ -856,34 +810,34 @@ print.meta <- function(x,
     H <- lowH <- uppH <- NULL
   }
   #
-  if (print.I2) {
-    I2 <- round(100 * unlist(x$I2), digits.I2)
-    lowI2 <- round(100 * unlist(x$lower.I2), digits.I2)
-    uppI2 <- round(100 * unlist(x$upper.I2), digits.I2)
+  if (print[["I2"]]) {
+    I2 <- round(100 * unlist(x$I2), digits[["I2"]])
+    lowI2 <- round(100 * unlist(x$lower.I2), digits[["I2"]])
+    uppI2 <- round(100 * unlist(x$upper.I2), digits[["I2"]])
     #
     if (is.null(names(Q)))
       Q4I2 <- Q
     else
       Q4I2 <- Q[!grepl("LRT", names(Q))]
     #
-    print.I2.ci <- print.I2.ci &
+    print[["I2.ci"]] <- print[["I2.ci"]] &
       ifelse(((Q4I2 > max(k, na.rm = TRUE) & max(k, na.rm = TRUE) >= 2) |
-              (Q4I2 <= max(k, na.rm = TRUE) & max(k, na.rm = TRUE) > 2)) &
-             !(is.na(lowI2) | is.na(uppI2)), TRUE, FALSE)
+                (Q4I2 <= max(k, na.rm = TRUE) & max(k, na.rm = TRUE) > 2)) &
+               !(is.na(lowI2) | is.na(uppI2)), TRUE, FALSE)
     #
-    print.I2.ci[is.na(print.I2.ci)] <- FALSE
-    print.I2.ci <- print.I2.ci & !(lowI2 == uppI2)
-    print.I2.ci <- any(print.I2.ci)
+    print[["I2.ci"]][is.na(print[["I2.ci"]])] <- FALSE
+    print[["I2.ci"]] <- print[["I2.ci"]] & !(lowI2 == uppI2)
+    print[["I2.ci"]] <- any(print[["I2.ci"]])
   }
   else {
     I2 <- lowI2 <- uppI2 <- NULL
-    print.I2.ci <- FALSE
+    print[["I2.ci"]] <- FALSE
   }
   #
-  if (print.Rb) {
-    Rb <- round(100 * unlist(x$Rb), digits.I2)
-    lowRb <- round(100 * unlist(x$lower.Rb), digits.I2)
-    uppRb <- round(100 * unlist(x$upper.Rb), digits.I2)
+  if (print[["Rb"]]) {
+    Rb <- round(100 * unlist(x$Rb), digits[["I2"]])
+    lowRb <- round(100 * unlist(x$lower.Rb), digits[["I2"]])
+    uppRb <- round(100 * unlist(x$upper.Rb), digits[["I2"]])
     #
     if (all(!is.na(lowRb) & !is.na(uppRb)) && all(lowRb == uppRb)) {
       lowRb <- rep(NA, length(Rb))
@@ -892,7 +846,7 @@ print.meta <- function(x,
   }
   else {
     Rb <- lowRb <- uppRb <- NULL
-    print.Rb.ci <- FALSE    
+    print[["Rb.ci"]] <- FALSE
   }
   #
   three.level <- if (is.null(x$three.level)) FALSE else any(x$three.level)
@@ -902,13 +856,14 @@ print.meta <- function(x,
   #
   sel.ev <- inherits(x, c("metaprop", "metarate"))
   
-  
   #
   #
   # (5) Print result for meta-analysis
   #
   #
+  
   is.metamiss <- inherits(x, "metamiss")
+  #
   if (header) {
     if (is.metamiss)
       cat("Sensitivity analysis for missing binary data\n")
@@ -946,16 +901,16 @@ print.meta <- function(x,
                if (is.null(x$exclude)) x$event.c else x$event.c[!x$exclude],
                type = "e", addrow = TRUE)
     #
-    res <- cbind(formatN(TE.common, digits, "NA",
+    res <- cbind(formatN(TE.common, digits[["digits"]], "NA",
                          big.mark = big.mark),
-                 formatCI(formatN(lowTE.common, digits, "NA",
+                 formatCI(formatN(lowTE.common, digits[["digits"]], "NA",
                                   big.mark = big.mark),
-                          formatN(uppTE.common, digits, "NA",
+                          formatN(uppTE.common, digits[["digits"]], "NA",
                                   big.mark = big.mark)),
                  if (null.given)
-                   formatN(sTE.common, digits.stat, big.mark = big.mark),
+                   formatN(sTE.common, digits[["stat"]], big.mark = big.mark),
                  if (null.given)
-                   formatPT(pTE.common, digits = digits.pval,
+                   formatPT(pTE.common, digits = digits[["pval"]],
                             scientific = scientific.pval,
                             zero = zero.pval, JAMA = JAMA.pval))
     dimnames(res) <- list(x$studlab,
@@ -972,21 +927,21 @@ print.meta <- function(x,
     #
     if (!is.null(x$cycles))
       x$sd.n_of_1 <-
-        formatPT(x$sd.n_of_1, digits = gs("digits.sd"), big.mark = big.mark)
+      formatPT(x$sd.n_of_1, digits = gs("digits.sd"), big.mark = big.mark)
     #
     if (details.methods)
       details <-
-        catmeth(x,
-                common, random, prediction, overall, overall.hetstat,
-                #
-                func.transf = x$func.transf,
-                backtransf = backtransf, func.backtransf = fbt,
-                #
-                big.mark = big.mark, digits = digits,
-                digits.tau = digits.tau,
-                text.tau = text.tau, text.tau2 = text.tau2,
-                #
-                print.tau2 = FALSE)
+      catmeth(x,
+              common, random, prediction, overall, overall.hetstat,
+              #
+              func.transf = x$func.transf,
+              backtransf = backtransf, func.backtransf = fbt,
+              #
+              big.mark = big.mark, digits = digits[["digits"]],
+              digits.tau = digits[["tau"]],
+              text.tau = text.tau, text.tau2 = text.tau2,
+              #
+              print.tau2 = FALSE)
   }
   else {
     #
@@ -1067,28 +1022,28 @@ print.meta <- function(x,
                                if (random) TE.random,
                                if (prediction)
                                  rep(NA, length(lowTE.predict))),
-                             digits, "NA",
+                             digits[["digits"]], "NA",
                              big.mark = big.mark),
                      formatCI(formatN(c(if (common) lowTE.common,
                                         if (random) lowTE.random,
                                         if (prediction) lowTE.predict),
-                                      digits, "NA", big.mark = big.mark),
+                                      digits[["digits"]], "NA", big.mark = big.mark),
                               formatN(c(if (common) uppTE.common,
                                         if (random) uppTE.random,
                                         if (prediction) uppTE.predict),
-                                      digits, "NA", big.mark = big.mark)),
+                                      digits[["digits"]], "NA", big.mark = big.mark)),
                      if (null.given)
                        formatN(c(if (common) sTE.common,
                                  if (random) sTE.random,
                                  if (prediction)
                                    rep(NA, length(lowTE.predict))),
-                               digits = digits.stat, big.mark = big.mark),
+                               digits = digits[["stat"]], big.mark = big.mark),
                      if (null.given)
                        formatPT(c(if (common) pTE.common,
                                   if (random) pTE.random,
                                   if (prediction)
                                     rep(NA, length(lowTE.predict))),
-                                digits = digits.pval,
+                                digits = digits[["pval"]],
                                 scientific = scientific.pval,
                                 zero = zero.pval, JAMA = JAMA.pval))
         if (prediction) {
@@ -1135,12 +1090,12 @@ print.meta <- function(x,
                 c(list(res[sort.overall, , drop = FALSE],
                        quote = FALSE, right = TRUE), args))
         #
-        if (metabin && print.CMH) {
-          Qdata <- cbind(formatN(round(Q.CMH, digits.Q), digits.Q, "NA",
+        if (metabin && print[["CMH"]]) {
+          Qdata <- cbind(formatN(round(Q.CMH, digits[["Q"]]), digits[["Q"]], "NA",
                                  big.mark = big.mark),
                          df.Q.CMH,
                          formatPT(pval.Q.CMH,
-                                  digits = digits.pval.Q,
+                                  digits = digits[["pval.Q"]],
                                   scientific = scientific.pval,
                                   zero = zero.pval, JAMA = JAMA.pval))
           dimnames(Qdata) <- list("", c("Q", "d.f.", "p-value"))
@@ -1193,30 +1148,31 @@ print.meta <- function(x,
     # Print information on heterogeneity
     #
     if (overall.hetstat) {
-      print.tau2.ci <-
-        print.tau2.ci & !all(is.na(x$lower.tau2) & is.na(x$upper.tau2))
-      if (print.tau2.ci &&
+      print[["tau2.ci"]] <-
+        print[["tau2.ci"]] & !all(is.na(x$lower.tau2) & is.na(x$upper.tau2))
+      if (print[["tau2.ci"]] &&
           (all(x$lower.tau2 == 0, na.rm = TRUE) &
            all(x$upper.tau2 == 0, na.rm = TRUE)))
-        print.tau2.ci <- FALSE
+        print[["tau2.ci"]] <- FALSE
       #
-      print.tau.ci <-
-        print.tau.ci & !all(is.na(x$lower.tau) & is.na(x$upper.tau))
-      if (print.tau.ci &&
+      print[["tau.ci"]] <-
+        print[["tau.ci"]] & !all(is.na(x$lower.tau) & is.na(x$upper.tau))
+      if (print[["tau.ci"]] &&
           (all(x$lower.tau == 0, na.rm = TRUE) &
            all(x$upper.tau == 0, na.rm = TRUE)))
-        print.tau.ci <- FALSE
+        print[["tau.ci"]] <- FALSE
       #
       cat(paste0("\nQuantifying heterogeneity",
                  if (!(is.null(x$level.hetstat) || is.na(x$level.hetstat)) &
-                     (print.tau2.ci | print.tau.ci | print.I2.ci))
+                     (print[["tau2.ci"]] | print[["tau.ci"]] | print[["I2.ci"]]))
                    paste0(" (with ", percent_label(x$level.hetstat),
-                          if (print.tau2.ci + print.tau.ci +
-                              print.I2.ci + print.H * print.I2.ci > 1) "s",
+                          if (print[["tau2.ci"]] + print[["tau.ci"]] +
+                              print[["I2.ci"]] + print[["H"]] * print[["I2.ci"]] > 1) "s",
                           ")"),
                  ":"))
       #
-      if (sum(c(print.tau2, print.tau, print.I2, print.H, print.Rb)) > 1)
+      if (sum(c(print[["tau2"]], print[["tau"]], print[["I2"]],
+                print[["H"]], print[["Rb"]])) > 1)
         cat("\n")
       else
         cat("")
@@ -1224,16 +1180,16 @@ print.meta <- function(x,
       cathet(k,
              x$method.tau, x$detail.tau,
              x$tau2, x$lower.tau2, x$upper.tau2,
-             print.tau2, print.tau2.ci, text.tau2, digits.tau2,
+             print[["tau2"]], print[["tau2.ci"]], text.tau2, digits[["tau2"]],
              x$tau, x$lower.tau, x$upper.tau,
-             print.tau, print.tau.ci, text.tau, digits.tau,
+             print[["tau"]], print[["tau.ci"]], text.tau, digits[["tau"]],
              x$sign.lower.tau, x$sign.upper.tau,
              I2, lowI2, uppI2,
-             print.I2, print.I2.ci, text.I2, digits.I2,
+             print[["I2"]], print[["I2.ci"]], text.I2, digits[["I2"]],
              H, lowH, uppH,
-             print.H, digits.H,
+             print[["H"]], digits[["H"]],
              Rb, lowRb, uppRb,
-             print.Rb, text.Rb,
+             print[["Rb"]], text.Rb,
              big.mark,
              sort.tau, sort.het)
       #
@@ -1243,41 +1199,45 @@ print.meta <- function(x,
         #
         k.resid <- df.Q.resid + 1
         #
-        if (print.H) {
-          H.resid <- round(replaceNULL(x$H.resid), digits.H)
-          lowH.resid <- round(replaceNULL(x$lower.H.resid), digits.H)
-          uppH.resid <- round(replaceNULL(x$upper.H.resid), digits.H)
+        if (print[["H"]]) {
+          H.resid <- round(replaceNULL(x$H.resid), digits[["H"]])
+          lowH.resid <- round(replaceNULL(x$lower.H.resid), digits[["H"]])
+          uppH.resid <- round(replaceNULL(x$upper.H.resid), digits[["H"]])
         }
         #
-        I2.resid <- round(100 * replaceNULL(x$I2.resid), digits.I2)
+        I2.resid <- round(100 * replaceNULL(x$I2.resid), digits[["I2"]])
         #
-        if (print.I2) {
-          lowI2.resid <- round(100 * replaceNULL(x$lower.I2.resid), digits.I2)
-          uppI2.resid <- round(100 * replaceNULL(x$upper.I2.resid), digits.I2)
-          print.I2.ci <-
+        if (print[["I2"]]) {
+          lowI2.resid <- round(100 * replaceNULL(x$lower.I2.resid), digits[["I2"]])
+          uppI2.resid <- round(100 * replaceNULL(x$upper.I2.resid), digits[["I2"]])
+          print[["I2.ci"]] <-
             ((replaceNULL(Q.resid) > replaceNULL(k.resid) &
-              replaceNULL(k.resid) >= 2) |
-             (replaceNULL(Q.resid) <= replaceNULL(k.resid) &
-              replaceNULL(k.resid) > 2)) &
+                replaceNULL(k.resid) >= 2) |
+               (replaceNULL(Q.resid) <= replaceNULL(k.resid) &
+                  replaceNULL(k.resid) > 2)) &
             !(is.na(replaceNULL(lowI2.resid)) |
-              is.na(replaceNULL(uppI2.resid)))
+                is.na(replaceNULL(uppI2.resid)))
           #
-          print.I2.ci <- unique(print.I2.ci)          
-          if (is.na(print.I2.ci))
-            print.I2.ci <- FALSE
+          print[["I2.ci"]] <- unique(print[["I2.ci"]])
+          if (is.na(print[["I2.ci"]]))
+            print[["I2.ci"]] <- FALSE
         }
         #
         if (!is.na(replaceNULL(I2.resid))) {
-          cat(paste0("\nQuantifying residual heterogeneity",
-                     if (!(is.null(x$level.hetstat) || is.na(x$level.hetstat)) &
-                         (print.tau2.ci | print.tau.ci | print.I2.ci))
-                       paste0(" (with ", percent_label(x$level.hetstat),
-                              if (print.tau2.ci + print.tau.ci +
-                                  print.I2.ci + print.H * print.I2.ci > 1) "s",
-                              ")"),
-                     ":"))
+          cat(
+            paste0("\nQuantifying residual heterogeneity",
+                   if (!(is.null(x$level.hetstat) || is.na(x$level.hetstat)) &
+                       (print[["tau2.ci"]] | print[["tau.ci"]] |
+                        print[["I2.ci"]]))
+                     paste0(" (with ", percent_label(x$level.hetstat),
+                            if (print[["tau2.ci"]] + print[["tau.ci"]] +
+                                print[["I2.ci"]] +
+                                print[["H"]] * print[["I2.ci"]] > 1) "s",
+                            ")"),
+                   ":"))
           #
-          if (sum(c(print.tau2, print.tau, print.I2, print.H, print.Rb)) > 1)
+          if (sum(c(print[["tau2"]], print[["tau"]], print[["I2"]],
+                    print[["H"]], print[["Rb"]])) > 1)
             cat("\n")
           else
             cat("")
@@ -1285,14 +1245,14 @@ print.meta <- function(x,
           cathet(k.resid, 
                  x$method.tau, x$detail.tau,
                  x$tau2.resid, x$lower.tau2.resid, x$upper.tau2.resid,
-                 x$tau.common, print.tau2.ci, text.tau2, digits.tau2,
+                 x$tau.common, print[["tau2.ci"]], text.tau2, digits[["tau2"]],
                  x$tau.resid, x$lower.tau.resid, x$upper.tau.resid,
-                 x$tau.common, print.tau.ci, text.tau, digits.tau,
+                 x$tau.common, print[["tau.ci"]], text.tau, digits[["tau"]],
                  "", "",
                  I2.resid, lowI2.resid, uppI2.resid,
-                 print.I2, print.I2.ci, text.I2, digits.I2,
+                 print[["I2"]], print[["I2.ci"]], text.I2, digits[["I2"]],
                  H.resid, lowH.resid, uppH.resid,
-                 print.H, digits.H,
+                 print[["H"]], digits[["H"]],
                  NA, NA, NA,
                  FALSE, "",
                  big.mark)
@@ -1301,18 +1261,19 @@ print.meta <- function(x,
       #
       # Test of heterogeneity
       #
-      if (print.Q & (common | random)) {
+      if (print[["Q"]] & (common | random)) {
         if (any(k > 1, na.rm = TRUE)) {
           #
           Qdat <- qdat(Q, df.Q, pval.Q, x$hetlabel, text.common)
           #
           sort.Q <- setsort(sort.Q, nrow(Qdat), "tests of heterogeneity")
           #
-          Qdata <- cbind(formatN(round(Qdat$Q, digits.Q), digits.Q, "NA",
+          Qdata <- cbind(formatN(round(Qdat$Q, digits[["Q"]]),
+                                 digits[["Q"]], "NA",
                                  big.mark = big.mark),
                          format(Qdat$df.Q, big.mark = big.mark),
                          formatPT(Qdat$pval.Q,
-                                  digits = digits.pval.Q,
+                                  digits = digits[["pval.Q"]],
                                   scientific = scientific.pval,
                                   zero = zero.pval, JAMA = JAMA.pval))
           dimnames(Qdata) <- list(Qdat$names, c("Q", "d.f.", "p-value"))
@@ -1325,16 +1286,16 @@ print.meta <- function(x,
       }
       # Test of residual heterogeneity
       #
-      if (by && print.Q && (common || random)) {
+      if (by && print[["Q"]] && (common || random)) {
         if (length(Q.resid) == 1L &&
             length(df.Q.resid) == 1L &&
             !is.na(Q.resid) && !is.na(df.Q.resid) &&
             df.Q.resid > 0) {
           Qdata <- cbind(
-            formatN(Q.resid, digits.Q, "NA", big.mark = big.mark),
+            formatN(Q.resid, digits[["Q"]], "NA", big.mark = big.mark),
             formatN(df.Q.resid, digits = 0, big.mark = big.mark),
             formatPT(pval.Q.resid,
-                     digits = digits.pval.Q,
+                     digits = digits[["pval.Q"]],
                      scientific = scientific.pval,
                      zero = zero.pval, JAMA = JAMA.pval))
           #
@@ -1346,14 +1307,14 @@ print.meta <- function(x,
       }
     }
     else if (!by) {
-      print.tau2 <- FALSE
-      print.tau2.ci <- FALSE
-      print.tau <- FALSE
-      print.tau.ci <- FALSE
+      print[["tau2"]] <- FALSE
+      print[["tau2.ci"]] <- FALSE
+      print[["tau"]] <- FALSE
+      print[["tau.ci"]] <- FALSE
     }
     else {
-      print.tau2.ci <- FALSE
-      print.tau.ci <- FALSE
+      print[["tau2.ci"]] <- FALSE
+      print[["tau.ci"]] <- FALSE
     }
     #
     # Print information for subgroup analysis
@@ -1376,57 +1337,59 @@ print.meta <- function(x,
           #
           if (!is.null(nam))
             rownames(TE.common.w) <- rownames(lowTE.common.w) <-
-              rownames(uppTE.common.w) <- nam
+            rownames(uppTE.common.w) <- nam
         }
         #
         n.common <- ncol(TE.common.w)
         #
         for (i in seq_len(n.common)) {
           Tdata <- cbind(format(k.w, big.mark = big.mark),
-                         formatN(TE.common.w[, i], digits, "NA",
+                         formatN(TE.common.w[, i], digits[["digits"]], "NA",
                                  big.mark = big.mark),
-                         formatCI(formatN(lowTE.common.w[, i], digits, "NA",
+                         formatCI(formatN(lowTE.common.w[, i],
+                                          digits[["digits"]], "NA",
                                           big.mark = big.mark),
-                                  formatN(uppTE.common.w[, i], digits, "NA",
+                                  formatN(uppTE.common.w[, i],
+                                          digits[["digits"]], "NA",
                                           big.mark = big.mark)),
-                         if (print.Q)
-                           formatN(round(Q.w, digits.Q), digits.Q,
+                         if (print[["Q"]])
+                           formatN(round(Q.w, digits[["Q"]]), digits[["Q"]],
                                    big.mark = big.mark),
-                         if (print.I2)
+                         if (print[["I2"]])
                            ifelse(is.na(I2.w),
                                   "--",
-                                  paste0(formatN(I2.w, digits.I2), "%")),
-                         if (print.Rb)
+                                  paste0(formatN(I2.w, digits[["I2"]]), "%")),
+                         if (print[["Rb"]])
                            ifelse(is.na(Rb.w),
                                   "--",
-                                  paste0(formatN(Rb.w, digits.I2), "%")),
-                         if (print.tau2 & !random & !is.list(x$tau.w))
+                                  paste0(formatN(Rb.w, digits[["I2"]]), "%")),
+                         if (print[["tau2"]] & !random & !is.list(x$tau.w))
                            ifelse(k.w == 1 & !x$tau.common, "--",
                                   formatPT(x$tau.w^2,
-                                           digits = digits.tau2,
+                                           digits = digits[["tau2"]],
                                            big.mark = big.mark,
                                            noblanks = TRUE)),
-                         if (print.tau & !random & !is.list(x$tau.w))
+                         if (print[["tau"]] & !random & !is.list(x$tau.w))
                            ifelse(k.w == 1 & !x$tau.common, "--",
                                   formatPT(x$tau.w,
-                                           digits = digits.tau,
+                                           digits = digits[["tau"]],
                                            big.mark = big.mark,
                                            noblanks = TRUE))
-                         )
+          )
           #
           bylab.txt <- bylabel(subgroup.name, subgroup.levels,
-                               print.subgroup.name, sep.subgroup,
+                               print[["subgroup.name"]], sep.subgroup,
                                big.mark = big.mark)
           #
           dimnames(Tdata) <- list(
             bylab.txt,
             c(if (is.netpairwise | pairwise) "  m" else "  k",
               sm.lab, ci.lab,
-              if (print.Q) "Q",
-              if (print.I2) text.I2,
-              if (print.Rb) text.Rb,
-              if (print.tau2 & !random & !is.list(x$tau.w)) text.tau2,
-              if (print.tau & !random & !is.list(x$tau.w)) text.tau)
+              if (print[["Q"]]) "Q",
+              if (print[["I2"]]) text.I2,
+              if (print[["Rb"]]) text.Rb,
+              if (print[["tau2"]] & !random & !is.list(x$tau.w)) text.tau2,
+              if (print[["tau"]] & !random & !is.list(x$tau.w)) text.tau)
           )
           #
           cat(paste0("\nResults for ", anaunit,
@@ -1434,7 +1397,7 @@ print.meta <- function(x,
           #
           do.call(prmatrix, c(list(Tdata, quote = FALSE, right = TRUE), args))
           #
-          if (test.subgroup.common && i <= length(Q.b.common)) {
+          if (test[["subgroup.common"]] && i <= length(Q.b.common)) {
             df.i <- df.Q.b.common[[i]]
             dfs.b.i <- format_df(df.i, lab.NA = "NA", big.mark = big.mark)
             Q.lab <- if (length(df.i) == 2L) "F" else "Q"
@@ -1443,17 +1406,18 @@ print.meta <- function(x,
                        text.common.br[i], "):\n"))
             #
             if (any(method == "MH") | all(is.na(Q.w.common))) {
-              Qdata <- cbind(formatN(round(Q.b.common[i], digits.Q),
-                                     digits.Q, "NA", big.mark = big.mark),
+              Qdata <- cbind(formatN(round(Q.b.common[i], digits[["Q"]]),
+                                     digits[["Q"]], "NA", big.mark = big.mark),
                              formatN(dfs.b.i, digits = 0,
                                      big.mark = big.mark),
                              formatPT(pval.Q.b.common[i],
-                                      digits = digits.pval.Q,
+                                      digits = digits[["pval.Q"]],
                                       scientific = scientific.pval,
                                       zero = zero.pval, JAMA = JAMA.pval))
               dimnames(Qdata) <- list("Between groups",
                                       c(Q.lab, "d.f.", "p-value"))
-              do.call(prmatrix, c(list(Qdata, quote = FALSE, right = TRUE), args))
+              do.call(prmatrix,
+                      c(list(Qdata, quote = FALSE, right = TRUE), args))
             }
             else {
               Qs  <- c(Q.b.common[i], Q.w.common[i])
@@ -1464,16 +1428,18 @@ print.meta <- function(x,
               #
               pvals <- c(pval.Q.b.common[i], pval.Q.w.common[i])
               #
-              Qdata <- cbind(formatN(round(Qs, digits.Q), digits.Q, "NA",
+              Qdata <- cbind(formatN(round(Qs, digits[["Q"]]),
+                                     digits[["Q"]], "NA",
                                      big.mark = big.mark),
                              dfs,
                              formatPT(pvals,
-                                      digits = digits.pval.Q,
+                                      digits = digits[["pval.Q"]],
                                       scientific = scientific.pval,
                                       zero = zero.pval, JAMA = JAMA.pval))
               dimnames(Qdata) <- list(c("Between groups", "Within groups"),
                                       c(Q.lab, "d.f.", "p-value"))
-              do.call(prmatrix, c(list(Qdata, quote = FALSE, right = TRUE), args))
+              do.call(prmatrix,
+                      c(list(Qdata, quote = FALSE, right = TRUE), args))
             }
           }
         }
@@ -1491,7 +1457,7 @@ print.meta <- function(x,
           #
           if (!is.null(nam))
             rownames(TE.random.w) <- rownames(lowTE.random.w) <-
-              rownames(uppTE.random.w) <- nam
+            rownames(uppTE.random.w) <- nam
         }
         #
         n.random <- ncol(TE.random.w)
@@ -1503,61 +1469,64 @@ print.meta <- function(x,
           tau.i <- length(x$tau.w) >= i
           #
           Tdata <- cbind(format(k.w, big.mark = big.mark),
-                         formatN(TE.random.w[, i], digits, "NA",
+                         formatN(TE.random.w[, i], digits[["digits"]], "NA",
                                  big.mark = big.mark),
-                         formatCI(formatN(lowTE.random.w[, i], digits, "NA",
+                         formatCI(formatN(lowTE.random.w[, i],
+                                          digits[["digits"]], "NA",
                                           big.mark = big.mark),
-                                  formatN(uppTE.random.w[, i], digits, "NA",
+                                  formatN(uppTE.random.w[, i],
+                                          digits[["digits"]], "NA",
                                           big.mark = big.mark)),
-                         if (print.tau2 & (i == 1 | tau.i))
+                         if (print[["tau2"]] & (i == 1 | tau.i))
                            ifelse(k.w == 1 & !x$tau.common, "--",
                                   formatPT(x$tau.w[[i]]^2,
-                                           digits = digits.tau2,
+                                           digits = digits[["tau2"]],
                                            big.mark = big.mark,
                                            noblanks = TRUE)),
-                         if (print.tau & (i == 1 | tau.i))
+                         if (print[["tau"]] & (i == 1 | tau.i))
                            ifelse(k.w == 1 & !x$tau.common, "--",
                                   formatPT(x$tau.w[[i]],
-                                           digits = digits.tau,
+                                           digits = digits[["tau"]],
                                            big.mark = big.mark,
                                            noblanks = TRUE)),
-                         if (i == 1 & !common & print.Q)
-                           formatN(round(Q.w, digits.Q), digits.Q,
+                         if (i == 1 & !common & print[["Q"]])
+                           formatN(round(Q.w, digits[["Q"]]), digits[["Q"]],
                                    big.mark = big.mark),
-                         if (i == 1 & !common & print.I2)
+                         if (i == 1 & !common & print[["I2"]])
                            ifelse(is.na(I2.w),
                                   "--",
-                                  paste0(formatN(I2.w, digits.I2), "%")),
-                         if (i == 1 & !common & print.Rb)
+                                  paste0(formatN(I2.w, digits[["I2"]]), "%")),
+                         if (i == 1 & !common & print[["Rb"]])
                            ifelse(is.na(Rb.w),
                                   "--",
-                                  paste0(formatN(Rb.w, digits.I2,
+                                  paste0(formatN(Rb.w, digits[["I2"]],
                                                  big.mark = big.mark), "%"))
-                         )
+          )
           #
           bylab.txt <- bylabel(subgroup.name, subgroup.levels,
-                               print.subgroup.name, sep.subgroup,
+                               print[["subgroup.name"]], sep.subgroup,
                                big.mark = big.mark)
           #
           dimnames(Tdata) <- list(bylab.txt,
                                   c(if (is.netpairwise | pairwise)
-                                      "  m" else "  k",
+                                    "  m" else "  k",
                                     sm.lab, ci.lab,
-                                    if (print.tau2 & (i == 1 | tau.i))
+                                    if (print[["tau2"]] & (i == 1 | tau.i))
                                       text.tau2,
-                                    if (print.tau & (i == 1 | tau.i))
+                                    if (print[["tau"]] & (i == 1 | tau.i))
                                       text.tau,
-                                    if (i == 1 & !common & print.Q) "Q",
-                                    if (i == 1 & !common & print.I2) text.I2,
-                                    if (i == 1 & !common & print.Rb) text.Rb)
-                                  )
+                                    if (i == 1 & !common & print[["Q"]]) "Q",
+                                    if (i == 1 & !common & print[["I2"]]) text.I2,
+                                    if (i == 1 & !common & print[["Rb"]]) text.Rb)
+          )
           #
           cat(paste0("\nResults for ", anaunit,
                      paste0(" (", text.random.br[i], "):\n")))
           #
           do.call(prmatrix, c(list(Tdata, quote = FALSE, right = TRUE), args))
           #
-          if (test.subgroup.random && i <= length(Q.b.random) && !is.na(Q.b.random[i])) {
+          if (test[["subgroup.random"]] && i <= length(Q.b.random) &&
+              !is.na(Q.b.random[i])) {
             df.i <- df.Q.b.random[[i]]
             dfs.b.i <- format_df(df.i, lab.NA = "NA", big.mark = big.mark)
             Q.lab <- if (length(df.i) == 2L) "F" else "Q"
@@ -1567,11 +1536,11 @@ print.meta <- function(x,
                        "):\n"))
             #
             Qdata <- cbind(
-              formatN(round(Q.b.random[i], digits.Q),
-                      digits.Q, "NA", big.mark = big.mark),
+              formatN(round(Q.b.random[i], digits[["Q"]]),
+                      digits[["Q"]], "NA", big.mark = big.mark),
               dfs.b.i,
               formatPT(pval.Q.b.random[i],
-                       digits = digits.pval.Q,
+                       digits = digits[["pval.Q"]],
                        scientific = scientific.pval,
                        zero = zero.pval, JAMA = JAMA.pval))
             #
@@ -1597,14 +1566,16 @@ print.meta <- function(x,
         }
         #
         for (i in seq_len(ncol(lowTE.predict.w))) {
-          Pdata <- cbind(formatCI(formatN(lowTE.predict.w[, i], digits, "NA",
+          Pdata <- cbind(formatCI(formatN(lowTE.predict.w[, i],
+                                          digits[["digits"]], "NA",
                                           big.mark = big.mark),
-                                  formatN(uppTE.predict.w[, i], digits, "NA",
+                                  formatN(uppTE.predict.w[, i],
+                                          digits[["digits"]], "NA",
                                           big.mark = big.mark)))
           #
           bylab.txt <-
             bylabel(subgroup.name, subgroup.levels,
-                    print.subgroup.name, sep.subgroup,
+                    print[["subgroup.name"]], sep.subgroup,
                     big.mark = big.mark)
           lab.predict <- percent_label(x$level.predict, "PI")
           dimnames(Pdata) <- list(bylab.txt, lab.predict)
@@ -1630,24 +1601,24 @@ print.meta <- function(x,
     if (details.methods &
         (common | random | prediction | overall.hetstat | by))
       details <-
-        catmeth(x,
-                common, random, prediction, overall, overall.hetstat,
-                #
-                func.transf = x$func.transf,
-                backtransf = backtransf, func.backtransf = fbt,
-                #
-                big.mark = big.mark, digits = digits,
-                digits.tau = digits.tau,
-                text.tau = text.tau, text.tau2 = text.tau2,
-                #
-                print.tau2 = print.tau2,
-                print.tau2.ci = print.tau2 & print.tau2.ci,
-                print.tau = print.tau,
-                print.tau.ci = print.tau & print.tau.ci,
-                #
-                print.I2 = print.I2, text.I2 = text.I2,
-                #
-                print.df = overall, prediction.subgroup = prediction.subgroup)
+      catmeth(x,
+              common, random, prediction, overall, overall.hetstat,
+              #
+              func.transf = x$func.transf,
+              backtransf = backtransf, func.backtransf = fbt,
+              #
+              big.mark = big.mark, digits = digits[["digits"]],
+              digits.tau = digits[["tau"]],
+              text.tau = text.tau, text.tau2 = text.tau2,
+              #
+              print.tau2 = print[["tau2"]],
+              print.tau2.ci = print[["tau2"]] & print[["tau2.ci"]],
+              print.tau = print[["tau"]],
+              print.tau.ci = print[["tau"]] & print[["tau.ci"]],
+              #
+              print.I2 = print[["I2"]], text.I2 = text.I2,
+              #
+              print.df = overall, prediction.subgroup = prediction.subgroup)
   }
   
   invisible(details)
@@ -1664,7 +1635,7 @@ cilayout <- function(bracket = gs("CIbracket"),
                      separator = gs("CIseparator"),
                      lower.blank = gs("CIlower.blank"),
                      upper.blank = gs("CIupper.blank")) {
-
+  
   chkchar(bracket, length = 1)
   chkchar(separator, length = 1)
   #

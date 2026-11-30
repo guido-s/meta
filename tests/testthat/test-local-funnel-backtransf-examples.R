@@ -17,7 +17,8 @@ test_that("bubble plot uses stored null effect for transformed correlations", {
 
   pdf(tempfile())
   on.exit(if (dev.cur() > 1) dev.off())
-  expect_invisible(bubble(mr, backtransf = TRUE))
+  expect_warning(expect_invisible(bubble(mr, backtransf = TRUE)),
+                 "backtransf = TRUE", fixed = TRUE)
   expect_invisible(bubble(mr, backtransf = FALSE))
   dev.off()
 })

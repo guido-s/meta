@@ -301,7 +301,8 @@ print.blup.meta <- function(x, backtransf = attr(x, "x")$backtransf,
   #
   print.list <-
     merge_legacy(print, args,
-                 list(tau2 = gs("print.tau2"), tau = gs("print.tau")))
+                 list(tau2 = gs("print.tau2"), tau = gs("print.tau")),
+                 check_unknown = TRUE)
   #
   print <- print.list$res
   args <- print.list$args
@@ -315,7 +316,8 @@ print.blup.meta <- function(x, backtransf = attr(x, "x")$backtransf,
   digits.list <-
     merge_legacy(digits, args,
                  list(digits = gs("digits"), se = gs("digits.se"),
-                      tau2 = gs("digits.tau2"), tau = gs("digits.tau")))
+                      tau2 = gs("digits.tau2"), tau = gs("digits.tau")),
+                 check_unknown = TRUE)
   #
   digits <- digits.list$res
   args <- digits.list$args
@@ -623,7 +625,9 @@ print.estimates.blup.meta <- function(x,
   digits.list <-
     merge_legacy(digits, args,
                  list(digits = attr(x, "digits"), se = attr(x, "digits.se"),
-                      tau2 = attr(x, "digits.tau2"), tau = attr(x, "digits.tau")))
+                      tau2 = attr(x, "digits.tau2"),
+                      tau = attr(x, "digits.tau")),
+                 check_unknown = TRUE)
   #
   digits <- digits.list$res
   args <- digits.list$args

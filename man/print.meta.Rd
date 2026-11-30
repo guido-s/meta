@@ -172,8 +172,8 @@ statistical methods should be printed.}
 be printed if deprecated arguments are used.}
 
 \item{\dots}{Additional arguments, including individual \code{test.*},
-\code{print.*}, and \code{digits.*} settings. Remaining arguments are passed to
-\code{prmatrix}.}
+\code{print.*}, and \code{digits.*} settings. Remaining arguments are
+passed to \code{prmatrix}.}
 
 \item{bracket}{A character with bracket symbol to print lower
 confidence interval: "[", "(", "\{", "".}
