@@ -229,7 +229,8 @@ forest.metacum <- function(x,
   # Define colours
   #
   col <- as_named_list(col)
-  col.list <- merge_legacy(col, args, col_defaults(x, "metacum"))
+  col.list <- merge_legacy(col, args, col_defaults(x, "metacum"),
+                           check_unknown = TRUE)
   #
   col <- col.list$res
   args <- col.list$args
@@ -275,7 +276,8 @@ forest.metacum <- function(x,
   #
   # Print information
   #
-  print.list <- merge_legacy(print, args, print_defaults(x, "metacum"))
+  print.list <- merge_legacy(print, args, print_defaults(x, "metacum"),
+                             check_unknown = TRUE)
   #
   print <- print.list$res
   args <- print.list$args
@@ -320,7 +322,8 @@ forest.metacum <- function(x,
   # Digits
   #
   digits <- as_named_list(digits)
-  digits.list <- merge_legacy(digits, args, digits_defaults("metacum"))
+  digits.list <- merge_legacy(digits, args, digits_defaults("metacum"),
+                              check_unknown = TRUE)
   #
   digitss <- digits.list$res
   args <- digits.list$args

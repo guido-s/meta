@@ -1569,7 +1569,7 @@ forest.meta <- function(x,
   
   # Font sizes
   #
-  fs.list <- merge_legacy(fs, args, fs_defaults(fontsize))
+  fs.list <- merge_legacy(fs, args, fs_defaults(fontsize), check_unknown = TRUE)
   #
   fs <- fs.list$res
   args <- fs.list$args
@@ -1599,7 +1599,7 @@ forest.meta <- function(x,
   #
   # Font faces
   #
-  ff.list <- merge_legacy(ff, args, ff_defaults())
+  ff.list <- merge_legacy(ff, args, ff_defaults(), check_unknown = TRUE)
   #
   ff <- ff.list$res
   args <- ff.list$args
@@ -1630,7 +1630,8 @@ forest.meta <- function(x,
   #
   # Print information
   #
-  print.list <- merge_legacy(print, args, print_defaults(x))
+  print.list <- merge_legacy(print, args, print_defaults(x),
+                             check_unknown = TRUE)
   #
   print <- print.list$res
   args <- print.list$args
@@ -1695,7 +1696,7 @@ forest.meta <- function(x,
   #
   # Define colours
   #
-  col.list <- merge_legacy(col, args, col_defaults(x))
+  col.list <- merge_legacy(col, args, col_defaults(x), check_unknown = TRUE)
   #
   col <- col.list$res
   args <- col.list$args
@@ -1788,7 +1789,8 @@ forest.meta <- function(x,
   calcwidth.list <-
     merge_legacy(calcwidth, args,
                  calcwidth_defaults(common, random, overall, x$subgroup),
-                 inherit = list(common = "pooled", random = "pooled"))
+                 inherit = list(common = "pooled", random = "pooled"),
+                 check_unknown = TRUE)
   #
   calcwidth <- calcwidth.list$res
   args <- calcwidth.list$args
@@ -1803,7 +1805,8 @@ forest.meta <- function(x,
                  inherit =
                    list(left = "colgap", right = "colgap",
                      studlab = "colgap",
-                     forest.left = "forest", forest.right = "forest"))
+                     forest.left = "forest", forest.right = "forest"),
+                 check_unknown = TRUE)
   #
   colgap <- colgap.list$res
   args <- colgap.list$args
@@ -1822,7 +1825,8 @@ forest.meta <- function(x,
     merge_legacy(just, args, just_defaults(layout),
                  inherit = list(
                    label.e = "just", label.c = "just",
-                   addcols.left = "addcols", addcols.right = "addcols"))
+                   addcols.left = "addcols", addcols.right = "addcols"),
+                 check_unknown = TRUE)
   #
   just <- just.list$res
   args <- just.list$args
@@ -1846,7 +1850,8 @@ forest.meta <- function(x,
     merge_legacy(digits, args, digits_defaults(),
                  inherit = list(
                    cor = "digits", time = "digits", addcols = "digits",
-                   addcols.right = "addcols", addcols.left = "addcols"))
+                   addcols.right = "addcols", addcols.left = "addcols"),
+                 check_unknown = TRUE)
   #
   digits <- digits.list$res
   args <- digits.list$args
@@ -1880,7 +1885,8 @@ forest.meta <- function(x,
                      subgroup.common = "subgroup",
                      subgroup.random = "subgroup",
                      effect.subgroup.common = "effect.subgroup",
-                     effect.subgroup.random = "effect.subgroup"))
+                     effect.subgroup.random = "effect.subgroup"),
+                 check_unknown = TRUE)
   #
   test <- test.list$res
   args <- test.list$args
@@ -2015,7 +2021,8 @@ forest.meta <- function(x,
     label <- NULL
   }
   #
-  label.list <- merge_legacy(label, args, label_defaults(x))
+  label.list <- merge_legacy(label, args, label_defaults(x),
+                             check_unknown = TRUE)
   #
   label <- label.list$res
   args <- label.list$args
@@ -2093,7 +2100,8 @@ forest.meta <- function(x,
                  inherit =
                    list(random = "common",
                      subgroup.common = "subgroup",
-                     subgroup.random = "subgroup"))
+                     subgroup.random = "subgroup"),
+                 check_unknown = TRUE)
   #
   type <- type.list$res
   args <- type.list$args
@@ -2112,7 +2120,8 @@ forest.meta <- function(x,
   fill.list <-
     merge_legacy(fill, args, fill_defaults(),
                  inherit = list(cid.below.null = "cid", cid.above.null = "cid",
-                             lower.equi = "equi", upper.equi = "equi"))
+                             lower.equi = "equi", upper.equi = "equi"),
+                 check_unknown = TRUE)
   #
   fill <- fill.list$res
   args <- fill.list$args
@@ -2125,7 +2134,8 @@ forest.meta <- function(x,
   # pooled
   #
   pooled.list <-
-    merge_legacy(pooled, args, pooled_defaults(common, random))
+    merge_legacy(pooled, args, pooled_defaults(common, random),
+                 check_unknown = TRUE)
   #
   pooled <- pooled.list$res
   args <- pooled.list$args
@@ -2140,7 +2150,8 @@ forest.meta <- function(x,
     merge_legacy(text, args, text_defaults(x),
                  inherit =
                    list(common.w = "common", random.w = "random",
-                     predict.w = "predict"))
+                     predict.w = "predict"),
+                 check_unknown = TRUE)
   #
   text <- text.list$res
   args <- text.list$args
@@ -2149,7 +2160,7 @@ forest.meta <- function(x,
   #
   # lty
   #
-  lty.list <- merge_legacy(lty, args, lty_defaults())
+  lty.list <- merge_legacy(lty, args, lty_defaults(), check_unknown = TRUE)
   #
   lty <- lty.list$res
   args <- lty.list$args
@@ -2162,7 +2173,7 @@ forest.meta <- function(x,
   # Line width(s)
   #
   lwd <- as_named_list(lwd)
-  lwd.list <- merge_legacy(lwd, args, lwd_defaults())
+  lwd.list <- merge_legacy(lwd, args, lwd_defaults(), check_unknown = TRUE)
   #
   lwd <- lwd.list$res
   args <- lwd.list$args
@@ -2174,7 +2185,7 @@ forest.meta <- function(x,
   if (is.data.frame(rob) || is.logical(rob))
     rob <- list(rob = rob)
   #
-  rob.list <- merge_legacy(rob, args, rob_defaults(x))
+  rob.list <- merge_legacy(rob, args, rob_defaults(x), check_unknown = TRUE)
   #
   rob <- rob.list$res
   args <- rob.list$args
@@ -2186,7 +2197,7 @@ forest.meta <- function(x,
   # CID
   #
   cid <- as_named_list(cid)
-  cid.list <- merge_legacy(cid, args, cid_defaults(x))
+  cid.list <- merge_legacy(cid, args, cid_defaults(x), check_unknown = TRUE)
   #
   cid <- cid.list$res
   args <- cid.list$args
@@ -2198,12 +2209,14 @@ forest.meta <- function(x,
   addrow <- as_named_list(addrow)
   if ("addrow.subgroups" %in% names(args)) {
     if ("subgroup" %in% names(addrow) || "addrow.subgroup" %in% names(args))
-      stop("Argument 'addrow.subgroups' cannot be combined with 'addrow.subgroup' ",
+      stop("Argument 'addrow.subgroups' cannot be combined ",
+           "with 'addrow.subgroup' ",
            "or element 'addrow[[\"subgroup\"]]'.", call. = FALSE)
     args["addrow.subgroup"] <- args["addrow.subgroups"]
     args["addrow.subgroups"] <- NULL
   }
-  addrow.list <- merge_legacy(addrow, args, addrow_defaults())
+  addrow.list <- merge_legacy(addrow, args, addrow_defaults(),
+                              check_unknown = TRUE)
   #
   addrow <- addrow.list$res
   args <- addrow.list$args

@@ -7,34 +7,30 @@
 \usage{
 \method{bubble}{metareg}(
   x,
+  covariate = NULL,
+  regline = TRUE,
+  ci = TRUE,
+  prediction = FALSE,
+  level = x$.meta$level.ma,
   xlim,
   ylim,
   xlab,
   ylab,
+  ref,
+  backtransf = x$.meta$x$backtransf,
   cex,
   min.cex = 0.5,
   max.cex = 5,
   pch = 21,
-  col = "black",
   bg = "darkgray",
-  lty = 1,
-  lwd = 1,
-  col.line = "black",
+  lty = NULL,
+  lwd = NULL,
+  col = NULL,
+  fill = NULL,
   studlab = FALSE,
   cex.studlab = 0.8,
-  pos.studlab = 2,
-  offset = 0.5,
-  regline = TRUE,
-  backtransf = x$.meta$x$backtransf,
-  ref,
-  col.ref = "lightgray",
-  lty.ref = 1,
-  lwd.ref = 1,
-  pscale = x$.meta$x$pscale,
-  irscale = x$.meta$x$irscale,
-  axes = TRUE,
-  box = TRUE,
-  ...
+  ...,
+  pred = regline
 )
 
 bubble(x, ...)
@@ -42,111 +38,157 @@ bubble(x, ...)
 \arguments{
 \item{x}{An object of class \code{metareg}.}
 
-\item{xlim}{The x limits (min,max) of the plot.}
+\item{covariate}{A character string naming a non-intercept column of the
+fitted model matrix. By default, the first such column is selected.}
 
-\item{ylim}{The y limits (min,max) of the plot.}
+\item{regline}{A logical indicating whether the fitted regression line
+should be displayed.}
+
+\item{ci}{A logical indicating whether pointwise confidence intervals
+for the mean effect should be displayed.}
+
+\item{prediction}{A logical indicating whether prediction intervals
+for the true effect in a new study should be displayed.}
+
+\item{level}{The level for both confidence and prediction intervals.}
+
+\item{xlim}{The x-axis limits, on the covariate scale.}
+
+\item{ylim}{The y-axis limits, on the original scale when exponential
+tick-label transformation is active, and on the transformed scale
+otherwise.}
 
 \item{xlab}{A label for the x-axis.}
 
 \item{ylab}{A label for the y-axis.}
 
-\item{cex}{The magnification to be used for plotting symbols.}
+\item{ref}{A numeric reference value, using the same scale convention as
+\code{\link{forest.meta}}; see Details. No reference line is plotted if
+\code{ref = NA}.}
 
-\item{min.cex}{Minimal magnification for plotting symbols.}
+\item{backtransf}{A logical indicating whether y-axis tick labels should
+be back-transformed; plotting coordinates are unchanged. Exponential
+back-transformations are supported, e.g., odds ratios rather than log
+odds ratios are shown if \code{TRUE}. Explicitly supplying \code{TRUE}
+for an unsupported back-transformation produces a warning.}
 
-\item{max.cex}{Maximal magnification for plotting symbols.}
+\item{cex}{Numeric plotting sizes, or \code{"common"}, \code{"fixed"}, or
+\code{"random"}. If omitted or \code{"random"}, sizes are based on the
+fitted model weights. \code{"common"} and \code{"fixed"} use inverse
+standard errors. Numeric sizes are passed directly to
+\code{\link[metafor]{regplot}}.}
 
-\item{pch}{The plotting symbol(s) used for individual studies.}
+\item{min.cex, max.cex}{Lower and upper plotting-size limits used by
+\code{\link[metafor]{regplot}} when sizes are not explicitly provided
+for individual studies.}
 
-\item{col}{A vector with colour of plotting symbols.}
+\item{pch}{Plotting symbols for individual studies.}
 
-\item{bg}{A vector with background colour of plotting symbols (only
-used if \code{pch} in \code{21:25}).}
+\item{bg}{Background colours of plotting symbols (used for \code{pch} in
+\code{21:25}).}
 
-\item{lty}{The line type for the meta-regression line.}
+\item{lty}{A named list specifying line types, or a line type for the
+regression line; see \code{\link{meta-formatting}}.}
 
-\item{lwd}{The line width for the meta-regression line.}
+\item{lwd}{A named list specifying line widths, or a line width for the
+regression line; see \code{\link{meta-formatting}}.}
 
-\item{col.line}{Colour for the meta-regression line.}
+\item{col}{A named list specifying colours, or colours for study-symbol
+borders; see \code{\link{meta-formatting}}.}
 
-\item{studlab}{A logical indicating whether study labels should be
-printed in the graph. A vector with study labels can also be
-provided (must be of same length as the numer of studies in the
-meta-analysis then).}
+\item{fill}{A named list specifying confidence- and prediction-band fills;
+see \code{\link{meta-formatting}}.}
 
-\item{cex.studlab}{The magnification for study labels.}
+\item{studlab}{A logical indicating whether to print study labels, or a
+vector of custom labels. Labels are subsetted automatically to the
+plotted studies.}
 
-\item{pos.studlab}{Position of study labels, see argument
-\code{pos} in \code{\link{text}}.}
+\item{cex.studlab}{The size of study labels, passed to \code{labsize} in
+\code{\link[metafor]{regplot}}.}
 
-\item{offset}{Offset for study labels (see \code{\link{text}}).}
+\item{\dots}{Additional arguments to \code{\link[metafor]{regplot}},
+including individual formatting arguments; see Details.}
 
-\item{regline}{A logical indicating whether a regression line
-should be added to the bubble plot.}
-
-\item{backtransf}{A logical indicating whether results should be back
-transformed in bubble plots. If \code{backtransf = TRUE}, results for
-\code{sm = "OR"} are printed as odds ratios rather than log odds ratios,
-for example.}
-
-\item{ref}{A numerical giving the reference value to be plotted as
-a line in the bubble plot. No reference line is plotted if
-argument \code{ref} is equal to \code{NA}.}
-
-\item{col.ref}{Colour of the reference line.}
-
-\item{lty.ref}{The line type for the reference line.}
-
-\item{lwd.ref}{The line width for the reference line.}
-
-\item{pscale}{A numeric giving scaling factor for printing of
-probabilities.}
-
-\item{irscale}{A numeric defining a scaling factor for printing of
-incidence rates.}
-
-\item{axes}{Either a logical or a character string equal to \code{"x"},
-\code{"y"} or \code{"xy"} indicating whether x- and y-axis should be
-printed.}
-
-\item{box}{A logical indicating whether a box should be printed.}
-
-\item{\dots}{Graphical arguments as in \code{par} may also be
-passed as arguments.}
+\item{pred}{A logical or prediction object created with
+\code{\link[metafor]{predict.rma}}, passed to
+\code{\link[metafor]{regplot}}. This argument must be supplied using its
+full name, \code{pred}. A prediction object must be accompanied by
+argument \code{xvals} in \code{...}.}
+}
+\value{
+Invisibly returns the object produced by
+  \code{\link[metafor]{regplot}}, containing information about the
+  plotted studies.
 }
 \description{
-Draw a bubble plot to display the result of a meta-regression.
+Draw a bubble plot to display the result of a meta-regression. This is a
+wrapper function for \code{\link[metafor]{regplot}} from R package
+\bold{metafor} (Viechtbauer 2010).
 }
 \details{
-A bubble plot can be used to display the result of a
-meta-regression. It is a scatter plot with the treatment effect for
-each study on the y-axis and the covariate used in the
-meta-regression on the x-axis. Typically, the size of the plotting
-symbol is inversely proportional to the variance of the estimated
-treatment effect (Thompson & Higgins, 2002).
+A bubble plot displays observed study effects against one column of the
+model matrix from the fitted meta-regression. The plot is drawn by
+\code{\link[metafor]{regplot}}, which determines bubble sizes, label
+placement, axes, regression lines, and interval bands.
 
-Argument \code{cex} specifies the plotting size for each individual
-study. If this argument is missing the weights from the
-meta-regression model will be used (which typically is a random
-effects model). Use \code{cex="common"} in order to utilise weights
-from a common effect model to define the size of the plotted
-symbols (even for a random effects meta-regression). If a vector
-with individual study weights is provided, the length of this
-vector must be of the same length as the number of studies.
+Argument \code{covariate} selects the model-matrix column shown on the
+x-axis. For a numeric covariate entered as a single linear term, this column
+is equal to the covariate. Factors, interactions, polynomials, and splines
+can produce several columns in the model-matrix. The mean values of other
+columns from the model-matrix are used to calculate the regression line.
+Factor columns, if selected by argument \code{covariate}, are displayed
+individually; separate reference-versus-category plots are no longer
+available.
 
-Arguments \code{min.cex} and \code{max.cex} can be used to define
-the size of the smallest and largest plotting symbol. The plotting
-size of the most precise study is set to \code{max.cex} whereas the
-plotting size of all studies with a plotting size smaller than
-\code{min.cex} will be set to \code{min.cex}.
+Note that selecting a single column from a covariate entered as a polynomial
+or spline in the meta-regression does not reconstruct the fitted curve. For
+such situations, predictions can be supplied through arguments \code{pred}
+and \code{xvals}; see \code{\link[metafor]{regplot}}.
 
-For a meta-regression with more than one covariate. Only a scatter plot of
-the first covariate in the regression model is shown. In this case the
-effect of the first covariate adjusted for other covariates in the
-meta-regression model is shown.
+Confidence bands describe uncertainty in the mean effect and are pointwise,
+not simultaneous. Prediction bands additionally incorporate between-study
+heterogeneity. Both use argument \code{level}.
 
-For a factor or categorial covariate separate bubble plots for each
-group compared to the baseline group are plotted.
+Argument \code{atransf} supplied through \code{\dots} takes precedence
+over \code{backtransf}. If \code{atransf} is not supplied and
+\code{backtransf = TRUE}, \code{atransf = exp} is used for appropriate
+summary measures in the internal call to \code{\link[metafor]{regplot}}.
+
+When exponential tick-label transformation is active, supply \code{ylim},
+tick positions in \code{at}, and \code{ref} on the original scale, as in
+\code{\link{forest.meta}}. For example, use \code{at = c(0.5, 1, 2, 4)}
+for ratio labels and \code{ref = 1} for the null effect. Limits and tick
+positions must be positive and finite; values are transformed internally
+using \code{log}.
+
+Other tick-label transformations can be supplied through \code{atransf},
+for example, \code{atransf = function(z) 1000 * backtransf(z, sm = "PAS")}
+for arcsine-transformed proportions expressed as events per 1000
+observations. An appropriate \code{ylab} should also be supplied.
+For such custom transformations, provide \code{ylim} and \code{at}
+on the transformed scale, since their inverse cannot generally be inferred.
+
+Plotting coordinates remain on the transformed scale. For single-outcome
+summary measures, explicit \code{ref} values are supplied on the original
+scale even when tick labels are not back-transformed, as in
+\code{\link{forest.meta}}. Otherwise, when exponential tick-label
+transformation is not active, \code{ref} is on the transformed scale.
+Stored null effects are converted automatically when necessary.
+Argument \code{transf} is ignored with a warning to use \code{atransf}.
+
+Deprecated arguments \code{pos.studlab}, \code{offset}, \code{axes},
+\code{box}, \code{pscale}, and \code{irscale} are ignored with a warning.
+For custom tick-label scaling, replace \code{pscale} or \code{irscale}
+with an appropriate \code{atransf} function and specify \code{ylab}
+accordingly, as illustrated above.
+
+Bubble sizing follows \code{\link[metafor]{regplot}}. The default uses
+square roots of the weights from the fitted meta-regression, rescaled
+between \code{min.cex} and \code{max.cex}. Numeric \code{cex} values are used
+directly. Like \code{studlab}, arguments \code{cex}, \code{pch}, \code{bg},
+and \code{col} (or \code{col$col} when supplied as a named list) accept
+study-specific vectors. Values for excluded or omitted studies are
+removed automatically.
 }
 \examples{
 data(Fleiss1993cont)
@@ -156,33 +198,30 @@ Fleiss1993cont$age <- c(55, 65, 52, 65, 58)
 Fleiss1993cont$region <- c("Europe", "Europe", "Asia", "Asia", "Europe")
 
 ma <- metacont(n.psyc, mean.psyc, sd.psyc, n.cont, mean.cont, sd.cont,
-  data = Fleiss1993cont, sm = "SMD")
+  data = Fleiss1993cont, sm = "SMD", studlab = study)
 
-mr1 <- metareg(ma, region)
-mr1
+mr <- metareg(ma, age)
+bubble(mr)
+bubble(mr, ci = FALSE, lwd = 2, col.line = "blue", studlab = TRUE)
+bubble(mr, prediction = TRUE, fill = list(ci = "gray80", predict = NA))
 
-bubble(mr1)
-bubble(mr1, lwd = 2, col.line = "blue")
-
-mr2 <- metareg(ma, age)
-mr2
-
-bubble(mr2, lwd = 2, col.line = "blue", xlim = c(50, 70))
-bubble(mr2, lwd = 2, col.line = "blue", xlim = c(50, 70), cex = "common")
-
-# Do not print regression line
-#
-bubble(mr2, lwd = 2, col.line = "blue", xlim = c(50, 70), regline = FALSE)
+mr2 <- metareg(ma, age + region)
+bubble(mr2, covariate = "age", xlim = c(50, 70))
 
 }
 \references{
 Thompson SG, Higgins JP (2002):
 How should meta-regression analyses be undertaken and interpreted?
-\emph{Statistics in Medicine},
-\bold{21}, 1559--73
+\emph{Statistics in Medicine}, \bold{21}, 1559--73
+
+Viechtbauer W (2010):
+Conducting Meta-Analyses in R with the Metafor Package.
+\emph{Journal of Statistical Software},
+\bold{36}, 1--48
 }
 \seealso{
-\code{\link{metagen}}, \code{\link{metainf}}
+\code{\link{metareg}}, \code{\link[metafor]{regplot}},
+  \code{\link{meta-formatting}}
 }
 \author{
 Guido Schwarzer \email{guido.schwarzer@uniklinik-freiburg.de}

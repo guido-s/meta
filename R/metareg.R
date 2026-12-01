@@ -373,18 +373,18 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
         runNN(rma.mv,
               list(yi = TE[!exclude],
                    V = vcalc(vi = seTE[!exclude]^2,
-                             cluster = dataset$.id, obs = dataset$.idx,
+                             cluster = dataset$.cluster, obs = dataset$.idx,
                              rho = replaceNULL(..x[["rho"]], 0)),
                    data = dataset,
                    mods = formula, method = method.tau,
-                   random = as.call(~ 1 | .id / .idx),
+                   random = as.call(~ 1 | .cluster / .idx),
                    test = test, level = 100 * level.ma,
                    ...))
       #
       if (method.random.ci %in% CRs)
         res <-
           suppressPackageStartupMessages(
-            robust(res, cluster = dataset$.id,
+            robust(res, cluster = dataset$.cluster,
                    adjust = method.random.ci != "CR0",
                    clubSandwich = method.random.ci == "CR2"))
     }
@@ -511,6 +511,7 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
                     method.random.ci = method.random.ci,
                     hakn = hakn,
                     level.ma = level.ma,
+                    level.predict = ..x$level.predict,
                     intercept = intercept,
                     dots = list(...),
                     call = match.call(),

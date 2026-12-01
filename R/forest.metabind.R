@@ -365,11 +365,13 @@ forest.metabind <- function(x,
   # Columns shown in forest plot
   #
   print.defaults <- print_defaults(x, "metabind")
+  print.defaults[c("method.tau.ci", "method.I2")] <- list(NULL, NULL)
   #
   if (with.subgroups)
     print.defaults["I2"] <- list(gs("print.I2"))
   #
-  print.list <- merge_legacy(print, args, print.defaults)
+  print.list <- merge_legacy(print, args, print.defaults,
+                             check_unknown = TRUE)
   print <- print.list$res
   args <- print.list$args
   #
@@ -377,6 +379,7 @@ forest.metabind <- function(x,
                   c("type", "func", "sm",
                     "backtransf", "args.backtransf",
                     "method", "method.interval", "method.tau",
+                    "method.tau.ci", "method.I2",
                     "pval", "stat",
                     "level.ma", "level.predict", "level.hetstat",
                     "tau2", "tau", "I2",
@@ -429,7 +432,8 @@ forest.metabind <- function(x,
     inherit = list(overall.common = "overall", overall.random = "overall",
                    subgroup.common = "subgroup", subgroup.random = "subgroup",
                    effect.subgroup.common = "effect.subgroup",
-                   effect.subgroup.random = "effect.subgroup"))
+                   effect.subgroup.random = "effect.subgroup"),
+    check_unknown = TRUE)
   test <- test.list$res
   args <- test.list$args
   #
@@ -474,7 +478,8 @@ forest.metabind <- function(x,
     label.axis <- label
     label <- NULL
   }
-  label.list <- merge_legacy(label, args, label_defaults(x))
+  label.list <- merge_legacy(label, args, label_defaults(x),
+                             check_unknown = TRUE)
   label <- label.list$res
   args <- label.list$args
   chkchar(label[["pval"]], length = 1, name = "label.pval")
@@ -482,7 +487,8 @@ forest.metabind <- function(x,
   # Plot types
   #
   type <- as_named_list(type)
-  type.list <- merge_legacy(type, args, type_defaults(class = "metabind"))
+  type.list <- merge_legacy(type, args, type_defaults(class = "metabind"),
+                            check_unknown = TRUE)
   types <- type.list$res
   args <- type.list$args
   #
@@ -490,7 +496,9 @@ forest.metabind <- function(x,
   #
   text.list <- merge_legacy(
     text, args, text_defaults(x),
-    inherit = list(common.w = "common", random.w = "random", predict.w = "predict"))
+    inherit = list(common.w = "common", random.w = "random",
+                   predict.w = "predict"),
+    check_unknown = TRUE)
   text <- text.list$res
   args <- text.list$args
   
@@ -675,15 +683,18 @@ forest.metabind <- function(x,
   rows.het[order.het[!duplicated(plotdat$id[order.het])]] <- TRUE
   #
   rows.tau <- rows.het |
-    (is.predict & plotdat$id %in% plotdat$id[plotdat$type == "Random effects model"])
+    (is.predict &
+       plotdat$id %in% plotdat$id[plotdat$type == "Random effects model"])
   if (with.subgroups) {
     summary.rows <- n.display + seq_len(nrow(dat))
     rows.het[] <- rows.tau[] <- FALSE
     order.het <- summary.rows[order(priority[summary.rows])]
     rows.het[order.het[!duplicated(plotdat$id[order.het])]] <- TRUE
-    rows.tau <- rows.het | (seq_len(nrow(plotdat)) %in% summary.rows &
-                              is.predict & plotdat$id %in%
-                              plotdat$id[summary.rows[plotdat$type[summary.rows] == "Random effects model"]])
+    rows.tau <- rows.het |
+      (seq_len(nrow(plotdat)) %in% summary.rows &
+         is.predict & plotdat$id %in%
+         plotdat$id[summary.rows[plotdat$type[summary.rows] ==
+                                   "Random effects model"]])
   }
   rows.tau[is.common] <- FALSE
   #
@@ -714,7 +725,8 @@ forest.metabind <- function(x,
     print$backtransf,
     any(!is.na(plotdat$func.backtransf) & nzchar(plotdat$func.backtransf)))
   print$args.backtransf <- print$backtransf &&
-    replaceNULL(print$args.backtransf, any(lengths(plotdat$args.backtransf) > 0))
+    replaceNULL(print$args.backtransf,
+                any(lengths(plotdat$args.backtransf) > 0))
   #
   print$subgroup.name <- replaceNULL(print$subgroup.name, FALSE)
   #
@@ -1339,7 +1351,7 @@ forest.metabind <- function(x,
       col = col,
       #
       print = print[c("I2", "I2.ci", "tau2", "tau2.ci", "tau", "tau.ci",
-                      "H", "Q", "pval.Q", "subgroup.name")],
+                      "Q", "pval.Q", "subgroup.name")],
       #
       type = list(study = type.study),
       #

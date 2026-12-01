@@ -132,20 +132,36 @@ print.metabind <- function(x,
   
   #
   #
-  # (1) Check and set arguments
+  # (1) Check for metabind object
   #
   #
   
   chkclass(x, "metabind")
   x <- updateversion(x)
+  
+  #
+  #
+  # (2) Check and set arguments
+  #
+  #
+  
+  is.netpairwise <- inherits(x, "netpairwise")
+  #
+  # Arguments in '...'
+  #
+  args <- list(...)
+  #
+  if (anyDuplicated(names(args)))
+    stop("Duplicated arguments in '...'.", call. = FALSE)
   #
   # Drop internally used arguments from '...'
+  #
   #
   drop_args <- NULL
   #
   replace_args <- list()
   #
-  args <- drop_from_dots(list(...), drop_args, replace_args)
+  args <- drop_from_dots(args, drop_args, replace_args)
   #
   missing.common <- missing(common)
   missing.random <- missing(random)
@@ -243,73 +259,35 @@ print.metabind <- function(x,
   # Columns shown when printing
   #
   print.list <-
-    merge_legacy(print, args, print_defaults(x, "metabind", func = "print"))
+    merge_legacy(print, args, print_defaults(x, "metabind", func = "print"),
+                 check_unknown = TRUE)
   #
   print <- print.list$res
   args <- print.list$args
   #
-  print$pval.Q <- replaceNULL(print$pval.Q, print$Q) && print$Q
-  print$pval.Q.b <- replaceNULL(print$pval.Q.b, with.subgroups)
-  print$tau2 <- replaceNULL(print$tau2, !with.subgroups && random)
-  print$tau <- replaceNULL(print$tau, !with.subgroups && random)
-  print$subgroup.name <- replaceNULL(print$subgroup.name, with.subgroups)
+  print[["pval.Q"]] <-
+    replaceNULL(print[["pval.Q"]], print[["Q"]]) && print[["Q"]]
+  print[["pval.Q.b"]] <- replaceNULL(print[["pval.Q.b"]], with.subgroups)
+  print[["tau2"]] <- replaceNULL(print[["tau2"]], !with.subgroups && random)
+  print[["tau"]] <- replaceNULL(print[["tau"]], !with.subgroups && random)
+  print[["subgroup.name"]] <-
+    replaceNULL(print[["subgroup.name"]], with.subgroups)
   #
-  # Check every option, retaining the partial matching used by '$'.
+  chklogical_list(print,
+                   NULL.ok = c("func", "backtransf", "args.backtransf",
+                               "method", "method.interval", "sm",
+                               "level.ma", "level.predict", "level.hetstat",
+                               "Q.b"))
   #
-  for (i in c(
-    "func",
-    "backtransf",
-    "args.backtransf",
-    "method",
-    "method.interval",
-    "k",
-    "sm",
-    "se",
-    "pval",
-    "stat",
-    "level.ma",
-    "level.predict",
-    "level.hetstat",
-    "null.effect",
-    "I2",
-    "I2.ci",
-    "tau2",
-    "tau2.ci",
-    "tau",
-    "tau.ci",
-    "Q",
-    "pval.Q",
-    "H",
-    "H.ci",
-    "pval.Q.b",
-    "subgroup.name"
-  ))
-  chklogical(
-    print[[i, exact = FALSE]],
-    name = paste0("print.", i),
-    NULL.ok =
-      i %in% c(
-        "func",
-        "backtransf",
-        "args.backtransf",
-        "method",
-        "method.interval",
-        "sm",
-        "level.ma",
-        "level.predict",
-        "level.hetstat"
-      )
-  )
+  print[["tau2.ci"]] <- print[["tau2"]] && print[["tau2.ci"]]
+  print[["tau.ci"]] <- print[["tau"]] && print[["tau.ci"]]
+  print[["I2.ci"]] <- print[["I2"]] && print[["I2.ci"]]
+  print[["H.ci"]] <- print[["H"]] && print[["H.ci"]]
   #
-  print$tau2.ci <- print$tau2 && print$tau2.ci
-  print$tau.ci <- print$tau && print$tau.ci
-  print$I2.ci <- print$I2 && print$I2.ci
-  print$H.ci <- print$H && print$H.ci
+  print[["het"]] <- print[["Q"]] ||
+    print[["tau2"]] || print[["tau"]] || print[["I2"]] || print[["H"]]
   #
-  print$het <- print$Q ||
-    print$tau2 || print$tau || print$I2 || print$H
-  #
-  if (!common && !random && !prediction && !print$het) {
+  if (!common && !random && !prediction && !print[["het"]]) {
     warning("Nothing selected to print.", call. = FALSE)
     return(invisible(NULL))
   }
@@ -318,36 +296,17 @@ print.metabind <- function(x,
   #
   digits <- as_named_list(digits)
   digits.list <-
-    merge_legacy(digits, args, digits_defaults("metabind", func = "print"))
+    merge_legacy(digits, args, digits_defaults("metabind", func = "print"),
+                 check_unknown = TRUE)
   #
   digits <- digits.list$res
   args <- digits.list$args
   #
-  for (i in c("digits",
-              "se",
-              "stat",
-              "pval",
-              "pval.Q",
-              "Q",
-              "tau2",
-              "tau",
-              "I2"))
-    chknumeric(
-      digits[[i, exact = FALSE]],
-      min = if (i %in% c("pval", "pval.Q"))
-        1
-      else
-        0,
-      length = 1,
-      name = if (i == "digits")
-        "digits"
-      else
-        paste0("digits.", i)
-    )
+  chknumeric_list(digits, strict = TRUE, min = list(pval = 1, pval.Q = 1))
   
   #
   #
-  # (2) Create column labels and more general settings
+  # (3) Create column labels and more general settings
   #
   #
   
@@ -483,7 +442,7 @@ print.metabind <- function(x,
 
   #
   #
-  # (3) Create data sets with results
+  # (4) Create data sets with results
   #
   #
   
@@ -646,11 +605,11 @@ print.metabind <- function(x,
 
   #
   #
-  # (4) Create data set with heterogeneity statistics
+  # (5) Create data set with heterogeneity statistics
   #
   #
 
-  if (print$het) {
+  if (print[["het"]]) {
     if (common || random || prediction) {
       ids.het <-
         unique(c(if (common)
@@ -679,7 +638,7 @@ print.metabind <- function(x,
 
   #
   #
-  # (5) Print results
+  # (6) Print results
   #
   #
 
@@ -734,7 +693,7 @@ print.metabind <- function(x,
                rowlab = name.p)
     }
     #
-    if (print$het) {
+    if (print[["het"]]) {
       cat("\nInformation on heterogeneity\n\n")
       #
       name.h <- dat.h$name
@@ -857,7 +816,7 @@ print.metabind <- function(x,
                right = TRUE,
                rowlab = names.pooled)
       #
-      if (print$het && overall.hetstat) {
+      if (print[["het"]] && overall.hetstat) {
         het.pooled <- format_metabind_heterogeneity(
           x$overall,
           print,

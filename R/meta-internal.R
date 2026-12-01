@@ -3,7 +3,7 @@
     paste0("Loading 'meta' package (version ",
            utils::packageDescription("meta")$Version,
            ").",
-           "\nType 'help(meta)' for a brief overview.")
+           "\nType 'help(\"meta-package\")' for a brief introduction.")
   packageStartupMessage(msg)
 }
 

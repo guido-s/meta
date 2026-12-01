@@ -88,53 +88,55 @@ print.metacum <- function(x,
   
   #
   #
-  # (1) Check and set arguments
+  # (1) Check class
   #
   #
   
   chkclass(x, c("metacum", "metainf"))
   x <- updateversion(x)
+  
   #
+  #
+  # (2) Check and set arguments
+  #
+  #
+  
   args <- list(...)
   #
-  if (anyDuplicated(names(args)) || anyDuplicated(names(print)) ||
-      anyDuplicated(names(digits)))
-    stop("Formatting arguments must not be duplicated.", call. = FALSE)
+  if (anyDuplicated(names(args)))
+    stop("Duplicated arguments in '...'.", call. = FALSE)
   #
   # Columns shown when printing
   #
   print.list <-
-    merge_legacy(print, args, print_defaults(x, "metacum", func = "print"))
+    merge_legacy(print, args, print_defaults(x, "metacum", func = "print"),
+                 check_unknown = TRUE)
   #
-  print.settings <- print.list$res
+  print <- print.list$res
   args <- print.list$args
   #
-  print.stat <- print.settings[["stat"]]
-  print.tau2 <- print.settings[["tau2"]]
-  print.tau2.ci <- print.settings[["tau2.ci"]]
-  print.tau <- print.settings[["tau"]]
-  print.tau.ci <- print.settings[["tau.ci"]]
-  print.I2 <- print.settings[["I2"]]
-  print.I2.ci <- print.settings[["I2.ci"]]
-  print.prob <- print.settings[["prob"]]
+  if (all(x$method == "LRP") & all(x$method.random == "LRP")) {
+    print[["tau2"]] <- FALSE
+    print[["tau"]] <- FALSE
+  }
+  #
+  chklogical_list(print)
+  #
+  print[["tau2.ci"]] <- print[["tau2"]] & print[["tau2.ci"]]
+  print[["tau.ci"]] <- print[["tau"]] & print[["tau.ci"]]
+  print[["I2.ci"]] <- print[["I2"]] & print[["I2.ci"]]
   #
   # Digits used to round results
   #
   digits <- as_named_list(digits)
   digits.list <-
-    merge_legacy(digits, args, digits_defaults("metacum", func = "print"))
+    merge_legacy(digits, args, digits_defaults("metacum", func = "print"),
+                 check_unknown = TRUE)
   #
-  digits.settings <- digits.list$res
+  digits <- digits.list$res
   args <- digits.list$args
   #
-  digits <- digits.settings[["digits"]]
-  digits.stat <- digits.settings[["stat"]]
-  digits.pval <- digits.settings[["pval"]]
-  digits.tau2 <- digits.settings[["tau2"]]
-  digits.tau <- digits.settings[["tau"]]
-  digits.I2 <- digits.settings[["I2"]]
-  digits.cid <- digits.settings[["cid"]]
-  digits.percent <- digits.settings[["percent"]]
+  chknumeric_list(digits, strict = TRUE)
   #
   warn_ignore_dots(args, "print.metacum")
   #
@@ -143,41 +145,12 @@ print.metacum <- function(x,
   chklogical(backtransf)
   chklogical(header)
   #
-  chknumeric(digits, min = 0, length = 1)
-  chknumeric(digits.stat, min = 0, length = 1)
-  chknumeric(digits.pval, min = 0, length = 1)
-  chknumeric(digits.tau2, min = 0, length = 1)
-  chknumeric(digits.tau, min = 0, length = 1)
-  chknumeric(digits.I2, min = 0, length = 1)
-  chknumeric(digits.cid, min = 0, length = 1)
-  chknumeric(digits.percent, min = 0, length = 1)
-  #
   chkchar(big.mark, length = 1)
   chklogical(scientific.pval)
   chklogical(zero.pval)
   chklogical(JAMA.pval)
   #
-  chklogical(print.stat)
-  chklogical(print.tau2)
-  chklogical(print.tau2.ci)
-  chklogical(print.tau)
-  chklogical(print.tau.ci)
-  #
-  if (all(x$method == "LRP") & all(x$method.random == "LRP")) {
-    print.tau2 <- FALSE
-    print.tau <- FALSE
-  }
-  #
-  chklogical(print.I2)
-  chklogical(print.I2.ci)
-  #
-  chklogical(print.prob)
-  #
   chklogical(details.methods)
-  #
-  print.tau2.ci <- print.tau2 & print.tau2.ci
-  print.tau.ci <- print.tau & print.tau.ci
-  print.I2.ci <- print.I2 & print.I2.ci
   #
   sm <- x$sm
   #
@@ -187,7 +160,6 @@ print.metacum <- function(x,
     fbt <- x$func.backtransf
   #
   abt <- x$args.backtransf
-  
   
   #
   #
@@ -311,45 +283,47 @@ print.metacum <- function(x,
   dat %<>% select(-harmonic.mean)
   #
   dat %<>%
-    mutate(TE = formatN(TE, digits = digits, lab.NA = lab.NA, big.mark = big.mark),
+    mutate(TE = formatN(TE, digits = digits[["digits"]], lab.NA = lab.NA,
+                        big.mark = big.mark),
            lower = 
              if_else(is.na(lower) & is.na(upper), lab.NA,
-                     formatCI(formatN(lower, digits = digits, lab.NA = lab.NA,
-                                      big.mark = big.mark),
-                              formatN(upper, digits = digits, lab.NA = lab.NA,
-                                      big.mark = big.mark))),
+                      formatCI(formatN(lower, digits = digits[["digits"]],
+                                       lab.NA = lab.NA, big.mark = big.mark),
+                               formatN(upper, digits = digits[["digits"]],
+                                       lab.NA = lab.NA, big.mark = big.mark))),
            #
-           statistic = formatN(statistic, digits = digits.stat, lab.NA = lab.NA),
+           statistic = formatN(statistic, digits = digits[["stat"]],
+                               lab.NA = lab.NA),
            #
-           pval = formatPT(pval, digits = digits.pval, lab.NA = lab.NA,
+           pval = formatPT(pval, digits = digits[["pval"]], lab.NA = lab.NA,
                            scientific = scientific.pval,
                            zero = zero.pval, JAMA = JAMA.pval),
            #
-           tau2 = formatPT(tau2, digits = digits.tau2, lab.NA = lab.NA,
+           tau2 = formatPT(tau2, digits = digits[["tau2"]], lab.NA = lab.NA,
                            big.mark = big.mark),
            lower.tau2 = 
              if_else(is.na(lower.tau2) & is.na(upper.tau2), lab.NA,
-                     formatCI(formatPT(lower.tau2, digits = digits,
+                      formatCI(formatPT(lower.tau2, digits = digits[["digits"]],
                                        lab.NA = lab.NA, big.mark = big.mark),
-                              formatPT(upper.tau2, digits = digits,
+                               formatPT(upper.tau2, digits = digits[["digits"]],
                                        lab.NA = lab.NA, big.mark = big.mark))),
            #
-           tau = formatPT(tau, digits = digits.tau, lab.NA = lab.NA,
+           tau = formatPT(tau, digits = digits[["tau"]], lab.NA = lab.NA,
                           big.mark = big.mark),
            lower.tau = 
              if_else(is.na(lower.tau) & is.na(upper.tau), lab.NA,
-                     formatCI(formatPT(lower.tau, digits = digits,
+                      formatCI(formatPT(lower.tau, digits = digits[["digits"]],
                                        lab.NA = lab.NA, big.mark = big.mark),
-                              formatPT(upper.tau, digits = digits,
+                               formatPT(upper.tau, digits = digits[["digits"]],
                                        lab.NA = lab.NA, big.mark = big.mark))),
            #
-           I2 = percent_label(I2, "", digits.I2, formatPT, lab.NA = lab.NA),
+           I2 = percent_label(I2, "", digits[["I2"]], formatPT, lab.NA = lab.NA),
            #
            lower.I2 =
-             percent_label(lower.I2, "", digits.I2, formatPT, lab.NA = lab.NA),
+             percent_label(lower.I2, "", digits[["I2"]], formatPT, lab.NA = lab.NA),
            #
            upper.I2 =
-             percent_label(upper.I2, "", digits.I2, formatPT, lab.NA = lab.NA),
+             percent_label(upper.I2, "", digits[["I2"]], formatPT, lab.NA = lab.NA),
            #
            lower.I2 =
              if_else(lower.I2 == lab.NA & upper.I2 == lab.NA, lab.NA,
@@ -357,17 +331,17 @@ print.metacum <- function(x,
            #
            lower.predict = 
              if_else(is.na(lower.predict) & is.na(upper.predict), lab.NA,
-                     formatCI(formatN(lower.predict, digits = digits,
+                      formatCI(formatN(lower.predict, digits = digits[["digits"]],
                                       lab.NA = lab.NA, big.mark = big.mark),
-                              formatN(upper.predict, digits = digits,
+                               formatN(upper.predict, digits = digits[["digits"]],
                                       lab.NA = lab.NA, big.mark = big.mark))),
            #
            prop.cid.below.null =
-             percent_label(prop.cid.below.null, "", digits.percent, formatPT,
+             percent_label(prop.cid.below.null, "", digits[["percent"]], formatPT,
                            lab.NA = lab.NA),
            #
            prop.cid.above.null =
-             percent_label(prop.cid.above.null, "", digits.percent, formatPT,
+             percent_label(prop.cid.above.null, "", digits[["percent"]], formatPT,
                            lab.NA = lab.NA)
     ) %>%
     select(-upper, -upper.predict, -upper.tau2, -upper.tau, -upper.I2)
@@ -397,7 +371,7 @@ print.metacum <- function(x,
   else
     names(dat)[names(dat) == "pval"] <- "p-value"
   #
-  if (print.stat) {
+  if (print[["stat"]]) {
     if (x$pooled == "random" &
         x$method.random.ci %in% c("HK", "KR", "CR0", "CR1", "CR2"))
       names(dat)[names(dat) == "statistic"] <- "t"
@@ -407,34 +381,34 @@ print.metacum <- function(x,
   else
     dat$statistic <- NULL
   #
-  if (print.tau2)
+  if (print[["tau2"]])
     names(dat)[names(dat) == "tau2"] <- text.tau2
   else {
     dat$tau2 <- NULL
     dat$lower.tau2 <- NULL
   }
   #
-  if (print.tau2.ci)
+  if (print[["tau2.ci"]])
     names(dat)[names(dat) == "lower.tau2"] <- percent_label(x$level.hetstat)
   else
     dat$lower.tau2 <- NULL
   #
-  if (print.tau)
+  if (print[["tau"]])
     names(dat)[names(dat) == "tau"] <- text.tau
   else
     dat$tau <- NULL
   #
-  if (print.tau.ci)
+  if (print[["tau.ci"]])
     names(dat)[names(dat) == "lower.tau"] <- percent_label(x$level.hetstat)
   else
     dat$lower.tau <- NULL
   #
-  if (print.I2)
+  if (print[["I2"]])
     names(dat)[names(dat) == "I2"] <- text.I2
   else
     dat$I2 <- NULL
   #
-  if (print.I2.ci)
+  if (print[["I2.ci"]])
     names(dat)[names(dat) == "lower.I2"] <- percent_label(x$level.hetstat)
   else
     dat$lower.I2 <- NULL
@@ -445,7 +419,7 @@ print.metacum <- function(x,
   if (!avail.prop.cid.above.null)
     dat$prop.cid.above.null <- NULL
   #
-  if (print.prob & avail.prop.cid.below.null) {
+  if (print[["prob"]] & avail.prop.cid.below.null) {
     names(dat)[names(dat) == "prop.cid.below.null"] <-
       paste0("P(",
              if (x$small.values == "desirable") "benefit" else "harm",
@@ -454,7 +428,7 @@ print.metacum <- function(x,
   else
     dat$prop.cid.below.null <- NULL
   #
-  if (print.prob & avail.prop.cid.above.null) {
+  if (print[["prob"]] & avail.prop.cid.above.null) {
     names(dat)[names(dat) == "prop.cid.above.null"] <-
       paste0("P(",
              if (x$small.values == "desirable") "harm" else "benefit",
@@ -464,7 +438,6 @@ print.metacum <- function(x,
     dat$prop.cid.above.null <- NULL
   #
   dat <- replaceNA(dat, "")
-  
   
   #
   #
@@ -490,16 +463,16 @@ print.metacum <- function(x,
               backtransf = backtransf,
               func.backtransf = x$func.backtransf,
               #
-              big.mark = big.mark, digits = digits,
-              digits.tau = digits.tau,
+              big.mark = big.mark, digits = digits[["digits"]],
+              digits.tau = digits[["tau"]],
               text.tau = text.tau, text.tau2 = text.tau2,
               #
-              print.tau2 = print.tau2,
-              print.tau2.ci = print.tau2.ci,
-              print.tau = print.tau,
-              print.tau.ci = print.tau.ci,
+              print.tau2 = print[["tau2"]],
+              print.tau2.ci = print[["tau2.ci"]],
+              print.tau = print[["tau"]],
+              print.tau.ci = print[["tau.ci"]],
               #
-              print.I2 = print.I2, text.I2 = text.I2,
+              print.I2 = print[["I2"]], text.I2 = text.I2,
               #
               print.df = TRUE, prediction.subgroup = FALSE)
     #
@@ -510,14 +483,16 @@ print.metacum <- function(x,
       cat(paste0("- Lower decision threshold (",
                  if (svd) "beneficial " else "harmful ",
                  "effects): ",
-                 formatN(x$cid.below.null, digits = digits.cid, big.mark = big.mark),
+                 formatN(x$cid.below.null, digits = digits[["cid"]],
+                         big.mark = big.mark),
                  "\n"))
     #
     if (avail.prop.cid.above.null)
       cat(paste0("- Upper decision threshold (",
                  if (svd) "harmful " else "beneficial ",
                  "effects): ",
-                 formatN(x$cid.above.null, digits = digits.cid, big.mark = big.mark),
+                 formatN(x$cid.above.null, digits = digits[["cid"]],
+                         big.mark = big.mark),
                  "\n"))
   }
   #

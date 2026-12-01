@@ -2,9 +2,9 @@
 % Please edit documentation in R/meta-formatting.R
 \name{meta-formatting}
 \alias{meta-formatting}
-\title{Formatting arguments for printouts and forest plots}
+\title{Formatting arguments for printouts, forest plots, and bubble plots}
 \description{
-Formatting arguments for printouts and forest plots.
+Formatting arguments for printouts, forest plots, and bubble plots.
 }
 \details{
 Formatting arguments for printouts can be provided in the following named
@@ -19,6 +19,10 @@ provided in the following named lists:
 \code{just}, \code{fill}, \code{col}, \code{print}, \code{type},
 \code{pooled}, \code{text}, \code{lty}, \code{lwd}, \code{digits},
 \code{calcwidth}, \code{colgap}, \code{cid}, \code{addrow}.
+
+For bubble plots from \code{\link{bubble.metareg}}, only the named lists
+\code{col}, \code{lty}, \code{lwd}, and \code{fill} are supported, with
+elements and defaults given in the bubble-plot subsection below.
 
 List elements available in these named lists are described in the following
 subsections.
@@ -39,6 +43,13 @@ value can also be supplied directly without wrapping it in a named list for
 A scalar \code{digits} in print methods sets \code{digits$digits}, except
 in \code{\link{print.cidprop}}, where it sets \code{digits$cid}.
 
+In \code{\link{bubble.metareg}}, an atomic vector supplied as \code{col},
+\code{lty}, or \code{lwd} sets \code{col$col}, \code{lty$lty}, or
+\code{lwd$lwd}, respectively. The \code{fill} argument accepts only a named
+list, with no atomic shorthand. Individual arguments such as \code{col.line},
+\code{lty.ref}, and \code{fill.ci} are also supported; duplicate settings
+supplied as both a list element and an individual argument are errors.
+
 Most individual arguments can also be set globally through
 \code{\link{settings.meta}}. The corresponding defaults are then used by
 the named lists.
@@ -48,6 +59,7 @@ Function keys in the tables:
 \item{M}{\code{\link{forest.meta}}.}
 \item{B}{\code{\link{forest.metabind}}.}
 \item{C}{\code{\link{forest.metacum}} and \code{\link{forest.metainf}}.}
+\item{U}{\code{\link{bubble.metareg}}.}
 \item{P}{\code{\link{print.metabind}}.}
 \item{N}{\code{\link{print.meta}} and \code{\link{print.summary.meta}}.}
 \item{S}{\code{\link{print.summary.meta}} only.}
@@ -71,6 +83,8 @@ one table of general defaults. For elements supported by \bold{M}, native
 \code{forest.meta} defines the baseline; other elements have the general
 defaults shown. Individual function documentation describes exceptions.
 Named-list and individual arguments use the same defaults.
+The separate bubble-plot subsection gives all elements and defaults for
+\bold{U}; the forest-plot defaults in other subsections do not apply to it.
 
 \code{gs("name")} denotes the current
 setting from \code{\link{settings.meta}}, \code{x} the object supplied,
@@ -80,6 +94,32 @@ on the object, layout, or displayed results are indicated as such;
 In default tables, \code{*} stands for the element name in a setting or
 object field. CI denotes a confidence interval; CID denotes a clinically
 important difference.
+
+\subsection{Bubble-plot settings (col.*, lty.*, lwd.*, fill.*)}{
+The following settings are supported by \bold{U} only. Setting names combine
+the list name and element name; for example, \code{col.line} corresponds to
+\code{col = list(line = ...)}. No other elements or formatting lists are
+supported for bubble plots.
+
+\tabular{lll}{
+\bold{Setting} \tab \bold{Description} \tab \bold{Bubble default} \cr
+\code{col.col} \tab Bubble border \tab \code{"black"} \cr
+\code{col.line} \tab Regression line \tab \code{"black"} \cr
+\code{col.ref} \tab Reference line \tab \code{"lightgray"} \cr
+\code{col.ci} \tab Confidence-interval lines \tab \code{"gray40"} \cr
+\code{col.predict} \tab Prediction-interval lines \tab \code{"gray60"} \cr
+\code{lty.lty} \tab Regression line type \tab \code{1} \cr
+\code{lty.ref} \tab Reference line type \tab \code{1} \cr
+\code{lty.ci} \tab Confidence-interval line type \tab \code{2} \cr
+\code{lty.predict} \tab Prediction-interval line type \tab \code{3} \cr
+\code{lwd.lwd} \tab Regression line width \tab \code{1} \cr
+\code{lwd.ref} \tab Reference line width \tab \code{1} \cr
+\code{lwd.ci} \tab Confidence-interval line width \tab \code{1} \cr
+\code{lwd.predict} \tab Prediction-interval line width \tab \code{1} \cr
+\code{fill.ci} \tab Confidence-interval fill \tab \code{adjustcolor("gray50", 0.25)} \cr
+\code{fill.predict} \tab Prediction-interval fill \tab \code{adjustcolor("gray50", 0.10)}
+}
+}
 
 \subsection{Tests (test.*)}{
 Logical values control whether the
@@ -716,6 +756,7 @@ forest(ma1, layout = "RevMan5", common = FALSE, prediction = TRUE,
 }
 }
 \seealso{
-\code{\link{forest.meta}}, \code{\link{settings.meta}},
+\code{\link{forest.meta}}, \code{\link{bubble.metareg}},
+  \code{\link{settings.meta}},
   \code{\link[grid]{gpar}}
 }
