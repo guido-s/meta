@@ -160,7 +160,7 @@ gm <- function(x, digits = 4, debug = FALSE) {
   #
   if (inherits(x, "metabin")) {
     res$meth$k.MH <- x$k.MH
-    res$meth$incr <- incr
+    res$meth$incr <- if (inherits(x, "metamerge")) x$incr else incr
     res$meth$method.incr <- x$method.incr
     res$meth$sparse <- x$sparse
     res$meth$allstudies <- x$allstudies
@@ -185,7 +185,9 @@ gm <- function(x, digits = 4, debug = FALSE) {
     res$meth$k.MH <- x$k.MH
   #
   if (inherits(x, c("metainc", "metaprop", "metarate"))) {
-    res$meth$incr <- incr
+    res$meth$incr <- if (inherits(x, c("metainc", "metarate")) &&
+                         inherits(x, "metamerge"))
+      x$incr else incr
     res$meth$method.incr <- x$method.incr
     res$meth$sparse <- x$sparse
   }

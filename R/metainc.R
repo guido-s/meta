@@ -164,8 +164,10 @@
 #' @param hakn Deprecated argument (replaced by 'method.random.ci').
 #' @param adhoc.hakn Deprecated argument (replaced by
 #'   'adhoc.hakn.ci').
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the dataset provided in
+#'   argument \code{data} should be kept in the meta-analysis object.
+#'   Internally generated variables are always retained in list element
+#'   \code{data}.
 #' @param warn A logical indicating whether warnings should be printed
 #'   (e.g., if \code{incr} is added to studies with zero cell
 #'   frequencies or if estimation problems exist in fitting a GLMM).
@@ -1134,54 +1136,52 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
 
   #
   #
-  # (5) Store complete dataset in list object data
-  #     (if argument keepdata is TRUE)
+  # (5) Store internal variables in list element 'data'
+  #     (also store the original dataset if keepdata = TRUE)
   #
   #
 
-  if (keepdata) {
-    if (nulldata)
-      data <- data.frame(.studlab = studlab)
-    else
-      data$.studlab <- studlab
-    #
-    data$.event.e <- event.e
-    data$.time.e <- time.e
-    data$.event.c <- event.c
-    data$.time.c <- time.c
-    #
-    data$.incr.e <- NA
-    data$.incr.c <- NA
-    #
-    if (by)
-      data$.subgroup <- subgroup
-    #
-    if (!missing.subset) {
-      if (length(subset) == dim(data)[1])
-        data$.subset <- subset
-      else {
-        data$.subset <- FALSE
-        data$.subset[subset] <- TRUE
-      }
+  if (!keepdata || nulldata)
+    data <- data.frame(.studlab = studlab)
+  else
+    data$.studlab <- studlab
+  #
+  data$.event.e <- event.e
+  data$.time.e <- time.e
+  data$.event.c <- event.c
+  data$.time.c <- time.c
+  #
+  data$.incr.e <- NA
+  data$.incr.c <- NA
+  #
+  if (by)
+    data$.subgroup <- subgroup
+  #
+  if (!missing.subset) {
+    if (length(subset) == dim(data)[1])
+      data$.subset <- subset
+    else {
+      data$.subset <- FALSE
+      data$.subset[subset] <- TRUE
     }
-    #
-    if (!missing.exclude)
-      data$.exclude <- exclude
-    #
-    if (with.cluster)
-      data$.id <- data$.cluster <- cluster
-    #
-    if (usw.common)
-      data$.weights.common <- weights.common
-    #
-    if (usw.random)
-      data$.weights.random <- weights.random
-    #
-    if (avail.n.e)
-      data$.n.e <- n.e
-    if (avail.n.e)
-      data$.n.c <- n.c
   }
+  #
+  if (!missing.exclude)
+    data$.exclude <- exclude
+  #
+  if (with.cluster)
+    data$.id <- data$.cluster <- cluster
+  #
+  if (usw.common)
+    data$.weights.common <- weights.common
+  #
+  if (usw.random)
+    data$.weights.random <- weights.random
+  #
+  if (avail.n.e)
+    data$.n.e <- n.e
+  if (avail.n.c)
+    data$.n.c <- n.c
 
 
   #
@@ -1227,8 +1227,7 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
       #
       subgroup <- NULL
       #
-      if (keepdata)
-        data$.subgroup <- NULL
+      data$.subgroup <- NULL
       #
       if (missing.overall)
         overall <- TRUE
@@ -1306,18 +1305,13 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
     incr.e <- incr.c <- incr.event
   }
   #
-  if (keepdata) {
-    if (missing.subset) {
-      data$.incr.e <- incr.e
-      data$.incr.c <- incr.c
-    }
-    else {
-      data$.incr.e <- NA
-      data$.incr.c <- NA
-      #
-      data$.incr.e[subset] <- incr.e
-      data$.incr.c[subset] <- incr.c
-    }
+  if (missing.subset) {
+    data$.incr.e <- incr.e
+    data$.incr.c <- incr.c
+  }
+  else {
+    data$.incr.e[subset] <- incr.e
+    data$.incr.c[subset] <- incr.c
   }
 
 
@@ -1432,22 +1426,31 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
       R <- x.k * m.k / N.k
       S <- y.k * n.k / N.k
       #
-      D[exclude] <- R[exclude] <- S[exclude] <- 0
+      # Exclude studies with incomplete results
+      #
+      sel.cc <- !exclude & complete.cases(D, R, S)
+      D[!sel.cc] <- R[!sel.cc] <- S[!sel.cc] <- 0
       #
       w.common <- S
-      TE.common <- log(sum(R, na.rm = TRUE) / sum(S, na.rm = TRUE))
-      seTE.common <- sqrt(sum(D, na.rm = TRUE) / (sum(R, na.rm = TRUE) *
-                                                  sum(S, na.rm = TRUE)))
+      TE.common <- log(sum(R) / sum(S))
+      seTE.common <- sqrt(sum(D) / (sum(R) * sum(S)))
+      #
+      k.MH <- sum(R > 0 | S > 0)
     }
     else if (sm == "IRD") {
       L <- (x.k * m.k^2 + y.k * n.k^2) / N.k^2
       S <- n.k * m.k / N.k
       #
-      L[exclude] <- S[exclude] <- 0
+      # Exclude studies with incomplete results
+      #
+      sel.cc <- !exclude & complete.cases(L, S, TE)
+      L[!sel.cc] <- S[!sel.cc] <- 0
       #
       w.common <- S
       TE.common <- weighted.mean(TE, w.common, na.rm = TRUE)
-      seTE.common <- sqrt(sum(L, na.rm = TRUE) / sum(S, na.rm = TRUE)^2)
+      seTE.common <- sqrt(sum(L) / sum(S)^2)
+      #
+      k.MH <- sum(S > 0)
     }
   }
   #
@@ -1575,7 +1578,7 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
               sparse = sparse,
               incr.e = incr.e,
               incr.c = incr.c,
-              k.MH = if (method == "MH") sum(w.common > 0) else NA)
+              k.MH = if (method == "MH") k.MH else NA)
   #
   # Add meta-analysis results
   # (after removing unneeded list elements)
@@ -1656,11 +1659,11 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
     }
   }
   #
-  if (keepdata) {
-    res$data <- data
-    if (!missing.subset)
-      res$subset <- subset
-  }
+  res$keepdata <- keepdata
+  res$data <- data
+  #
+  if (!missing.subset)
+    res$subset <- subset
   #
   class(res) <- c(fun, "meta")
   #

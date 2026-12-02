@@ -153,8 +153,10 @@
 #'   be of same length as the number of subgroups.
 #' @param byvar Deprecated argument (replaced by 'subgroup').
 #' @param adhoc.hakn Deprecated argument (replaced by 'adhoc.hakn.ci').
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the dataset provided in
+#'   argument \code{data} should be kept in the meta-analysis object.
+#'   Internally generated variables are always retained in list element
+#'   \code{data}.
 #' @param warn A logical indicating whether warnings should be printed
 #'   (e.g., if studies are excluded from meta-analysis due to zero
 #'   standard deviations).
@@ -907,59 +909,57 @@ metamean <- function(n, mean, sd, studlab,
 
   #
   #
-  # (5) Store complete dataset in list object data
-  #     (if argument keepdata is TRUE)
+  # (5) Store internal variables in list element 'data'
+  #     (also store the original dataset if keepdata = TRUE)
   #
   #
 
-  if (keepdata) {
-    if (nulldata)
-      data <- data.frame(.n = n)
-    else
-      data$.n <- n
-    #
-    data$.mean <- mean
-    data$.sd <- sd
-    data$.studlab <- studlab
-    #
-    if (avail.median)
-      data$.median <- median
-    if (avail.q1)
-      data$.q1 <- q1
-    if (avail.q3)
-      data$.q3 <- q3
-    if (avail.min)
-      data$.min <- min
-    if (avail.max)
-      data$.max <- max
-    #
-    data$.approx.mean <- approx.mean
-    data$.approx.sd <- approx.sd
-    #
-    if (by)
-      data$.subgroup <- subgroup
-    #
-    if (!missing.subset) {
-      if (length(subset) == dim(data)[1])
-        data$.subset <- subset
-      else {
-        data$.subset <- FALSE
-        data$.subset[subset] <- TRUE
-      }
+  if (!keepdata || nulldata)
+    data <- data.frame(.n = n)
+  else
+    data$.n <- n
+  #
+  data$.mean <- mean
+  data$.sd <- sd
+  data$.studlab <- studlab
+  #
+  if (avail.median)
+    data$.median <- median
+  if (avail.q1)
+    data$.q1 <- q1
+  if (avail.q3)
+    data$.q3 <- q3
+  if (avail.min)
+    data$.min <- min
+  if (avail.max)
+    data$.max <- max
+  #
+  data$.approx.mean <- approx.mean
+  data$.approx.sd <- approx.sd
+  #
+  if (by)
+    data$.subgroup <- subgroup
+  #
+  if (!missing.subset) {
+    if (length(subset) == dim(data)[1])
+      data$.subset <- subset
+    else {
+      data$.subset <- FALSE
+      data$.subset[subset] <- TRUE
     }
-    #
-    if (!missing.exclude)
-      data$.exclude <- exclude
-    #
-    if (with.cluster)
-      data$.id <- data$.cluster <- cluster
-    #
-    if (usw.common)
-      data$.weights.common <- weights.common
-    #
-    if (usw.random)
-      data$.weights.random <- weights.random
   }
+  #
+  if (!missing.exclude)
+    data$.exclude <- exclude
+  #
+  if (with.cluster)
+    data$.id <- data$.cluster <- cluster
+  #
+  if (usw.common)
+    data$.weights.common <- weights.common
+  #
+  if (usw.random)
+    data$.weights.random <- weights.random
 
 
   #
@@ -1191,23 +1191,17 @@ metamean <- function(n, mean, sd, studlab,
     }
   }
   #
-  if (keepdata) {
-    if (!isCol(data, ".subset")) {
-      data$.sd <- sd
-      data$.mean <- mean
-      if (avail.approx.mean)
-        data$.approx.mean <- approx.mean
-      if (avail.approx.sd)
-        data$.approx.sd <- approx.sd
-    }
-    else {
-      data$.sd[data$.subset] <- sd
-      data$.mean[data$.subset] <- mean
-      if (avail.approx.mean)
-        data$.approx.mean[data$.subset] <- approx.mean
-      if (avail.approx.sd)
-        data$.approx.sd[data$.subset] <- approx.sd
-    }
+  if (missing.subset) {
+    data$.sd <- sd
+    data$.mean <- mean
+    data$.approx.mean <- approx.mean
+    data$.approx.sd <- approx.sd
+  }
+  else {
+    data$.sd[subset] <- sd
+    data$.mean[subset] <- mean
+    data$.approx.mean[subset] <- approx.mean
+    data$.approx.sd[subset] <- approx.sd
   }
 
 
@@ -1409,11 +1403,11 @@ metamean <- function(n, mean, sd, studlab,
   #
   res$call <- match.call()
   #
-  if (keepdata) {
-    res$data <- data
-    if (!missing.subset)
-      res$subset <- subset
-  }
+  res$keepdata <- keepdata
+  res$data <- data
+  #
+  if (!missing.subset)
+    res$subset <- subset
   #
   if (method.ci == "t") {
     res$lower <- ci.study$lower

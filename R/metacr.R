@@ -109,8 +109,9 @@
 #'   the null effect.
 #' @param col.label.right The colour of the graph label on the right side of
 #'   the null effect.
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the Cochrane dataset should
+#'   be kept in the meta-analysis object. Internally generated variables are
+#'   always retained in list element \code{data}.
 #' @param warn A logical indicating whether warnings should be printed
 #'   (e.g., if \code{incr} is added to studies with zero cell
 #'   frequencies).
@@ -1116,19 +1117,20 @@ metacr <- function(x, comp.no = 1, outcome.no = 1,
   #
   #
   if (rob) {
-    rd <- m1$data
+    robdat <- x[sel, , drop = FALSE]
+    #
     m1 <- rob(
-      studlab = rd$studlab,
-      item1 = if (n.domains >= 1) rd$D1 else NULL,
-      item2 = if (n.domains >= 2) rd$D2 else NULL,
-      item3 = if (n.domains >= 3) rd$D3 else NULL,
-      item4 = if (n.domains >= 4) rd$D4 else NULL,
-      item5 = if (n.domains >= 5) rd$D5 else NULL,
-      item6 = if (n.domains >= 6) rd$D6 else NULL,
-      item7 = if (n.domains >= 7) rd$D7 else NULL,
-      item8 = if (n.domains >= 8) rd$D8 else NULL,
-      item9 = if (n.domains >= 9) rd$D9 else NULL,
-      item10 = if (n.domains >= 10) rd$D10 else NULL,
+      studlab = robdat$studlab,
+      item1 = if (n.domains >= 1) robdat$D1 else NULL,
+      item2 = if (n.domains >= 2) robdat$D2 else NULL,
+      item3 = if (n.domains >= 3) robdat$D3 else NULL,
+      item4 = if (n.domains >= 4) robdat$D4 else NULL,
+      item5 = if (n.domains >= 5) robdat$D5 else NULL,
+      item6 = if (n.domains >= 6) robdat$D6 else NULL,
+      item7 = if (n.domains >= 7) robdat$D7 else NULL,
+      item8 = if (n.domains >= 8) robdat$D8 else NULL,
+      item9 = if (n.domains >= 9) robdat$D9 else NULL,
+      item10 = if (n.domains >= 10) robdat$D10 else NULL,
       weight = if (m1$random) m1$w.random else m1$w.common,
       #
       tool = tool,

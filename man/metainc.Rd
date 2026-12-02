@@ -312,8 +312,10 @@ be of same length as the number of subgroups.}
 \item{adhoc.hakn}{Deprecated argument (replaced by
 'adhoc.hakn.ci').}
 
-\item{keepdata}{A logical indicating whether original data (set)
-should be kept in meta object.}
+\item{keepdata}{A logical indicating whether the dataset provided in
+argument \code{data} should be kept in the meta-analysis object.
+Internally generated variables are always retained in list element
+\code{data}.}
 
 \item{warn}{A logical indicating whether warnings should be printed
 (e.g., if \code{incr} is added to studies with zero cell

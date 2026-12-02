@@ -14,8 +14,8 @@
   rho = object$rho,
   cycles,
   weights = NULL,
-  weights.common = object$weights.common,
-  weights.random = object$weights.random,
+  weights.common,
+  weights.random,
   method,
   sm = object$sm,
   incr = object$incr,
@@ -432,8 +432,10 @@ be of same length as the number of subgroups.}
 Cochran-Mantel-Haenszel test for overall effect should be
 printed.}
 
-\item{keepdata}{A logical indicating whether original data (set)
-should be kept in meta object.}
+\item{keepdata}{A logical indicating whether the dataset provided in
+argument \code{data} should be kept in the meta-analysis object.
+Internally generated variables are always retained in list element
+\code{data}.}
 
 \item{left}{A logical indicating whether studies are supposed to be
 missing on the left or right side of the funnel plot. If NULL,

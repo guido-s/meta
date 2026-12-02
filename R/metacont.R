@@ -191,8 +191,10 @@
 #' @param id Deprecated argument (replaced by 'cluster').
 #' @param adhoc.hakn Deprecated argument (replaced by
 #'   'adhoc.hakn.ci').
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the dataset provided in
+#'   argument \code{data} should be kept in the meta-analysis object.
+#'   Internally generated variables are always retained in list element
+#'   \code{data}.
 #' @param warn A logical indicating whether warnings should be printed
 #'   (e.g., if studies are excluded from meta-analysis due to zero
 #'   standard deviations).
@@ -1345,73 +1347,71 @@ metacont <- function(n.e, mean.e, sd.e, n.c, mean.c, sd.c, studlab,
 
   #
   #
-  # (5) Store complete dataset in list object data
-  #     (if argument keepdata is TRUE)
+  # (5) Store internal variables in list element 'data'
+  #     (also store the original dataset if keepdata = TRUE)
   #
+  
+  if (!keepdata || nulldata)
+    data <- data.frame(.n.e = n.e)
+  else
+    data$.n.e <- n.e
   #
-  if (keepdata) {
-    if (nulldata)
-      data <- data.frame(.n.e = n.e)
-    else
-      data$.n.e <- n.e
-    #
-    data$.mean.e <- mean.e
-    data$.sd.e <- sd.e
-    data$.n.c <- n.c
-    data$.mean.c <- mean.c
-    data$.sd.c <- sd.c
-    data$.studlab <- studlab
-    #
-    if (avail.median.e)
-      data$.median.e <- median.e
-    if (avail.q1.e)
-      data$.q1.e <- q1.e
-    if (avail.q3.e)
-      data$.q3.e <- q3.e
-    if (avail.min.e)
-      data$.min.e <- min.e
-    if (avail.max.e)
-      data$.max.e <- max.e
-    if (avail.median.c)
-      data$.median.c <- median.c
-    if (avail.q1.c)
-      data$.q1.c <- q1.c
-    if (avail.q3.c)
-      data$.q3.c <- q3.c
-    if (avail.min.c)
-      data$.min.c <- min.c
-    if (avail.max.c)
-      data$.max.c <- max.c
-    #
-    data$.approx.mean.e <- approx.mean.e
-    data$.approx.mean.c <- approx.mean.c
-    data$.approx.sd.e <- approx.sd.e
-    data$.approx.sd.c <- approx.sd.c
-    #
-    if (by)
-      data$.subgroup <- subgroup
-    #
-    if (!missing.subset) {
-      if (length(subset) == dim(data)[1])
-        data$.subset <- subset
-      else {
-        data$.subset <- FALSE
-        data$.subset[subset] <- TRUE
-      }
+  data$.mean.e <- mean.e
+  data$.sd.e <- sd.e
+  data$.n.c <- n.c
+  data$.mean.c <- mean.c
+  data$.sd.c <- sd.c
+  data$.studlab <- studlab
+  #
+  if (avail.median.e)
+    data$.median.e <- median.e
+  if (avail.q1.e)
+    data$.q1.e <- q1.e
+  if (avail.q3.e)
+    data$.q3.e <- q3.e
+  if (avail.min.e)
+    data$.min.e <- min.e
+  if (avail.max.e)
+    data$.max.e <- max.e
+  if (avail.median.c)
+    data$.median.c <- median.c
+  if (avail.q1.c)
+    data$.q1.c <- q1.c
+  if (avail.q3.c)
+    data$.q3.c <- q3.c
+  if (avail.min.c)
+    data$.min.c <- min.c
+  if (avail.max.c)
+    data$.max.c <- max.c
+  #
+  data$.approx.mean.e <- approx.mean.e
+  data$.approx.mean.c <- approx.mean.c
+  data$.approx.sd.e <- approx.sd.e
+  data$.approx.sd.c <- approx.sd.c
+  #
+  if (by)
+    data$.subgroup <- subgroup
+  #
+  if (!missing.subset) {
+    if (length(subset) == dim(data)[1])
+      data$.subset <- subset
+    else {
+      data$.subset <- FALSE
+      data$.subset[subset] <- TRUE
     }
-    #
-    if (!missing.exclude)
-      data$.exclude <- exclude
-    #
-    if (with.cluster)
-      data$.id <- data$.cluster <- cluster
-    #
-    if (usw.common)
-      data$.weights.common <- weights.common
-    #
-    if (usw.random)
-      data$.weights.random <- weights.random
   }
+  #
+  if (!missing.exclude)
+    data$.exclude <- exclude
+  #
+  if (with.cluster)
+    data$.id <- data$.cluster <- cluster
+  #
+  if (usw.common)
+    data$.weights.common <- weights.common
+  #
+  if (usw.random)
+    data$.weights.random <- weights.random
 
 
   #
@@ -1472,8 +1472,7 @@ metacont <- function(n.e, mean.e, sd.e, n.c, mean.c, sd.c, studlab,
         #
         subgroup <- NULL
         #
-        if (keepdata)
-          data$.subgroup <- NULL
+        data$.subgroup <- NULL
         #
         if (missing.overall)
           overall <- TRUE
@@ -1846,29 +1845,27 @@ metacont <- function(n.e, mean.e, sd.e, n.c, mean.c, sd.c, studlab,
     }
   }
   #
-  if (keepdata) {
-    if (!isCol(data, ".subset")) {
-      data$.sd.e <- sd.e
-      data$.mean.e <- mean.e
-      data$.sd.c <- sd.c
-      data$.mean.c <- mean.c
-      #
-      data$.approx.mean.e <- approx.mean.e
-      data$.approx.mean.c <- approx.mean.c
-      data$.approx.sd.e <- approx.sd.e
-      data$.approx.sd.c <- approx.sd.c
-    }
-    else {
-      data$.sd.e[data$.subset] <- sd.e
-      data$.mean.e[data$.subset] <- mean.e
-      data$.sd.c[data$.subset] <- sd.c
-      data$.mean.c[data$.subset] <- mean.c
-      #
-      data$.approx.mean.e[data$.subset] <- approx.mean.e
-      data$.approx.mean.c[data$.subset] <- approx.mean.c
-      data$.approx.sd.e[data$.subset] <- approx.sd.e
-      data$.approx.sd.c[data$.subset] <- approx.sd.c
-    }
+  if (missing.subset) {
+    data$.sd.e <- sd.e
+    data$.mean.e <- mean.e
+    data$.sd.c <- sd.c
+    data$.mean.c <- mean.c
+    #
+    data$.approx.mean.e <- approx.mean.e
+    data$.approx.mean.c <- approx.mean.c
+    data$.approx.sd.e <- approx.sd.e
+    data$.approx.sd.c <- approx.sd.c
+  }
+  else {
+    data$.sd.e[subset] <- sd.e
+    data$.mean.e[subset] <- mean.e
+    data$.sd.c[subset] <- sd.c
+    data$.mean.c[subset] <- mean.c
+    #
+    data$.approx.mean.e[subset] <- approx.mean.e
+    data$.approx.mean.c[subset] <- approx.mean.c
+    data$.approx.sd.e[subset] <- approx.sd.e
+    data$.approx.sd.c[subset] <- approx.sd.c
   }
 
 
@@ -2158,11 +2155,11 @@ metacont <- function(n.e, mean.e, sd.e, n.c, mean.c, sd.c, studlab,
   #
   res$call <- match.call()
   #
-  if (keepdata) {
-    res$data <- data
-    if (!missing.subset)
-      res$subset <- subset
-  }
+  res$keepdata <- keepdata
+  res$data <- data
+  #
+  if (!missing.subset)
+    res$subset <- subset
   #
   if (method.ci == "t") {
     res$lower <- ci.study$lower

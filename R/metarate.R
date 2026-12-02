@@ -150,8 +150,10 @@
 #' @param byvar Deprecated argument (replaced by 'subgroup').
 #' @param hakn Deprecated argument (replaced by 'method.random.ci').
 #' @param adhoc.hakn Deprecated argument (replaced by 'adhoc.hakn.ci').
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the dataset provided in
+#'   argument \code{data} should be kept in the meta-analysis object.
+#'   Internally generated variables are always retained in list element
+#'   \code{data}.
 #' @param warn A logical indicating whether warnings should be printed
 #'   (e.g., if \code{incr} is added to studies with zero cell
 #'   frequencies or if estimation problems exist in fitting a GLMM).
@@ -824,49 +826,48 @@ metarate <- function(event, time, studlab,
 
   #
   #
-  # (5) Store complete dataset in list object data
-  #     (if argument keepdata is TRUE)
+  # (5) Store internal variables in list element 'data'
+  #     (also store the original dataset if keepdata = TRUE)
   #
   #
 
-  if (keepdata) {
-    if (nulldata)
-      data <- data.frame(.event = event)
-    else
-      data$.event <- event
-    #
-    data$.time <- time
-    data$.studlab <- studlab
-    if (!is.null(n))
-      data$.n <- n
-    #
-    data$.incr <- NA
-    #
-    if (by)
-      data$.subgroup <- subgroup
-    #
-    if (!missing.subset) {
-      if (length(subset) == dim(data)[1])
-        data$.subset <- subset
-      else {
-        data$.subset <- FALSE
-        data$.subset[subset] <- TRUE
-      }
+  if (!keepdata || nulldata)
+    data <- data.frame(.event = event)
+  else
+    data$.event <- event
+  #
+  data$.time <- time
+  data$.studlab <- studlab
+  if (!is.null(n))
+    data$.n <- n
+  #
+  data$.incr <- NA
+  #
+  if (by)
+    data$.subgroup <- subgroup
+  #
+  if (!missing.subset) {
+    if (length(subset) == dim(data)[1])
+      data$.subset <- subset
+    else {
+      data$.subset <- FALSE
+      data$.subset[subset] <- TRUE
     }
-    #
-    if (!missing.exclude)
-      data$.exclude <- exclude
-    #
-    if (with.cluster)
-      data$.id <- data$.cluster <- cluster
-    #
-    if (usw.common)
-      data$.weights.common <- weights.common
-    #
-    if (usw.random)
-      data$.weights.random <- weights.random
   }
+  #
+  if (!missing.exclude)
+    data$.exclude <- exclude
+  #
+  if (with.cluster)
+    data$.id <- data$.cluster <- cluster
+  #
+  if (usw.common)
+    data$.weights.common <- weights.common
+  #
+  if (usw.random)
+    data$.weights.random <- weights.random
 
+  
   #
   #
   # (6) Use subset for analysis
@@ -983,16 +984,10 @@ metarate <- function(event, time, studlab,
       incr.event <- rep(0, k.all)
   }
   #
-  if (keepdata) {
-    if (missing.subset) {
-      data$.incr <- incr.event
-    }
-    else {
-      data$.incr <- NA
-      #
-      data$.incr[subset] <- incr.event
-    }
-  }
+  if (missing.subset)
+    data$.incr <- incr.event
+  else
+    data$.incr[subset] <- incr.event
 
 
   #
@@ -1303,11 +1298,11 @@ metarate <- function(event, time, studlab,
   #
   res$call <- match.call()
   #
-  if (keepdata) {
-    res$data <- data
-    if (!missing.subset)
-      res$subset <- subset
-  }
+  res$keepdata <- keepdata
+  res$data <- data
+  #
+  if (!missing.subset)
+    res$subset <- subset
   #
   class(res) <- c(fun, "meta")
   #

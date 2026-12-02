@@ -43,30 +43,34 @@
 #'   (\code{"RR"}, \code{"OR"}, \code{"RD"}, \code{"ASD"},
 #'   \code{"DOR"}, or \code{"VE"}) is to be used for pooling of
 #'   studies, see Details.
-#' @param incr Could be either a numerical value which is added to
-#'   cell frequencies for studies with a zero cell count, the
-#'   character string \code{"TACC"} which stands for treatment arm
-#'   continuity correction, or a numeric vector with the continuity
-#'   correction for each study, see Details.
+#' @param incr A non-negative numeric continuity correction, a numeric
+#'   vector with a correction for each study, or the character string
+#'   \code{"TACC"} for treatment arm continuity correction. Its application
+#'   depends on \code{method.incr} and the chosen analysis method, see Details.
 #' @param method.incr A character string indicating which continuity
 #'   correction method should be used (\code{"only0"},
 #'   \code{"if0all"}, \code{"all"}, or \code{"user"}), see Details.
-#' @param allstudies A logical indicating if studies with zero or all
-#'   events in both groups are to be included in the meta-analysis
-#'   (applies only if \code{sm} is equal to \code{"RR"}, \code{"OR"},
-#'   \code{"DOR"}, or \code{"VE"}).
-#' @param incr.e Continuity correction in experimental group, see Details.
-#' @param incr.c Continuity correction in control group, see Details.
-#' @param MH.exact A logical indicating if \code{incr} is not to be
-#'   added to cell frequencies for studies with a zero cell count to
-#'   calculate the pooled estimate based on the Mantel-Haenszel
-#'   method.
-#' @param RR.Cochrane A logical indicating if 2*\code{incr} instead of
-#'   1*\code{incr} is to be added to \code{n.e} and \code{n.c} in the
-#'   calculation of the risk ratio or vaccine efficacy / effectiveness
-#'   (i.e., \code{sm="RR"} or \code{sm="VE"}) for studies with a zero
-#'   cell. This is used in RevMan 5, the program for preparing and
-#'   maintaining Cochrane reviews.
+#' @param allstudies A logical indicating whether studies with zero events
+#'   in both groups should be included in the analysis. For odds ratios
+#'   (\code{sm = "OR"} or \code{"DOR"}), this also applies to studies with
+#'   all events in both groups. Only relevant for \code{"OR"}, \code{"DOR"},
+#'   \code{"RR"}, and \code{"VE"}, see Details.
+#' @param incr.e A numeric value or vector specifying continuity corrections
+#'   for the experimental group, see Details.
+#' @param incr.c A numeric value or vector specifying continuity corrections
+#'   for the control group, see Details.
+#' @param MH.exact A logical indicating whether the Mantel-Haenszel pooled
+#'   estimate and its variance should be calculated without continuity
+#'   correction. Automatically set to \code{FALSE} if only one eligible
+#'   study remains. This argument does not select exact conditional
+#'   confidence intervals, see Details.
+#' @param RR.Cochrane A logical indicating whether \code{incr} is added
+#'   once (\code{FALSE}) or twice (\code{TRUE}) to group sample sizes
+#'   (\code{n.e} and \code{n.c}) when calculating individual study risk
+#'   ratios or vaccine efficacy / effectiveness (\code{sm = "RR"} or
+#'   \code{"VE"}) and inverse variance results. The per-cell correction
+#'   used with \code{TRUE} follows RevMan 5. This argument does not control
+#'   continuity correction for Mantel-Haenszel pooling, see Details.
 #' @param Q.Cochrane A logical indicating if the Mantel-Haenszel
 #'   estimate is used in the calculation of the heterogeneity
 #'   statistic Q which is implemented in RevMan 5, the program for
@@ -189,8 +193,10 @@
 #' @param print.CMH A logical indicating whether result of the
 #'   Cochran-Mantel-Haenszel test for overall effect should be
 #'   printed.
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the dataset provided in
+#'   argument \code{data} should be kept in the meta-analysis object.
+#'   Internally generated variables are always retained in list element
+#'   \code{data}.
 #' @param warn A logical indicating whether warnings should be printed
 #'   (e.g., if \code{incr} is added to studies with zero cell
 #'   frequencies or if estimation problems exist in fitting a GLMM).
@@ -362,14 +368,16 @@
 #' showed the best performance for the odds ratio in a simulation
 #' study under the random effects model (Weber et al., 2020).
 #'
-#' The continuity correction method is used both to calculate
-#' individual study results with confidence limits and to conduct
-#' meta-analysis based on the inverse variance method. For the risk
-#' difference, the method is only considered to calculate standard
-#' errors and confidence limits.  For Peto method and GLMMs no
-#' continuity correction is used in the meta-analysis. Furthermore,
-#' the continuity correction is ignored for individual studies for the
-#' Peto method.
+#' The continuity correction method is used to calculate individual study
+#' results with confidence limits and to conduct meta-analysis using the
+#' inverse variance or sample-size weighting (\code{method = "SSW"})
+#' method. For the risk difference, corrections affect standard errors,
+#' confidence limits, and inverse variance weights, but not individual
+#' study risk differences. No continuity correction is used for pooling
+#' with the Peto method (\code{method = "Peto"}), GLMMs
+#' (\code{method = "GLMM"}), or penalised logistic regression
+#' (\code{method = "LRP"}). For the Peto method, the continuity correction
+#' is also ignored when calculating individual study results.
 #'
 #' For studies with a zero cell count, by default, 0.5 (argument
 #' \code{incr}) is added to all cell frequencies for the odds ratio or
@@ -386,19 +394,43 @@
 #' errors are only calculated for studies with zero or all events in
 #' both groups if \code{allstudies = TRUE}.
 #'
-#' For the Mantel-Haenszel method, by default (if \code{MH.exact} is
-#' FALSE), \code{incr} is added to cell frequencies of a study with a
-#' zero cell count in the calculation of the pooled risk ratio or odds
-#' ratio as well as the estimation of the variance of the pooled risk
-#' difference, risk ratio or odds ratio. This approach is also used in
-#' other software, e.g. RevMan 5 and the Stata procedure
-#' metan. According to Fleiss (in Cooper & Hedges, 1994), there is no
-#' need to add 0.5 to a cell frequency of zero to calculate the
-#' Mantel-Haenszel estimate and he advocates the exact method
-#' (\code{MH.exact} = TRUE). Note, estimates based on exact
-#' Mantel-Haenszel method or GLMM are not defined if the number of
-#' events is zero in all studies either in the experimental or control
-#' group.
+#' For the Mantel-Haenszel method, by default (\code{MH.exact = TRUE}),
+#' no continuity correction is used to calculate the pooled estimate or
+#' its variance. Fleiss (in Cooper & Hedges, 1994) notes that adding 0.5
+#' to zero cell frequencies is not necessary to calculate the
+#' Mantel-Haenszel estimate. Argument \code{MH.exact} controls continuity
+#' correction for pooling; it does not select exact conditional confidence
+#' intervals. Individual study and inverse variance results continue to use
+#' the continuity-correction settings described above.
+#'
+#' If only one eligible study remains, \code{MH.exact} is automatically
+#' set to \code{FALSE} and the configured continuity correction is used.
+#' This applies both to a single supplied study and to analyses with
+#' several studies but only one eligible study, for example, after
+#' excluding double-zero studies. Studies with missing input data are not
+#' eligible. Arguments \code{subset} and \code{exclude} are also considered.
+#'
+#' With more than one eligible study, \code{MH.exact = TRUE} is retained
+#' even if a confidence interval cannot be calculated. For odds ratios,
+#' diagnostic odds ratios, risk ratios, and vaccine efficacy / effectiveness,
+#' a warning is issued if this occurs because one treatment group has no
+#' events across the contributing studies. For odds ratios and diagnostic
+#' odds ratios, the same applies if all participants in one treatment group
+#' have events. Warnings can be suppressed with \code{warn = FALSE}.
+#' No continuity correction is added automatically in these cases; setting
+#' \code{MH.exact = FALSE} with a positive continuity correction is an
+#' option to obtain an approximate confidence interval.
+#'
+#' Other software like RevMan Web or the Stata procedure metan use a continuity
+#' correction to calculate the pooled Mantel-Haenszel estimate
+#' (\code{MH.exact = FALSE}).
+#'
+#' With a single eligible study, a continuity-corrected Mantel-Haenszel
+#' risk ratio and its standard error agree with the inverse-variance
+#' results obtained using \code{RR.Cochrane = TRUE}. They can differ
+#' from inverse-variance results using the default
+#' \code{RR.Cochrane = FALSE}, which applies a different continuity
+#' correction to the group sample sizes.
 #' }
 #'
 #' \subsection{Subgroup analysis}{
@@ -1407,49 +1439,47 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
 
   #
   #
-  # (5) Store complete dataset in list object data
-  #     (if argument keepdata is TRUE)
+  # (5) Store internal variables in list element 'data'
+  #     (also store the original dataset if keepdata = TRUE)
   #
   #
 
-  if (keepdata) {
-    if (nulldata)
-      data <- data.frame(.studlab = studlab)
-    else
-      data$.studlab <- studlab
-    #
-    data$.event.e <- event.e
-    data$.n.e <- n.e
-    data$.event.c <- event.c
-    data$.n.c <- n.c
-    #
-    data$.incr.e <- NA
-    data$.incr.c <- NA
-    #
-    if (by)
-      data$.subgroup <- subgroup
-    #
-    if (!missing.subset) {
-      if (length(subset) == dim(data)[1])
-        data$.subset <- subset
-      else {
-        data$.subset <- FALSE
-        data$.subset[subset] <- TRUE
-      }
+  if (!keepdata || nulldata)
+    data <- data.frame(.studlab = studlab)
+  else
+    data$.studlab <- studlab
+  #
+  data$.event.e <- event.e
+  data$.n.e <- n.e
+  data$.event.c <- event.c
+  data$.n.c <- n.c
+  #
+  data$.incr.e <- NA
+  data$.incr.c <- NA
+  #
+  if (by)
+    data$.subgroup <- subgroup
+  #
+  if (!missing.subset) {
+    if (length(subset) == dim(data)[1])
+      data$.subset <- subset
+    else {
+      data$.subset <- FALSE
+      data$.subset[subset] <- TRUE
     }
-    #
-    if (!missing.exclude)
-      data$.exclude <- exclude
-    #
-    if (with.cluster)
-      data$.id <- data$.cluster <- cluster
-    #
-    if (usw.common)
-      data$.weights.common <- weights.common
-    #
-    if (usw.random)
-      data$.weights.random <- weights.random
   }
+  #
+  if (!missing.exclude)
+    data$.exclude <- exclude
+  #
+  if (with.cluster)
+    data$.id <- data$.cluster <- cluster
+  #
+  if (usw.common)
+    data$.weights.common <- weights.common
+  #
+  if (usw.random)
+    data$.weights.random <- weights.random
 
 
   #
@@ -1490,8 +1520,7 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
       #
       subgroup <- NULL
       #
-      if (keepdata)
-        data$.subgroup <- NULL
+      data$.subgroup <- NULL
       #
       if (missing.overall)
         overall <- TRUE
@@ -1702,18 +1731,13 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
   incr.e <- incr.e * incl
   incr.c <- incr.c * incl
   #
-  if (keepdata) {
-    if (missing.subset) {
-      data$.incr.e <- incr.e
-      data$.incr.c <- incr.c
-    }
-    else {
-      data$.incr.e <- NA
-      data$.incr.c <- NA
-      #
-      data$.incr.e[subset] <- incr.e
-      data$.incr.c[subset] <- incr.c
-    }
+  if (missing.subset) {
+    data$.incr.e <- incr.e
+    data$.incr.c <- incr.c
+  }
+  else {
+    data$.incr.e[subset] <- incr.e
+    data$.incr.c[subset] <- incr.c
   }
 
 
@@ -1949,7 +1973,8 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
   #
   #
 
-  k <- sum(!is.na(event.e[!exclude]) & !is.na(event.c[!exclude]) &
+  k <- sum(incl[!exclude] == 1 &
+           !is.na(event.e[!exclude]) & !is.na(event.c[!exclude]) &
            !is.na(n.e[!exclude]) & !is.na(n.c[!exclude]))
   #
   for (i in seq_along(method.random.ci))
@@ -1976,17 +2001,21 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
       C <- (n12 + incr.e) * (n21 + incr.c) / (n.. + 2 * incr.e + 2 * incr.c)
       D <- (n12 + incr.e + n21 + incr.c) / (n.. + 2 * incr.e + 2 * incr.c)
       #
-      A[exclude] <- B[exclude] <- C[exclude] <- D[exclude] <- 0
+      # Exclude studies with incomplete results
+      #
+      sel.cc <- !exclude & complete.cases(A, B, C, D)
+      A[!sel.cc] <- B[!sel.cc] <- C[!sel.cc] <- D[!sel.cc] <- 0
       #
       # Cooper & Hedges (1994), p. 265-6
       #
       w.common <- C
-      TE.common <- log(sum(A, na.rm = TRUE) / sum(C, na.rm = TRUE))
-      seTE.common <- sqrt((1 / (2 * sum(A, na.rm = TRUE)^2)  *
-                           (sum(A * B, na.rm = TRUE) +
-                            exp(TE.common) * (sum(B * C, na.rm = TRUE) +
-                                              sum(A * D, na.rm = TRUE)) +
-                            exp(TE.common)^2 * sum(C * D, na.rm = TRUE))))
+      TE.common <- log(sum(A) / sum(C))
+      seTE.common <-
+        sqrt((1 / (2 * sum(A)^2)  *
+                (sum(A * B) + exp(TE.common) * (sum(B * C) + sum(A * D)) +
+                   exp(TE.common)^2 * sum(C * D))))
+      #
+      k.MH <- sum(A > 0 | C > 0)
     }
     else if (sm %in% c("RR", "VE")) {
       #
@@ -1996,17 +2025,23 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
       # (MH.exact == FALSE)
       #
       D <- ((n1. + 2 * incr.e) * (n2. + 2 * incr.c) * (n.1 + incr.e + incr.c) -
-            (n11 + incr.e) * (n21 + incr.c) * (n.. + 2 * incr.e + 2 * incr.c)) /
+              (n11 + incr.e) * (n21 + incr.c) * (n.. + 2 * incr.e + 2 * incr.c)) /
         (n.. + 2 * incr.e + 2 * incr.c)^2
+      #
       R <- (n11 + incr.e) * (n2. + 2 * incr.c) / (n.. + 2 * incr.e + 2 * incr.c)
+      #
       S <- (n21 + incr.c) * (n1. + 2 * incr.e) / (n.. + 2 * incr.e + 2 * incr.c)
       #
-      D[exclude] <- R[exclude] <- S[exclude] <- 0
+      # Exclude studies with incomplete results
+      #
+      sel.cc <- !exclude & complete.cases(D, R, S)
+      D[!sel.cc] <- R[!sel.cc] <- S[!sel.cc] <- 0
       #
       w.common <- S
-      TE.common <- log(sum(R, na.rm = TRUE) / sum(S, na.rm = TRUE))
-      seTE.common <- sqrt(sum(D, na.rm = TRUE) / (sum(R, na.rm = TRUE) *
-                                                  sum(S, na.rm = TRUE)))
+      TE.common <- log(sum(R) / sum(S))
+      seTE.common <- sqrt(sum(D) / (sum(R) * sum(S)))
+      #
+      k.MH <- sum(R > 0 | S > 0)
     }
     else if (sm == "RD") {
       #
@@ -2016,19 +2051,43 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
       # und RevMan 3.1 (MH.exact == FALSE)
       #
       R <- ((n11 + incr.e) * (n12 + incr.e) * (n2. + 2 * incr.c)^3 +
-            (n21 + incr.c) * (n22 + incr.c) * (n1. + 2 * incr.e)^3) /
-        ((n1. + 2 * incr.e) * (n2. + 2 * incr.c) * (n.. + 2 * incr.e + 2 * incr.c)^2)
+              (n21 + incr.c) * (n22 + incr.c) * (n1. + 2 * incr.e)^3) /
+        ((n1. + 2 * incr.e) * (n2. + 2 * incr.c) *
+           (n.. + 2 * incr.e + 2 * incr.c)^2)
+      #
       S <- (n1. + 2 * incr.e) * (n2. + 2 * incr.c) /
         (n.. + 2 * incr.e + 2 * incr.c)
       #
-      R[exclude] <- S[exclude] <- 0
+      sel.cc <- !exclude & complete.cases(R, S, TE)
+      R[!sel.cc] <- S[!sel.cc] <- 0
       #
       w.common <- S
       TE.common <- weighted.mean(TE, w.common, na.rm = TRUE)
-      seTE.common <- sqrt(sum(R, na.rm = TRUE) / sum(S, na.rm = TRUE)^2)
+      seTE.common <- sqrt(sum(R) / sum(S)^2)
+      #
+      k.MH <- sum(S > 0)
     }
     #
     w.common[is.na(w.common)] <- 0
+    #
+    if (warn && MH.exact && sm %in% c("OR", "DOR", "RR", "VE") &&
+        any(sel.cc) &&
+        (!is.finite(TE.common) || !is.finite(seTE.common))) {
+      no.events <- all(event.e[sel.cc] == 0) || all(event.c[sel.cc] == 0)
+      #
+      all.events <- sm %in% c("OR", "DOR") &&
+        (all(event.e[sel.cc] == n.e[sel.cc]) ||
+           all(event.c[sel.cc] == n.c[sel.cc]))
+      #
+      if (no.events || all.events)
+        warning(
+          "The Mantel-Haenszel confidence interval could not be calculated ",
+          "because ", if (no.events) "no " else "all ",
+          "events were observed in one treatment group across the ",
+          "contributing studies. Consider 'MH.exact = FALSE' ",
+          "to obtain an approximate confidence interval.",
+          call. = FALSE)
+    }
   }
   else if (method == "Peto") {
     w.common <- 1 / seTE^2
@@ -2177,7 +2236,7 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
               Q.CMH = Q.CMH, df.Q.CMH = 1, pval.Q.CMH = pvalQ(Q.CMH, 1),
               print.CMH = print.CMH,
               incr.e = incr.e, incr.c = incr.c,
-              k.MH = if (method == "MH") sum(w.common > 0) else NA)
+              k.MH = if (method == "MH") k.MH else NA)
   #
   # Add meta-analysis results
   # (after removing unneeded list elements)
@@ -2270,11 +2329,11 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
     res$w.random <- w.random
   }
   #
-  if (keepdata) {
-    res$data <- data
-    if (!missing.subset)
-      res$subset <- subset
-  }
+  res$keepdata <- keepdata
+  res$data <- data
+  #
+  if (!missing.subset)
+    res$subset <- subset
   #
   class(res) <- c(fun, "meta")
   #

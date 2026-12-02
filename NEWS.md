@@ -23,7 +23,7 @@
   custom tick-label scaling.
 
   With exponential back-transformation, `ylim`, `at`, and `ref` use the
-  original effect scale, as in `forest()`.
+  original effect scale, as in `forest.meta()`.
 
 * `metacum()`, `metainf()`: new arguments `method.random.ci`, `adhoc.hakn.ci`,
   `method.predict`, and `adhoc.hakn.pi` to select among confidence- and
@@ -33,10 +33,25 @@
 
 * `metacont()`: explicitly supplying a non-`NA` value for `exact.smd` now
   produces a warning when `method.smd = "Glass"`, for which the argument
-  is not applicable. Inherited settings in `update()` are handled without
+  is not applicable. Inherited settings in `update.meta()` are handled without
   a warning; switching from Glass' delta to Hedges' g or Cohen's d uses
   the session default `gs("exact.smd")` unless `exact.smd` is explicitly
   supplied.
+
+* `metabin()`: the Mantel-Haenszel method uses a continuity correction when
+  only one eligible study remains, either because a single study was
+  supplied or because all other studies are excluded, for example, because
+  they have zero events in both treatment groups. Otherwise, no continuity
+  correction is added by default (`MH.exact = TRUE`). A warning is issued
+  when a confidence interval cannot be calculated in boundary cases, for
+  example, when one treatment arm has no events across all contributing
+  studies.
+
+* Meta-analysis details now describe continuity corrections more accurately,
+  with a dedicated line indicating their use in the Mantel-Haenszel method.
+
+* Internally generated variables are now always retained in list element
+  `data`, including when `keepdata = FALSE`.
 
 ### Bug fixes
 
@@ -53,6 +68,40 @@
   `transf = FALSE`, which could produce infinite test statistics and
   incorrect p-values for ratio summary measures such as odds ratios.
 
+  Correctly apply user-specified weights when selecting a subset of studies.
+
+* `metabin()`, `metainc()`: correct the number of studies contributing to
+  Mantel-Haenszel pooling (`k.MH`), including studies with events in only one
+  group and excluding studies with incomplete data.
+
+* `update.meta()`: correctly retain, replace, and remove user-specified
+  weights, including in meta-analyses based on a subset of studies.
+
+  Correctly handle continuity corrections based on stored variables and
+  user-defined corrections for meta-analyses of incidence rates.
+
+* `metacont()`, `metagen()`: ensure values of internally generated variables
+  are stored for the correct studies when row numbers supplied in `subset`
+  are not in increasing order, e.g., `subset = c(3, 1)`.
+
+* `metainc()`: correctly store the internally generated control group sample
+  sizes when only argument `n.c` is supplied.
+
+* `metamean()`: correctly store the internally generated approximation
+  indicators for automatically calculated means and standard deviations.
+
+* Correctly record the requested `keepdata` setting in created
+  meta-analysis objects.
+
+* `forest.meta()`: fix repeated favour labels when the left and right labels
+  below the plot contain different numbers of lines.
+
+* `forest.meta()`, `metacum()`, `metainf()`, `estimates.meta()`,
+  `print.summary.meta()`: fix sorting studies, for example by decreasing
+  treatment effect using `sortvar = -TE`. Invalid `sortvar` arguments, such as
+  functions, data frames, matrices, and lists, now produce more informative
+  error messages.
+
 * `metacum()`, `metainf()`: fix errors when the original meta-analysis
   contains multiple random effects confidence- or prediction-interval
   methods.
@@ -61,14 +110,12 @@
   meta-analyses without Rb heterogeneity statistics, including proportion
   meta-analyses. The fix also applies to summaries and forest plots.
 
-* `forest.meta()`: fix repeated favour labels when the left and right labels
-  below the plot contain different numbers of lines.
+* `metamerge()`: compare essential study data consistently, regardless of
+  argument order. For `metagen()` objects, differences in optional sample-size
+  information no longer prevent merging analyses.
 
-* `forest.meta()`, `metacum()`, `metainf()`, `estimates.meta()`,
-  `print.summary.meta()`: fix sorting by data columns whose names match R
-  functions, such as `sortvar = order`. Invalid `sortvar` arguments, such as
-  functions, data frames, matrices, and lists, now produce more informative
-  error messages.
+* `metacr()`: allow risk-of-bias assessments to be added when
+  `keepdata = FALSE`.
 
 
 ## meta, version 9.0-0 (2026-11-13)

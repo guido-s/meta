@@ -24,111 +24,67 @@ setname <- function(x, name) {
 }
 
 samedata <- function(x, y, stop = TRUE) {
-  mismatch <- FALSE
+  if (is.null(x$data) || is.null(y$data))
+    return(invisible(FALSE))
   #
-  if (!is.null(x$data) & !is.null(y$data)) {
+  essential <- list(
+    metabin = c(".event.e", ".n.e", ".event.c", ".n.c"),
+    metacont = c(".n.e", ".mean.e", ".sd.e",
+                 ".n.c", ".mean.c", ".sd.c"),
+    metacor = c(".cor", ".n"),
+    metainc = c(".event.e", ".time.e", ".event.c", ".time.c"),
+    metamean = c(".n", ".mean", ".sd"),
+    metaprop = c(".event", ".n"),
+    metarate = c(".event", ".time"),
+    metagen = c(".TE", ".seTE")
+  )
+  #
+  types <- vapply(list(x, y), function(z) {
+    found <- names(essential)[vapply(
+      names(essential), function(cl) inherits(z, cl), logical(1))]
+    if (length(found) > 0) found[1] else ""
+  }, character(1))
+  #
+  different <- nrow(x$data) != nrow(y$data)
+  #
+  if (!different) {
+    if (!all(nzchar(types)))
+      different <- TRUE
+    else if (types[1] == types[2])
+      vars <- essential[[types[1]]]
+    else if ("metagen" %in% types) {
+      # Prefer the specific analysis type's raw study data.
+      vars <- essential[[types[types != "metagen"]]]
+      #
+      if (!all(vars %in% intersect(names(x$data), names(y$data)))) {
+        # Without common raw data, compare matching study-level results.
+        different <-
+          length(x$TE) != length(y$TE) ||
+          length(x$seTE) != length(y$seTE) ||
+          !identical(as.character(x$studlab), as.character(y$studlab))
+        #
+        if (!different) {
+          x$data <- data.frame(.TE = x$TE, .seTE = x$seTE)
+          y$data <- data.frame(.TE = y$TE, .seTE = y$seTE)
+          vars <- essential$metagen
+        }
+      }
+    }
+    else
+      different <- TRUE
     #
-    if (nrow(x$data) != nrow(y$data)) {
-      if (stop)
-        stop("Meta-analyses based on different data sets.",
-             call. = FALSE)
-      else
-        return(TRUE)
+    if (!different) {
+      different <-
+        !all(vars %in% intersect(names(x$data), names(y$data))) ||
+        any(vapply(vars, function(var) mismatch(x, y, var), logical(1)))
     }
-    #
-    if (inherits(x, "metabin")) {
-      mismatch1 <-
-        mismatch(x, y, ".event.e")
-      mismatch2 <-
-        mismatch(x, y, ".n.e")
-      mismatch3 <-
-        mismatch(x, y, ".event.c")
-      mismatch4 <-
-        mismatch(x, y, ".n.c")
-      #
-      mismatch <- mismatch1 | mismatch2 | mismatch3 | mismatch4
-    }
-    else if (inherits(x, "metacont")) {
-      mismatch1 <-
-        mismatch(x, y, ".n.e")
-      mismatch2 <-
-        mismatch(x, y, ".mean.e")
-      mismatch3 <-
-        mismatch(x, y, ".sd.e")
-      mismatch4 <-
-        mismatch(x, y, ".n.c")
-      mismatch5 <-
-        mismatch(x, y, ".mean.c")
-      mismatch6 <-
-        mismatch(x, y, ".sd.c")
-      #
-      mismatch <-
-        mismatch1 | mismatch2 | mismatch3 | mismatch4 |
-        mismatch5 | mismatch6
-    }
-    else if (inherits(x, "metacor")) {
-      mismatch1 <-
-        mismatch(x, y, ".cor")
-      mismatch2 <-
-        mismatch(x, y, ".n")
-      #
-      mismatch <- mismatch1 | mismatch2
-    }
-    else if (inherits(x, "metagen")) {
-      #
-      mismatch1 <-
-        mismatch(x, y, ".n.e")
-      mismatch2 <-
-        mismatch(x, y, ".n.c")
-      #
-      mismatch <- mismatch1 | mismatch2
-    }
-    else if (inherits(x, "metainc")) {
-      mismatch1 <-
-        mismatch(x, y, ".time.e")
-      mismatch2 <-
-        mismatch(x, y, ".n.e")
-      mismatch3 <-
-        mismatch(x, y, ".time.c")
-      mismatch4 <-
-        mismatch(x, y, ".n.c")
-      #
-      mismatch <- mismatch1 | mismatch2 | mismatch3 | mismatch4
-    }
-    else if (inherits(x, "metamean")) {
-      mismatch1 <-
-        mismatch(x, y, ".n")
-      mismatch2 <-
-        mismatch(x, y, ".mean")
-      mismatch3 <-
-        mismatch(x, y, ".sd")
-      #
-      mismatch <-
-        mismatch1 | mismatch2 | mismatch3
-    }
-    else if (inherits(x, "metaprop")) {
-      mismatch1 <-
-        mismatch(x, y, ".event")
-      mismatch2 <-
-        mismatch(x, y, ".n")
-      #
-      mismatch <- mismatch1 | mismatch2
-    }
-    else if (inherits(x, "metarate")) {
-      mismatch1 <-
-        mismatch(x, y, ".time")
-      mismatch2 <-
-        mismatch(x, y, ".n")
-      #
-      mismatch <- mismatch1 | mismatch2
-    }
-    #
-    if (mismatch & stop)
-      stop("Meta-analyses based on different data sets.",
-           call. = FALSE)
   }
   #
-  invisible(mismatch)
+  if (different && stop)
+    stop("Meta-analyses based on different data sets.",
+         call. = FALSE)
+  #
+  invisible(different)
 }
 
 samesm <- function(x, y) {

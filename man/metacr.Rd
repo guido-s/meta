@@ -209,8 +209,9 @@ the null effect.}
 \item{col.label.right}{The colour of the graph label on the right side of
 the null effect.}
 
-\item{keepdata}{A logical indicating whether original data (set)
-should be kept in meta object.}
+\item{keepdata}{A logical indicating whether the Cochrane dataset should
+be kept in the meta-analysis object. Internally generated variables are
+always retained in list element \code{data}.}
 
 \item{warn}{A logical indicating whether warnings should be printed
 (e.g., if \code{incr} is added to studies with zero cell
