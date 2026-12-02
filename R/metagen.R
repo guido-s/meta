@@ -205,8 +205,10 @@
 #' @param id Deprecated argument (replaced by 'cluster').
 #' @param adhoc.hakn Deprecated argument (replaced by
 #'   'adhoc.hakn.ci').
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the dataset provided in
+#'   argument \code{data} should be kept in the meta-analysis object.
+#'   Internally generated variables are always retained in list element
+#'   \code{data}.
 #' @param keeprma A logical indicating whether \code{\link[metafor]{rma.mv}}
 #'   object from three-level meta-analysis should be stored.
 #' @param warn A logical indicating whether warnings should be printed
@@ -1580,101 +1582,100 @@ metagen <- function(TE, seTE, studlab,
 
   #
   #
-  # (5) Store complete dataset in list object data
-  #     (if argument keepdata is TRUE)
+  # (5) Store internal variables in list element 'data'
+  #     (also store the original dataset if keepdata = TRUE)
   #
   #
 
-  if (keepdata) {
+  if (!keepdata || nulldata)
+    data <- data.frame(.studlab = studlab)
+  else {
     if (inherits(data, "meta")) {
-      data <- data$data
-      if (isCol(data, ".subset"))
-        data <- data[data$.subset, ]
-    }
-    else if (nulldata & !is.pairwise)
-      data <- data.frame(.studlab = studlab)
-    else if (nulldata & is.pairwise) {
-      data <- pairdata
-      data$.studlab <- studlab
-    }
-    else
-      data$.studlab <- studlab
-    #
-    data$.TE <- TE
-    data$.seTE <- seTE
-    #
-    if (by)
-      data$.subgroup <- subgroup
-    #
-    if (!missing.subset) {
-      if (length(subset) == dim(data)[1])
-        data$.subset <- subset
-      else {
-        data$.subset <- FALSE
-        data$.subset[subset] <- TRUE
-      }
+      if (is.null(data$subset))
+        data <- data$data
+      else
+        data <- data$data[data$subset, , drop = FALSE]
+      #
+      data$.subset <- NULL
     }
     #
-    if (!missing.exclude)
-      data$.exclude <- exclude
-    #
-    if (with.cluster) {
-      data$.id <- data$.cluster <- cluster
-      data$.idx <- idx
-    }
-    #
-    if (with.cycles)
-      data$.cycles <- cycles
-    #
-    if (usw.common)
-      data$.weights.common <- weights.common
-    #
-    if (usw.random)
-      data$.weights.random <- weights.random
-    #
-    if (avail.pval)
-      data$.pval <- pval
-    if (avail.df)
-      data$.df <- df
-    #
-    if (avail.lower)
-      data$.lower <- lower
-    if (avail.upper)
-      data$.upper <- upper
-    if (avail.lower | avail.upper)
-      data$.level.ci <- level.ci
-    #
-    if (avail.median)
-      data$.median <- median
-    if (avail.q1)
-      data$.q1 <- q1
-    if (avail.q3)
-      data$.q3 <- q3
-    #
-    if (avail.min)
-      data$.min <- min
-    if (avail.max)
-      data$.max <- max
-    #
-    if (avail.approx.TE)
-      data$.approx.TE <- approx.TE
-    if (avail.approx.seTE)
-      data$.approx.seTE <- approx.seTE
-    #
-    if (!is.null(n.e))
-      data$.n.e <- n.e
-    if (!is.null(n.c))
-      data$.n.c <- n.c
-    #
-    if (!is.null(TE.orig))
-      data$.TE.orig <- TE.orig
-    #
-    if (!is.null(lower.orig))
-      data$.lower.orig <- lower.orig
-    #
-    if (!is.null(upper.orig))
-      data$.upper.orig <- upper.orig
+    data$.studlab <- studlab
   }
+  #
+  data$.TE <- TE
+  data$.seTE <- seTE
+  #
+  if (by)
+    data$.subgroup <- subgroup
+  #
+  if (!missing.subset) {
+    if (length(subset) == dim(data)[1])
+      data$.subset <- subset
+    else {
+      data$.subset <- FALSE
+      data$.subset[subset] <- TRUE
+    }
+  }
+  #
+  if (!missing.exclude)
+    data$.exclude <- exclude
+  #
+  if (with.cluster) {
+    data$.id <- data$.cluster <- cluster
+    data$.idx <- idx
+  }
+  #
+  if (with.cycles)
+    data$.cycles <- cycles
+  #
+  if (usw.common)
+    data$.weights.common <- weights.common
+  #
+  if (usw.random)
+    data$.weights.random <- weights.random
+  #
+  if (avail.pval)
+    data$.pval <- pval
+  if (avail.df)
+    data$.df <- df
+  #
+  if (avail.lower)
+    data$.lower <- lower
+  if (avail.upper)
+    data$.upper <- upper
+  if (avail.lower | avail.upper)
+    data$.level.ci <- level.ci
+  #
+  if (avail.median)
+    data$.median <- median
+  if (avail.q1)
+    data$.q1 <- q1
+  if (avail.q3)
+    data$.q3 <- q3
+  #
+  if (avail.min)
+    data$.min <- min
+  if (avail.max)
+    data$.max <- max
+  #
+  if (avail.approx.TE)
+    data$.approx.TE <- approx.TE
+  if (avail.approx.seTE)
+    data$.approx.seTE <- approx.seTE
+  #
+  if (!is.null(n.e))
+    data$.n.e <- n.e
+  if (!is.null(n.c))
+    data$.n.c <- n.c
+  #
+  if (!is.null(TE.orig))
+    data$.TE.orig <- TE.orig
+  #
+  if (!is.null(lower.orig))
+    data$.lower.orig <- lower.orig
+  #
+  if (!is.null(upper.orig))
+    data$.upper.orig <- upper.orig
 
 
   #
@@ -1697,6 +1698,9 @@ metagen <- function(TE, seTE, studlab,
     #
     if (with.cycles)
       cycles <- cycles[subset]
+    #
+    weights.common <- weights.common[subset]
+    weights.random <- weights.random[subset]
     #
     if (by)
       subgroup <- subgroup[subset]
@@ -1740,8 +1744,7 @@ metagen <- function(TE, seTE, studlab,
       #
       subgroup <- NULL
       #
-      if (keepdata)
-        data$.subgroup <- NULL
+      data$.subgroup <- NULL
       #
       if (missing.overall)
         overall <- TRUE
@@ -2063,28 +2066,26 @@ metagen <- function(TE, seTE, studlab,
     }
   }
   #
-  if (keepdata) {
-    if (!isCol(data, ".subset")) {
-      data$.TE <- TE
-      data$.seTE <- seTE
-      #
-      if (!avail.approx.TE & any(approx.TE != ""))
-        data$.approx.TE <- approx.TE
-      if (!avail.approx.seTE & any(approx.seTE != ""))
-        data$.approx.seTE <- approx.seTE
+  if (missing.subset) {
+    data$.TE <- TE
+    data$.seTE <- seTE
+    #
+    if (!avail.approx.TE & any(approx.TE != ""))
+      data$.approx.TE <- approx.TE
+    if (!avail.approx.seTE & any(approx.seTE != ""))
+      data$.approx.seTE <- approx.seTE
+  }
+  else {
+    data$.TE[subset] <- TE
+    data$.seTE[subset] <- seTE
+    #
+    if (!avail.approx.TE & any(approx.TE != "")) {
+      data$.approx.TE <- ""
+      data$.approx.TE[subset] <- approx.TE
     }
-    else {
-      data$.TE[data$.subset] <- TE
-      data$.seTE[data$.subset] <- seTE
-      #
-      if (!avail.approx.TE & any(approx.TE != "")) {
-        data$.approx.TE <- ""
-        data$.approx.TE[data$.subset] <- approx.TE
-      }
-      if (!avail.approx.seTE & any(approx.seTE != "")) {
-        data$.approx.seTE <- ""
-        data$.approx.seTE[data$.subset] <- approx.seTE
-      }
+    if (!avail.approx.seTE & any(approx.seTE != "")) {
+      data$.approx.seTE <- ""
+      data$.approx.seTE[subset] <- approx.seTE
     }
   }
 
@@ -2185,14 +2186,12 @@ metagen <- function(TE, seTE, studlab,
     #
     seTE <- sd.n_of_1 / sqrt(cycles)
     #
-    if (keepdata) {
-      data$.seTE.orig <- data$.seTE
-      #
-      if (!isCol(data, ".subset"))
-        data$.seTE <- seTE
-      else
-        data$.seTE[data$.subset] <- seTE
-    }
+    data$.seTE.orig <- data$.seTE
+    #
+    if (missing.subset)
+      data$.seTE <- seTE
+    else
+      data$.seTE[subset] <- seTE
   }
   
   #
@@ -3091,8 +3090,8 @@ metagen <- function(TE, seTE, studlab,
               col.label.right = replaceNULL(col.label.right, "black"),
               #
               keepdata = keepdata,
-              data = if (keepdata) data else NULL,
-              subset = if (keepdata) subset else NULL,
+              data = data,
+              subset = if (!missing.subset) subset else NULL,
               exclude = if (!missing.exclude) exclude else NULL,
               # No general list elements
               n.e = n.e,

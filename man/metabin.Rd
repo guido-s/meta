@@ -137,39 +137,43 @@ can be abbreviated.}
 \code{"DOR"}, or \code{"VE"}) is to be used for pooling of
 studies, see Details.}
 
-\item{incr}{Could be either a numerical value which is added to
-cell frequencies for studies with a zero cell count, the
-character string \code{"TACC"} which stands for treatment arm
-continuity correction, or a numeric vector with the continuity
-correction for each study, see Details.}
+\item{incr}{A non-negative numeric continuity correction, a numeric
+vector with a correction for each study, or the character string
+\code{"TACC"} for treatment arm continuity correction. Its application
+depends on \code{method.incr} and the chosen analysis method, see Details.}
 
 \item{method.incr}{A character string indicating which continuity
 correction method should be used (\code{"only0"},
 \code{"if0all"}, \code{"all"}, or \code{"user"}), see Details.}
 
-\item{allstudies}{A logical indicating if studies with zero or all
-events in both groups are to be included in the meta-analysis
-(applies only if \code{sm} is equal to \code{"RR"}, \code{"OR"},
-\code{"DOR"}, or \code{"VE"}).}
+\item{allstudies}{A logical indicating whether studies with zero events
+in both groups should be included in the analysis. For odds ratios
+(\code{sm = "OR"} or \code{"DOR"}), this also applies to studies with
+all events in both groups. Only relevant for \code{"OR"}, \code{"DOR"},
+\code{"RR"}, and \code{"VE"}, see Details.}
 
-\item{incr.e}{Continuity correction in experimental group, see Details.}
+\item{incr.e}{A numeric value or vector specifying continuity corrections
+for the experimental group, see Details.}
 
-\item{incr.c}{Continuity correction in control group, see Details.}
+\item{incr.c}{A numeric value or vector specifying continuity corrections
+for the control group, see Details.}
 
 \item{level}{The level used to calculate confidence intervals for
 individual studies.}
 
-\item{MH.exact}{A logical indicating if \code{incr} is not to be
-added to cell frequencies for studies with a zero cell count to
-calculate the pooled estimate based on the Mantel-Haenszel
-method.}
+\item{MH.exact}{A logical indicating whether the Mantel-Haenszel pooled
+estimate and its variance should be calculated without continuity
+correction. Automatically set to \code{FALSE} if only one eligible
+study remains. This argument does not select exact conditional
+confidence intervals, see Details.}
 
-\item{RR.Cochrane}{A logical indicating if 2*\code{incr} instead of
-1*\code{incr} is to be added to \code{n.e} and \code{n.c} in the
-calculation of the risk ratio or vaccine efficacy / effectiveness
-(i.e., \code{sm="RR"} or \code{sm="VE"}) for studies with a zero
-cell. This is used in RevMan 5, the program for preparing and
-maintaining Cochrane reviews.}
+\item{RR.Cochrane}{A logical indicating whether \code{incr} is added
+once (\code{FALSE}) or twice (\code{TRUE}) to group sample sizes
+(\code{n.e} and \code{n.c}) when calculating individual study risk
+ratios or vaccine efficacy / effectiveness (\code{sm = "RR"} or
+\code{"VE"}) and inverse variance results. The per-cell correction
+used with \code{TRUE} follows RevMan 5. This argument does not control
+continuity correction for Mantel-Haenszel pooling, see Details.}
 
 \item{Q.Cochrane}{A logical indicating if the Mantel-Haenszel
 estimate is used in the calculation of the heterogeneity
@@ -342,8 +346,10 @@ be of same length as the number of subgroups.}
 Cochran-Mantel-Haenszel test for overall effect should be
 printed.}
 
-\item{keepdata}{A logical indicating whether original data (set)
-should be kept in meta object.}
+\item{keepdata}{A logical indicating whether the dataset provided in
+argument \code{data} should be kept in the meta-analysis object.
+Internally generated variables are always retained in list element
+\code{data}.}
 
 \item{warn}{A logical indicating whether warnings should be printed
 (e.g., if \code{incr} is added to studies with zero cell
@@ -534,14 +540,16 @@ a zero cell count (\code{method.incr = "only0"}). This method
 showed the best performance for the odds ratio in a simulation
 study under the random effects model (Weber et al., 2020).
 
-The continuity correction method is used both to calculate
-individual study results with confidence limits and to conduct
-meta-analysis based on the inverse variance method. For the risk
-difference, the method is only considered to calculate standard
-errors and confidence limits.  For Peto method and GLMMs no
-continuity correction is used in the meta-analysis. Furthermore,
-the continuity correction is ignored for individual studies for the
-Peto method.
+The continuity correction method is used to calculate individual study
+results with confidence limits and to conduct meta-analysis using the
+inverse variance or sample-size weighting (\code{method = "SSW"})
+method. For the risk difference, corrections affect standard errors,
+confidence limits, and inverse variance weights, but not individual
+study risk differences. No continuity correction is used for pooling
+with the Peto method (\code{method = "Peto"}), GLMMs
+(\code{method = "GLMM"}), or penalised logistic regression
+(\code{method = "LRP"}). For the Peto method, the continuity correction
+is also ignored when calculating individual study results.
 
 For studies with a zero cell count, by default, 0.5 (argument
 \code{incr}) is added to all cell frequencies for the odds ratio or
@@ -558,19 +566,43 @@ For odds ratio and risk ratio, treatment estimates and standard
 errors are only calculated for studies with zero or all events in
 both groups if \code{allstudies = TRUE}.
 
-For the Mantel-Haenszel method, by default (if \code{MH.exact} is
-FALSE), \code{incr} is added to cell frequencies of a study with a
-zero cell count in the calculation of the pooled risk ratio or odds
-ratio as well as the estimation of the variance of the pooled risk
-difference, risk ratio or odds ratio. This approach is also used in
-other software, e.g. RevMan 5 and the Stata procedure
-metan. According to Fleiss (in Cooper & Hedges, 1994), there is no
-need to add 0.5 to a cell frequency of zero to calculate the
-Mantel-Haenszel estimate and he advocates the exact method
-(\code{MH.exact} = TRUE). Note, estimates based on exact
-Mantel-Haenszel method or GLMM are not defined if the number of
-events is zero in all studies either in the experimental or control
-group.
+For the Mantel-Haenszel method, by default (\code{MH.exact = TRUE}),
+no continuity correction is used to calculate the pooled estimate or
+its variance. Fleiss (in Cooper & Hedges, 1994) notes that adding 0.5
+to zero cell frequencies is not necessary to calculate the
+Mantel-Haenszel estimate. Argument \code{MH.exact} controls continuity
+correction for pooling; it does not select exact conditional confidence
+intervals. Individual study and inverse variance results continue to use
+the continuity-correction settings described above.
+
+If only one eligible study remains, \code{MH.exact} is automatically
+set to \code{FALSE} and the configured continuity correction is used.
+This applies both to a single supplied study and to analyses with
+several studies but only one eligible study, for example, after
+excluding double-zero studies. Studies with missing input data are not
+eligible. Arguments \code{subset} and \code{exclude} are also considered.
+
+With more than one eligible study, \code{MH.exact = TRUE} is retained
+even if a confidence interval cannot be calculated. For odds ratios,
+diagnostic odds ratios, risk ratios, and vaccine efficacy / effectiveness,
+a warning is issued if this occurs because one treatment group has no
+events across the contributing studies. For odds ratios and diagnostic
+odds ratios, the same applies if all participants in one treatment group
+have events. Warnings can be suppressed with \code{warn = FALSE}.
+No continuity correction is added automatically in these cases; setting
+\code{MH.exact = FALSE} with a positive continuity correction is an
+option to obtain an approximate confidence interval.
+
+Other software like RevMan Web or the Stata procedure metan use a continuity
+correction to calculate the pooled Mantel-Haenszel estimate
+(\code{MH.exact = FALSE}).
+
+With a single eligible study, a continuity-corrected Mantel-Haenszel
+risk ratio and its standard error agree with the inverse-variance
+results obtained using \code{RR.Cochrane = TRUE}. They can differ
+from inverse-variance results using the default
+\code{RR.Cochrane = FALSE}, which applies a different continuity
+correction to the group sample sizes.
 }
 
 \subsection{Subgroup analysis}{

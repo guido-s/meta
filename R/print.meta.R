@@ -958,10 +958,9 @@ print.meta <- function(x,
       if (overall & (common | random | prediction)) {
         if (!inherits(x, "trimfill")) {
           if (any(method == "MH") &&
-              (inherits(x, c("metabin", "metainc")) &
-               common & sm %in% c("RD", "IRD") &
+              (inherits(x, c("metabin", "metainc")) && common &&
                (!is.null(x$k.MH) && any(k != x$k.MH, na.rm = TRUE))))
-            cat(paste0("Number of studies:   k.MH = ",
+            cat(paste0("Number of studies: k.MH = ",
                        cond(x$k.MH, digits = 0),
                        " (", text.common.br[1], "), k = ",
                        format(cond(k, digits = 0),

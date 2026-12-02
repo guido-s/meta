@@ -229,8 +229,10 @@
 #' @param print.CMH A logical indicating whether result of the
 #'   Cochran-Mantel-Haenszel test for overall effect should be
 #'   printed.
-#' @param keepdata A logical indicating whether original data (set)
-#'   should be kept in meta object.
+#' @param keepdata A logical indicating whether the dataset provided in
+#'   argument \code{data} should be kept in the meta-analysis object.
+#'   Internally generated variables are always retained in list element
+#'   \code{data}.
 #' @param left A logical indicating whether studies are supposed to be
 #'   missing on the left or right side of the funnel plot. If NULL,
 #'   the linear regression test for funnel plot symmetry (i.e.,
@@ -311,9 +313,7 @@ update.meta <- function(object,
                         rho = object$rho,
                         cycles,
                         #
-                        weights = NULL,
-                        weights.common = object$weights.common,
-                        weights.random = object$weights.random,
+                        weights = NULL, weights.common, weights.random,
                         #
                         method,
                         sm = object$sm,
@@ -1084,11 +1084,39 @@ update.meta <- function(object,
   #
   avail.cycles <- !is.null(cycles)
   #
+  # Catch user-specified weights
+  #
+  if (!missing(weights))
+    weights <- catch(enquo(weights), data)
+  #
+  if (!missing(weights.common))
+    weights.common <- catch(enquo(weights.common), data)
+  else if (!missing(weights))
+    weights.common <- weights
+  else
+    weights.common <- catch2(object, "weights.common")
+  #
+  if (!missing(weights.random))
+    weights.random <- catch(enquo(weights.random), data)
+  else if (!missing(weights))
+    weights.random <- weights
+  else
+    weights.random <- catch2(object, "weights.random")
+  #
+  if (is.null(weights.common))
+    data$.weights.common <- NULL
+  
+  if (is.null(weights.random))
+    data$.weights.random <- NULL
+  #
   # Catch arguments 'incr', 'incr.e', and 'incr.c'
   #
   missing.incr <- missing(incr)
   missing.incr.e <- missing(incr.e)
   missing.incr.c <- missing(incr.c)
+  #
+  if (!missing.incr)
+    incr <- catch(enquo(incr), data)
   #
   if (missing.incr.e != missing.incr.c)
     stop("Arguments 'incr.e' and 'incr.c' are required together.",
@@ -1361,6 +1389,8 @@ update.meta <- function(object,
                  weights.common = weights.common,
                  weights.random = weights.random,
                  #
+                 keepdata = keepdata,
+                 #
                  method = method,
                  sm = sm,
                  #
@@ -1477,6 +1507,8 @@ update.meta <- function(object,
                   weights.common = weights.common,
                   weights.random = weights.random,
                   #
+                  keepdata = keepdata,
+                  #
                   median.e = setVal(object$data, ".median.e"),
                   q1.e = setVal(object$data, ".q1.e"),
                   q3.e = setVal(object$data, ".q3.e"),
@@ -1565,6 +1597,8 @@ update.meta <- function(object,
                  weights.common = weights.common,
                  weights.random = weights.random,
                  #
+                 keepdata = keepdata,
+                 #
                  sm = sm,
                  level = level, level.ma = level.ma,
                  common = common, random = random,
@@ -1649,6 +1683,8 @@ update.meta <- function(object,
                  weights = weights,
                  weights.common = weights.common,
                  weights.random = weights.random,
+                 #
+                 keepdata = keepdata,
                  #
                  sm = sm,
                  method.ci = method.ci,
@@ -1758,8 +1794,10 @@ update.meta <- function(object,
     if (!missing.method.incr)
       method.incr <- setchar(method.incr, gs("meth4incr"))
     else {
-      if (!missing.incr & missing.incr.e & missing.incr.c)
-        method.incr <- gs("method.incr")
+      if (avail.incr.e && avail.incr.c)
+        method.incr <- "user"
+      else if (!missing.incr && missing.incr.e && missing.incr.c)
+        method.incr <- if (length(incr) > 1) "user" else gs("method.incr")
     }
     #
     if (method.incr == "user") {
@@ -1783,6 +1821,8 @@ update.meta <- function(object,
                  weights = weights,
                  weights.common = weights.common,
                  weights.random = weights.random,
+                 #
+                 keepdata = keepdata,
                  #
                  method = method,
                  sm = sm,
@@ -1858,6 +1898,8 @@ update.meta <- function(object,
                   weights = weights,
                   weights.common = weights.common,
                   weights.random = weights.random,
+                  #
+                  keepdata = keepdata,
                   #
                   median = setVal(object$data, ".median"),
                   q1 = setVal(object$data, ".q1"),
@@ -1949,6 +1991,8 @@ update.meta <- function(object,
                   weights.common = weights.common,
                   weights.random = weights.random,
                   #
+                  keepdata = keepdata,
+                  #
                   method = method,
                   sm = sm,
                   incr = incr,
@@ -2033,6 +2077,8 @@ update.meta <- function(object,
                   weights.common = weights.common,
                   weights.random = weights.random,
                   #
+                  keepdata = keepdata,
+                  #
                   method = method,
                   sm = sm,
                   incr = incr,
@@ -2098,9 +2144,6 @@ update.meta <- function(object,
     else
       m$rob <- object$rob
   }
-  #
-  if (!keepdata)
-    m$data <- NULL
   
   m
 }

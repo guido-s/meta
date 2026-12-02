@@ -383,8 +383,10 @@ be of same length as the number of subgroups.}
 \item{adhoc.hakn}{Deprecated argument (replaced by
 'adhoc.hakn.ci').}
 
-\item{keepdata}{A logical indicating whether original data (set)
-should be kept in meta object.}
+\item{keepdata}{A logical indicating whether the dataset provided in
+argument \code{data} should be kept in the meta-analysis object.
+Internally generated variables are always retained in list element
+\code{data}.}
 
 \item{keeprma}{A logical indicating whether \code{\link[metafor]{rma.mv}}
 object from three-level meta-analysis should be stored.}

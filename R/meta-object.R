@@ -155,12 +155,11 @@
 #' \code{label.c} \tab Label for control group \cr
 #' \code{label.left} \tab Graph label on left side of forest plot \cr
 #' \code{label.right} \tab Graph label on right side of forest plot \cr
-#' \code{keepdata} \tab Keep original data \cr
-#' \code{data} \tab Original data (set) used in function call (if
-#'   \code{keepdata = TRUE}) \cr
-#' \code{subset} \tab Information on subset of original data used in
-#'   meta-analysis \cr
-#' \tab (if \code{keepdata = TRUE}) \cr
+#' \code{keepdata} \tab Keep the dataset supplied in argument \code{data} \cr
+#' \code{data} \tab Internally generated variables and the supplied dataset,
+#'   if \code{keepdata = TRUE} \cr
+#' \code{subset} \tab Information on the subset of data used in
+#'   meta-analysis, if specified \cr
 #' \code{exclude} \tab Studies excluded from meta-analysis \cr
 #' \code{warn} \tab Print warnings \cr
 #' \code{call} \tab Function call \cr

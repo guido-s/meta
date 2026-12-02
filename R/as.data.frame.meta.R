@@ -85,6 +85,10 @@ as.data.frame.meta <- function(x, row.names = NULL, optional = FALSE, ...) {
   # Remove result-level characteristics from study-level output
   #
   x$result.characteristics <- NULL
+  #
+  # Remove information on continuity correction stored by metamerge()
+  #
+  x$.cc <- NULL
 
   sel <- vapply(x, function(value)
     length(value) == length(x$TE) &&

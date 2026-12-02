@@ -669,6 +669,13 @@ metamerge <- function(meta1, meta2,
   #
   meta1$df.random <- replaceNULL(meta1$df.random, NA)
   meta2$df.random <- replaceNULL(meta2$df.random, NA)
+  #
+  # Capture corrections before dropping model settings from older objects.
+  #
+  if (inherits(meta1, c("metabin", "metainc", "metaprop", "metarate"))) {
+    meta1$.cc <- cc_data(meta1)
+    meta2$.cc <- cc_data(meta2)
+  }
   
   
   #
@@ -1053,6 +1060,17 @@ metamerge <- function(meta1, meta2,
   res$sparse <-
     expandmerge(meta1$sparse, meta2$sparse,
                 ncom1, nran1, ncom2, nran2)
+  #
+  # Retain actual corrections and exclusions for each model.
+  # Individual study results continue to come from the first analysis.
+  #
+  if (inherits(meta1, c("metabin", "metainc", "metaprop", "metarate"))) {
+    corrections <- lapply(list(meta1, meta2), cc_data)
+    res$.cc <- list(
+      individual = corrections[[1]]$individual,
+      common = c(corrections[[1]]$common, corrections[[2]]$common),
+      random = c(corrections[[1]]$random, corrections[[2]]$random))
+  }
   #
   # Additional arguments from metabin()
   #

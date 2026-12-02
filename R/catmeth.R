@@ -824,151 +824,44 @@ catmeth <- function(x,
   #
   #
   
-  if (metabin.cc | metainc.cc | metaprop.cc | metarate.cc) {
-    x.cc <- if (metacum.metainf && !is.null(x$x)) x$x else x
-    meth.cc <- if (metacum.metainf && !is.null(x$x)) gm(x$x)$meth else meth
-    vars <- c("method", "incr", "method.incr", "sparse", "k.all")
+  if (metabin.cc || metainc.cc || metaprop.cc || metarate.cc) {
+    if (metacum.metainf && !is.null(x$x))
+      x.cc <- x$x
+    else
+      x.cc <- x
     #
-    if (metabin.cc)
-      vars <- c(vars, "allstudies", "doublezeros", "MH.exact", "RR.Cochrane")
+    if (metacum.metainf && !is.null(x$x))
+      meth.cc <- gm(x$x)$meth
+    else
+      meth.cc <- meth
     #
-    dat.cc <- unique(meth.cc[meth.cc$model %in% selmod, vars])
+    dat.cc <-
+      meth.cc[meth.cc$model %in% selmod, c("model", "method"), drop = FALSE]
+    dat.cc$row <- which(meth.cc$model %in% selmod)
     #
-    cc.used <- logical(nrow(dat.cc))
-    cc.only.individual <- logical(nrow(dat.cc))
+    cc <- cc_data(x.cc)
     #
-    if (!(metabin.cc & sm == "ASD")) {
-      details.cc <- ""
-      #
-      for (i in seq_len(nrow(dat.cc))) {
-        method.incr.i <- dat.cc$method.incr[i]
-        if (!is.na(dat.cc$incr[i]))
-          incr.i <- dat.cc$incr[i]
-        else
-          incr.i <- 0
-        #
-        sparse.i <- !is.na(dat.cc$sparse[i]) && dat.cc$sparse[i]
-        k.all.i <- dat.cc$k.all[i]
-        #
-        details.rr <- NULL
-        #
-        if (metabin.cc) {
-          txtCC.ind.i <-
-            (dat.cc$method[i] == "MH" & dat.cc$MH.exact[i]) |
-            dat.cc$method[i] %in% c("GLMM", "LRP")
-          #
-          if (!is.na(dat.cc$RR.Cochrane[i]) &&
-              dat.cc$RR.Cochrane[i] &
-              (method.incr.i == "all" | (sparse.i & incr.i != 0))) {
-            details.rr <-
-              if (width >= 70 | forest)
-                " (applied twice to sample sizes, like RevMan 5)"
-              else
-                "\n  (applied twice to sample sizes, like RevMan 5)"
-          }
-        }
-        else
-          txtCC.ind.i <- dat.cc$method[i] %in% c("GLMM", "LRP")
-        #
-        # No continuity correction for generalized linear mixed model and
-        # argument 'method.ci != "NAsm"'
-        #
-        if (!(metacum.metainf && txtCC.ind.i) &&
-            !(txtCC.ind.i &
-              (!is.null(x.cc$method.ci) && x.cc$method.ci != "NAsm"))) {
-          if (method.incr.i == "user") {
-            if (incr.i != 0) {
-              details.cc <- "\n- User-defined continuity correction"
-              cc.used[i] <- TRUE
-              cc.only.individual[i] <- txtCC.ind.i
-            }
-          }
-          else if (method.incr.i == "all") {
-            if (incr.i == "TACC") {
-              details.cc <- c(
-                details.cc,
-                if (k.all.i > 1)
-                  "\n- Treatment arm continuity correction in all studies"
-                else
-                  "\n- Treatment arm continuity correction")
-              cc.used[i] <- TRUE
-              cc.only.individual[i] <- txtCC.ind.i
-            }
-            else if (incr.i != 0) {
-              details.cc <- c(
-                details.cc,
-                paste0("\n- Continuity correction of ",
-                       incr.i,
-                        if (k.all.i > 1)
-                          " in all studies",
-                        details.rr))
-              cc.used[i] <- TRUE
-              cc.only.individual[i] <- txtCC.ind.i
-            }
-          }
-          else if (sparse.i) {
-            if (incr.i == "TACC") {
-              details.cc <- c(
-                details.cc,
-                paste0(
-                  "\n- Treatment arm continuity correction in ",
-                  if (k.all.i > 1)
-                    "studies "
-                  else
-                    "study ",
-                  "with",
-                  if (width > 70 | forest)
-                    " "
-                  else
-                    "\n  ",
-                   "zero cell frequencies",
-                   details.rr
-                 ))
-              cc.used[i] <- TRUE
-              cc.only.individual[i] <- txtCC.ind.i
-            }
-            else if (incr.i != 0) {
-              details.cc <- c(
-                details.cc,
-                paste0(
-                  "\n- Continuity correction of ",
-                  incr.i,
-                  if (k.all.i > 1)
-                    " in studies with",
-                  if (k.all.i > 1 & width > 70)
-                    " "
-                  else if (k.all.i > 1 & !forest)
-                    "\n  ",
-                   if (k.all.i > 1)
-                     "zero cell frequencies",
-                   details.rr))
-              cc.used[i] <- TRUE
-              cc.only.individual[i] <- txtCC.ind.i
-            }
-          }
-        }
-        #
-        if (metabin.cc & method.incr.i != "user") {
-          if ((!is.na(dat.cc$allstudies[i]) && dat.cc$allstudies[i]) &
-              (!is.na(dat.cc$doublezeros[i]) && dat.cc$doublezeros[i]))
-            details.cc <- c(
-              details.cc,
-              if (k.all.i > 1)
-                "\n- Studies with double zeros included in meta-analysis"
-              else
-                "\n- Study with double zeros considered")
-        }
-      }
-      #
-      if (any(cc.used) && all(cc.only.individual[cc.used]))
-        details.cc <- c(
-          details.cc,
-          if (forest) " " else "\n  ",
-          "(only used to calculate individual study results)")
-      #
-      details.cc <- paste0(unique(details.cc), collapse = "")
-      details <- paste0(details, details.cc)
+    show.mh <- common && (overall || by || metacum.metainf) &&
+      any(dat.cc$model == "common" & dat.cc$method == "MH")
+    #
+    if (metabin.cc) {
+      details.cc <-
+        text_cc_metabin(x.cc, dat.cc, cc, common, random, show.mh,
+                        individual = !metacum.metainf, forest = forest)
     }
+    else if (metainc.cc) {
+      details.cc <-
+        text_cc_metainc(x.cc, dat.cc, cc, common, random, show.mh,
+                        individual = !metacum.metainf, forest = forest)
+    }
+    else {
+      details.cc <-
+        text_cc_single(x.cc, dat.cc, cc, common, random,
+                       individual = !metacum.metainf, forest = forest,
+                       backtransf = backtransf)
+    }
+    #
+    details <- paste0(details, details.cc)
   }
   
   
