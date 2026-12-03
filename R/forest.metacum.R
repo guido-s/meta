@@ -315,8 +315,6 @@ forest.metacum <- function(x,
   print.prob.above.null <- print.prob &&
     !is.null(x$prop.cid.above.null) && !(all(is.na(x$prop.cid.above.null)))
   #
-  print.prob <- print.prob.below.null || print.prob.above.null
-  #
   chklogical(backtransf)
   #
   # Digits
@@ -639,7 +637,7 @@ forest.metacum <- function(x,
             #
             forest = TRUE)
   #
-  if (print.prob)
+  if (print.prob.below.null || print.prob.above.null)
     svd <- x$small.values == "desirable"
   #
   if (print.prob.below.null) {
@@ -688,28 +686,6 @@ forest.metacum <- function(x,
                rep("", k.all)),
                ncol = k.all, byrow = TRUE))
     #
-    if (print.prob)
-      prop.cid.below.null <- as.vector(
-        matrix(c(x$prop.cid.below.null,
-                 rep("", k.all)),
-               ncol = k.all, byrow = TRUE))
-    #
-    if (print.prob)
-      prop.cid.above.null <- as.vector(
-        matrix(c(x$prop.cid.above.null,
-                 rep("", k.all)),
-               ncol = k.all, byrow = TRUE))
-    #
-    if (!is.null(col.bg))
-      col.bg <- as.vector(
-        matrix(c(rep(col.bg, k.all), rep(col.bg.predict, k.all)),
-               ncol = k.all, byrow = TRUE))
-    #
-    if (!is.null(col.border))
-      col.border <- as.vector(
-        matrix(c(rep(col.border, k.all), rep(col.border.predict, k.all)),
-               ncol = k.all, byrow = TRUE))
-    #
     sel.pred <- as.vector(
       matrix(c(rep(TRUE, k.all), prediction),
              ncol = k.all, byrow = TRUE))
@@ -748,13 +724,17 @@ forest.metacum <- function(x,
       m$n.harmonic.mean <- as.vector(
         matrix(c(x$n.harmonic.mean, x$n.harmonic.mean),
                ncol = k.all, byrow = TRUE))[sel.pred]
-      m$n.harmonic.mean.pooled <- x$n.harmonic.mean.pooled
+      #
+      if (overall)
+        m$n.harmonic.mean.pooled <- x$n.harmonic.mean.pooled
     }
     else if (x$sm == "IRFT") {
       m$t.harmonic.mean <- as.vector(
         matrix(c(x$t.harmonic.mean, x$t.harmonic.mean),
                ncol = k.all, byrow = TRUE))[sel.pred]
-      m$t.harmonic.mean.pooled <- x$t.harmonic.mean.pooled
+      #
+      if (overall)
+        m$t.harmonic.mean.pooled <- x$t.harmonic.mean.pooled
     }
     #
     m$pval <- as.vector(
@@ -765,25 +745,46 @@ forest.metacum <- function(x,
       matrix(c(statistic, rep("", k.all)),
              ncol = k.all, byrow = TRUE))[sel.pred]
     #
-    m$I2 <- as.vector(matrix(c(I2, rep("", k.all)),
-                             ncol = k.all, byrow = TRUE))[sel.pred]
-    #
     m$tau2 <- as.vector(matrix(c(tau2, rep("", k.all)),
                                ncol = k.all, byrow = TRUE))[sel.pred]
+    if (print.tau2.ci)
+      m$tau2.ci <- as.vector(matrix(c(tau2.ci, rep("", k.all)),
+                                    ncol = k.all, byrow = TRUE))[sel.pred]
     #
     m$tau <- as.vector(matrix(c(tau, rep("", k.all)),
                               ncol = k.all, byrow = TRUE))[sel.pred]
+    if (print.tau.ci)
+      m$tau.ci <- as.vector(matrix(c(tau.ci, rep("", k.all)),
+                                   ncol = k.all, byrow = TRUE))[sel.pred]
     #
-    if (print.prob)
-      m$prop.cid.below.null <- prop.cid.below.null[sel.pred]
+    m$I2 <- as.vector(matrix(c(I2, rep("", k.all)),
+                             ncol = k.all, byrow = TRUE))[sel.pred]
+      
+    if (print.I2.ci)
+      m$I2.ci <- as.vector(matrix(c(I2.ci, rep("", k.all)),
+                                  ncol = k.all, byrow = TRUE))[sel.pred]
     #
-    if (print.prob)
-      m$prop.cid.above.null <- prop.cid.above.null[sel.pred]
+    if (print.prob.below.null)
+      m$prop.cid.below.null <- as.vector(
+        matrix(c(prop.cid.below.null, rep("", k.all)),
+               ncol = k.all, byrow = TRUE))[sel.pred]
+    #
+    if (print.prob.above.null)
+      m$prop.cid.above.null <- as.vector(
+        matrix(c(prop.cid.above.null, rep("", k.all)),
+               ncol = k.all, byrow = TRUE))[sel.pred]
     #
     type.study <- rep(c(type, "predict"), k.all)[sel.pred]
     #
-    col.bg <- col.bg[sel.pred]
-    col.border <- col.border[sel.pred]
+    if (!is.null(col.bg))
+      col.bg <- as.vector(
+        matrix(c(rep(col.bg, k.all), rep(col.bg.predict, k.all)),
+               ncol = k.all, byrow = TRUE))[sel.pred]
+    #
+    if (!is.null(col.border))
+      col.border <- as.vector(
+        matrix(c(rep(col.border, k.all), rep(col.border.predict, k.all)),
+               ncol = k.all, byrow = TRUE))[sel.pred]
   }
   #
   else {
@@ -827,55 +828,61 @@ forest.metacum <- function(x,
     #
     if (x$sm == "PFT") {
       m$n.harmonic.mean <- x$n.harmonic.mean
-      m$n.harmonic.mean.pooled <- x$n.harmonic.mean.pooled
+      #
+      if (overall)
+        m$n.harmonic.mean.pooled <- x$n.harmonic.mean.pooled
     }
     else if (x$sm == "IRFT") {
       m$t.harmonic.mean <- x$t.harmonic.mean
-      m$t.harmonic.mean.pooled <- x$t.harmonic.mean.pooled
+      #
+      if (overall)
+        m$t.harmonic.mean.pooled <- x$t.harmonic.mean.pooled
     }
     #
     m$pval <- pval
     m$statistic <- statistic
-    m$I2 <- I2
-    m$tau2 <- tau2
-    m$tau <- tau
     #
+    m$tau2 <- tau2
     if (print.tau2.ci)
       m$tau2.ci <- tau2.ci
     #
+    m$tau <- tau
     if (print.tau.ci)
       m$tau.ci <- tau.ci
     #
+    m$I2 <- I2
     if (print.I2.ci)
       m$I2.ci <- I2.ci
     #
-    if (print.prob)
-      m$prop.cid.below.null <- x$prop.cid.below.null
+    if (print.prob.below.null)
+      m$prop.cid.below.null <- prop.cid.below.null
     #
-    if (print.prob)
-      m$prop.cid.above.null <- x$prop.cid.above.null
+    if (print.prob.above.null)
+      m$prop.cid.above.null <- prop.cid.above.null
     #
     type.study <- type
   }
   #
-  m$TE.common <- x$TE.pooled
-  m$lower.common <- x$lower.pooled
-  m$upper.common <- x$upper.pooled
-  m$statistic.common <- statistic.pooled
-  m$pval.common <- pval.pooled
-  #
-  m$TE.random <- x$TE.pooled
-  m$lower.random <- x$lower.pooled
-  m$upper.random <- x$upper.pooled
-  m$statistic.random <- statistic.pooled
-  m$pval.random <- pval.pooled
-  #
-  m$df.random <- x$df.random.pooled
-  #
-  if (any(prediction)) {
-    m$lower.predict <- x$lower.predict.pooled
-    m$upper.predict <- x$upper.predict.pooled
-    m$method.predict <- x$method.predict
+  if (overall) {
+    m$TE.common <- x$TE.pooled
+    m$lower.common <- x$lower.pooled
+    m$upper.common <- x$upper.pooled
+    m$statistic.common <- statistic.pooled
+    m$pval.common <- pval.pooled
+    #
+    m$TE.random <- x$TE.pooled
+    m$lower.random <- x$lower.pooled
+    m$upper.random <- x$upper.pooled
+    m$statistic.random <- statistic.pooled
+    m$pval.random <- pval.pooled
+    #
+    m$df.random <- x$df.random.pooled
+    #
+    if (any(prediction)) {
+      m$lower.predict <- x$lower.predict.pooled
+      m$upper.predict <- x$upper.predict.pooled
+      m$method.predict <- x$method.predict
+    }
   }
   #
   m$method <- x$method
@@ -890,10 +897,12 @@ forest.metacum <- function(x,
   m$tau.preset <- x$tau.preset
   m$TE.tau <- x$TE.tau
   #
-  m$k <- x$k.pooled
-  m$k.study <- x$k.study.pooled
-  m$k.all <- x$k.all.pooled
-  m$k <- x$k.TE.pooled
+  if (overall) {
+    m$k <- x$k.pooled
+    m$k.study <- x$k.study.pooled
+    m$k.all <- x$k.all.pooled
+    m$k.TE <- x$k.TE.pooled
+  }
   #
   m$.text.details.methods <- text.details
   

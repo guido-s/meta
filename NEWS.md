@@ -97,9 +97,17 @@
 * `forest.meta()`: fix repeated favour labels when the left and right labels
   below the plot contain different numbers of lines.
   
-  Place heterogeneity confidence interval columns on the right side, rather
-  than the left, when using `layout = "meta8"`
+* `forest.metacum()`: place heterogeneity confidence interval columns on the
+  right side, rather than the left, when using `layout = "meta8"`
   [(issue #113)](https://github.com/guido-s/meta/issues/113).
+
+  Fix errors when displaying heterogeneity confidence intervals together
+  with prediction intervals
+  [(issue #117)](https://github.com/guido-s/meta/issues/117),
+  and when `overall = FALSE`.
+
+  Consistently display probabilities of clinically important effects as
+  percentages, rather than mixing proportions and percentages within a column.
 
 * `forest.meta()`, `metacum()`, `metainf()`, `estimates.meta()`,
   `print.summary.meta()`: fix sorting studies, for example by decreasing
