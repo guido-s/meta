@@ -35,10 +35,14 @@ test_that("metabin() applies single-study MH.exact fallback with double-zero stu
 
   # When double-zero studies are retained (allstudies = TRUE or sm = "RD"),
   # k > 1 so MH.exact stays TRUE
-  m_all <- metabin(
-    event.e = c(0, 0, 0), n.e = c(40, 40, 40),
-    event.c = c(0, 4, 0), n.c = c(40, 40, 40),
-    sm = "OR", method = "MH", allstudies = TRUE
+  expect_warning(
+    m_all <- metabin(
+      event.e = c(0, 0, 0), n.e = c(40, 40, 40),
+      event.c = c(0, 4, 0), n.c = c(40, 40, 40),
+      sm = "OR", method = "MH", allstudies = TRUE
+    ),
+    "The Mantel-Haenszel confidence interval could not be calculated because no events",
+    fixed = TRUE
   )
   expect_true(m_all$MH.exact)
   expect_equal(m_all$k, 3)

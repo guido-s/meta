@@ -160,7 +160,7 @@
 #' @param xlim The x limits (min,max) of the plot, or the character
 #'   string "symmetric" to produce symmetric forest plots.
 #' @param at The points at which tick-marks are to be drawn, see
-#'   \code{grid.xaxis}.
+#'   \code{grid.xaxis}. If \code{NULL}, ticks are selected automatically.
 #' @param bottom.lr A logical indicating whether labels on right and
 #'   left side should be printed at bottom or top of forest plot.
 #' @param details A logical specifying whether details on statistical
@@ -2787,6 +2787,7 @@ forest.meta <- function(x,
   #
   chkchar(lab.NA.effect)
   chkchar(lab.NA.weight)
+  #
   if (!is.null(at))
     chknumeric(at)
   #
@@ -9668,25 +9669,23 @@ forest.meta <- function(x,
   # width for study labels
   #
   axis <- axis_labels(xlim, at, label.axis, log.xaxis, avail.xlim)
-  axis.widths <- unit(0, "mm")
+  #
   if (axis$draw.labels) {
     axis.grobs <- lapply(
       as.list(axis$label), tg,
       xpos = 0.5, just = "center", fs = fs[["axis"]], ff = ff[["axis"]],
       fontfamily = fontfamily)
+    #
     axis.widths <- do.call(unit.c, lapply(axis.grobs, wcalc))
   }
+  else
+    axis.widths <- unit(0, "mm")
   #
-  text.width <- function(lines, fs, ff, just = "center") {
-    if (length(lines) == 0 || all(lines == ""))
-      return(unit(0, "mm"))
-    #
-    wcalc(tgl(lines, 0.5, just, fs, ff, fontfamily)$labels)
-  }
+  axis$widths <- axis.widths
   #
   width.center <- unit.pmax(
-    text.width(lines.smlab, fs[["smlab"]], ff[["smlab"]]),
-    text.width(lines.xlab, fs[["xlab"]], ff[["xlab"]]))
+    text_width(lines.smlab, fs[["smlab"]], ff[["smlab"]], fontfamily),
+    text_width(lines.xlab, fs[["xlab"]], ff[["xlab"]], fontfamily))
   #
   extra.center <- unit.pmax(unit(0, "mm"), width.center - col.forestwidth)
   #
@@ -9709,9 +9708,9 @@ forest.meta <- function(x,
   }
   #
   width.label.left <-
-    text.width(lines.label.left, fs[["lr"]], ff[["lr"]], just = "right")
+    text_width(lines.label.left, fs[["lr"]], ff[["lr"]], fontfamily, "right")
   width.label.right <-
-    text.width(lines.label.right, fs[["lr"]], ff[["lr"]], just = "left")
+    text_width(lines.label.right, fs[["lr"]], ff[["lr"]], fontfamily, "left")
   #
   if (print.label && !is.na(ref) && diff(xlim) > 0) {
     ref.pos <- (ref - xlim[1]) / diff(xlim)
@@ -9936,23 +9935,19 @@ forest.meta <- function(x,
       calcwidth.lines <-
       c(calcwidth.lines, tests.lines.common.w, tests.lines.random.w)
   }
-  pooled.width.cols <- function(lines, candidates) {
-    candidates <- intersect(candidates, leftcols)
-    candidates[vapply(candidates, function(col) {
-      labels <- cols.calc[[col]]$labels[lines]
-      any(vapply(labels, function(label)
-        !is.null(label$label) && any(label$label != ""), logical(1)))
-    }, logical(1))]
-  }
+  #
   pooled.common.width.cols <-
-    pooled.width.cols(c(common.lines,
+    pooled_width_cols(c(common.lines,
                         if (by) 1 + n.com + n.ran + n.prd + seq_len(n.com.w)),
-                      c(pooled.data.cols, pooled.common.cols))
+                      c(pooled.data.cols, pooled.common.cols),
+                      leftcols, cols.calc)
+  #
   pooled.random.width.cols <-
-    pooled.width.cols(c(random.lines,
+    pooled_width_cols(c(random.lines,
                         if (by) 1 + n.com + n.ran + n.prd + n.com.w +
                           seq_len(n.ran.w)),
-                      c(pooled.data.cols, pooled.random.cols))
+                      c(pooled.data.cols, pooled.random.cols),
+                      leftcols, cols.calc)
   #
   if (lsel) {
     effect.lines <- integer()
@@ -10439,7 +10434,7 @@ forest.meta <- function(x,
     #
     lwd = lwd[["lwd"]],
     lty.common = lty[["common"]], lty.random = lty[["random"]],
-    xlim = xlim, avail.xlim = avail.xlim,
+    xlim = xlim,
     #
     cid.below.null = cid[["below.null"]], cid.above.null = cid[["above.null"]],
     lty.cid = lty[["cid"]],
@@ -10459,7 +10454,7 @@ forest.meta <- function(x,
     grob.label.right = grob.label.right,
     y.bottom.lr = y.bottom.lr, fs.lr = fs[["lr"]], ff.lr = ff[["lr"]],
     #
-    yS = yS, log.xaxis = log.xaxis, at = at, label = label.axis,
+    yS = yS, axis = axis,
     axis.row = nrow.body,
     axis.label.row = bottom.axis.row,
     fs.axis = fs[["axis"]], ff.axis = ff[["axis"]],

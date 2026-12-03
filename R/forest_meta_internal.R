@@ -104,7 +104,7 @@ forest_meta_internal <- function(
     #
     header.line, header.line.pos, col.header.line,
     #
-    lwd, lty.common, lty.random, xlim, avail.xlim,
+    lwd, lty.common, lty.random, xlim,
     #
     cid.below.null, cid.above.null, lty.cid,
     fill.cid.below.null, fill.cid.above.null, fill,
@@ -118,7 +118,7 @@ forest_meta_internal <- function(
     print.label, grob.label.left, grob.label.right,
     y.bottom.lr, fs.lr, ff.lr,
     #
-    yS, axis.row, axis.label.row, log.xaxis, at, label, fs.axis, ff.axis,
+    yS, axis.row, axis.label.row, axis, fs.axis, ff.axis,
     #
     newline.TE, newline.ci, newline.cluster, newline.cor,
     newline.cycles, newline.effect,newline.effect.ci,
@@ -378,10 +378,22 @@ forest_meta_internal <- function(
              fill,
              col.lines)
   #
-  draw.axis(col.forest, j, axis.row, axis.label.row, log.xaxis, at, label,
-            fs.axis, ff.axis, fontfamily, lwd,
-            xlim, avail.xlim,
-            col.lines, col.label)
+  if (axis$automatic && axis$draw.labels && length(axis$at) > 1) {
+    # Resolve layout-relative widths and inherited font scaling on this device.
+    pushViewport(viewport(layout.pos.row = axis.label.row, layout.pos.col = j,
+                          xscale = col.forest$range))
+    keep <- thin_axis_labels(
+      axis$at, convertWidth(axis$widths, "mm", valueOnly = TRUE),
+      convertWidth(unit(1, "npc"), "mm", valueOnly = TRUE), xlim)
+    popViewport()
+    axis$at <- axis$at[keep]
+    axis$label <- axis$label[keep]
+  }
+  axis$widths <- NULL
+  #
+  draw.axis(col.forest, j, axis.row, axis.label.row, axis,
+             fs.axis, ff.axis, fontfamily, lwd,
+             col.lines, col.label)
   #
   if (bottom.lr)
     add.text(grob.smlab, j, xscale = col.forest$range)

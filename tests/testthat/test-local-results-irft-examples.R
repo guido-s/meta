@@ -54,7 +54,7 @@ test_that("trimfill IRFT cidprop uses square root threshold transformation", {
                   tf$df.predict, lower.tail = FALSE))
 })
 
-test_that("bubble and funnel plots back transform IRFT results", {
+test_that("bubble supports explicit IRFT tick labels and funnel back transforms results", {
   dat <- data.frame(event = c(2, 5, 8, 12, 18),
                     time = c(30, 40, 35, 50, 45),
                     x = 1:5,
@@ -63,15 +63,24 @@ test_that("bubble and funnel plots back transform IRFT results", {
   mr1 <- metareg(m, ~ x)
   mr2 <- metareg(m, ~ group)
   
-  pdf(tempfile())
-  on.exit(if (dev.cur() > 1) dev.off())
-  expect_invisible(bubble(mr1, backtransf = TRUE, irscale = 100))
+  rate.labels <- function(z) 100 * ft2ir(z, m$t.harmonic.mean)
+  expect_equal(rate.labels(ir2ft(c(.1, .2), m$t.harmonic.mean)), c(10, 20))
+  #
+  pdf(NULL)
+  device <- dev.cur()
+  on.exit(dev.off(device))
+  expect_invisible(bubble(mr1, atransf = rate.labels,
+                          ylab = "Events per 100 time units"))
   expect_invisible(bubble(mr1, backtransf = FALSE))
-  expect_invisible(bubble(mr2, backtransf = TRUE))
+  expect_invisible(bubble(mr2, atransf = rate.labels,
+                          ylab = "Events per 100 time units"))
+  expect_warning(
+    expect_invisible(bubble(mr2, backtransf = TRUE)),
+    "Argument 'backtransf = TRUE' is ignored for this transformation",
+    fixed = TRUE)
   f <- funnel(m, backtransf = TRUE, xlim = c(0, 0.5), ref.triangle = TRUE)
   fc <- funnel(m, type = "contour", backtransf = TRUE, xlim = c(0, 0.5))
   fa <- funnel(m, backtransf = FALSE)
-  dev.off()
   
   expect_equal(f$xvals, m$TE)
   expect_equal(f$xlim, transf(c(0, 0.5), "IRFT", time = m$t.harmonic.mean))

@@ -159,6 +159,7 @@ add.columns <- function(x, new = NULL) {
 
 axis_labels <- function(xlim, at, label, log.xaxis, notmiss.xlim) {
   draw.labels <- FALSE
+  automatic <- is.null(at)
   #
   if (log.xaxis) {
     if (is.null(at)) {
@@ -223,13 +224,33 @@ axis_labels <- function(xlim, at, label, log.xaxis, notmiss.xlim) {
     }
   }
   #
-  list(at = at, label = label, draw.labels = draw.labels)
+  list(at = at, label = label, draw.labels = draw.labels, automatic = automatic,
+       range = if (length(at) > 0) range(at) else numeric(0))
+}
+
+thin_axis_labels <- function(at, widths, plotwidth, xlim, gap = 1) {
+  keep <- seq_along(at)
+  if (length(at) < 2 || any(!is.finite(c(at, widths, plotwidth, xlim, gap))) ||
+      plotwidth <= 0 || diff(xlim) == 0)
+    return(keep)
+  # Widths, plotwidth, and the minimum label gap are measured in millimetres.
+  while (length(keep) > 1) {
+    distance <- abs(diff(at[keep]) / diff(xlim)) * plotwidth
+    required <- (widths[keep[-length(keep)]] + widths[keep[-1]]) / 2 + gap
+    overlap <- which(distance < required)
+    if (length(overlap) == 0)
+      break
+    # Prefer removing an interior tick to preserve the original axis endpoints.
+    i <- overlap[1]
+    remove <- if (i + 1 == length(keep) && length(keep) > 2) i else i + 1L
+    keep <- keep[-remove]
+  }
+  keep
 }
 
 draw.axis <- function(x, column, axis.row, axis.label.row,
-                      log.xaxis, at, label,
+                      axis,
                       fs.axis, ff.axis, fontfamily, lwd,
-                      xlim, notmiss.xlim,
                       col.line, col.label) {
   #
   # Function to draw x-axis
@@ -244,7 +265,7 @@ draw.axis <- function(x, column, axis.row, axis.label.row,
   # x-axis:
   #
   draw_axis_ticks <- function(at) {
-    grid.lines(x = unit(range(at), "native"),
+    grid.lines(x = unit(axis$range, "native"),
                y = unit(0, "npc"),
                gp = gpar(lwd = lwd, col = col.line))
     grid::grid.segments(x0 = unit(at, "native"), y0 = unit(0, "npc"),
@@ -252,15 +273,15 @@ draw.axis <- function(x, column, axis.row, axis.label.row,
                         y1 = unit(-0.25, "lines"),
                         gp = gpar(lwd = lwd, col = col.line))
   }
-  axis <- axis_labels(x$range, at, label, log.xaxis, notmiss.xlim)
   at <- axis$at
   label <- axis$label
   draw.labels <- axis$draw.labels
-  draw_axis_ticks(at)
+  if (length(at) > 0)
+    draw_axis_ticks(at)
   #
   popViewport()
   #
-  if (draw.labels) {
+  if (draw.labels && length(at) > 0) {
     pushViewport(
       viewport(
         layout.pos.row = axis.label.row,
@@ -1702,4 +1723,26 @@ newlab <- function(col, lab, varname, value) {
   else
     lab[sel] <- value
   lab
+}
+
+text_width <- function(lines, fs, ff, fontfamily, just = "center") {
+  if (length(lines) == 0 || all(lines == ""))
+    return(unit(0, "mm"))
+  #
+  wcalc(tgl(lines, 0.5, just, fs, ff, fontfamily)$labels)
+}
+
+pooled_width_cols <- function(lines, candidates, leftcols, cols.calc) {
+  candidates <- intersect(candidates, leftcols)
+  #
+  candidates[
+    vapply(candidates,
+           function(x) {
+             labels <- cols.calc[[x]]$labels[lines]
+             #
+             any(vapply(labels, function(label)
+               !is.null(label$label) && any(label$label != ""),
+               logical(1)))
+           },
+           logical(1))]
 }

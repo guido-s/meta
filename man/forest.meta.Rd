@@ -326,7 +326,7 @@ the summary measure.}
 string "symmetric" to produce symmetric forest plots.}
 
 \item{at}{The points at which tick-marks are to be drawn, see
-\code{grid.xaxis}.}
+\code{grid.xaxis}. If \code{NULL}, ticks are selected automatically.}
 
 \item{bottom.lr}{A logical indicating whether labels on right and
 left side should be printed at bottom or top of forest plot.}
