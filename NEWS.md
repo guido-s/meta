@@ -96,7 +96,11 @@
 
 * `forest.meta()`: fix repeated favour labels when the left and right labels
   below the plot contain different numbers of lines.
-  
+
+  Print p-values for tests of an effect in subgroups under the random effects
+  model in the JAMA layout when the test statistic is not printed
+  [(issue #114)](https://github.com/guido-s/meta/issues/114).
+
 * `forest.metacum()`: place heterogeneity confidence interval columns on the
   right side, rather than the left, when using `layout = "meta8"`
   [(issue #113)](https://github.com/guido-s/meta/issues/113).

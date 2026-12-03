@@ -5720,7 +5720,7 @@ forest.meta <- function(x,
           else if (jama)
             text.effect.subgroup.random[[i]] <-
               substitute(paste(tl,
-                               " ", italic(P)),
+                               " ", italic(P), tp),
                          list(tl = label[["test.effect.subgroup.random"]],
                               tp = rmSpace(pvals.effect.w[n.by + i],
                                            end = TRUE)))
