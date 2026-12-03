@@ -1,7 +1,7 @@
 Package: meta
 Title: General Package for Meta-Analysis
 Version: 9.1-0
-Date: 2026-12-02
+Date: 2026-12-03
 Depends: R (>= 4.1.0), metabook (>= 0.2-0)
 Imports: metafor (>= 3.8-1), grid, ggplot2, lme4, CompQuadForm, xml2,
   methods, readr, dplyr, magrittr, purrr, stringr, rlang, tibble, scales,

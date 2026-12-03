@@ -67,6 +67,7 @@
 * `metagen()`: fix transformation of the default null effect when
   `transf = FALSE`, which could produce infinite test statistics and
   incorrect p-values for ratio summary measures such as odds ratios.
+  [(issue #111)](https://github.com/guido-s/meta/issues/111).
 
   Correctly apply user-specified weights when selecting a subset of studies.
 
@@ -95,6 +96,10 @@
 
 * `forest.meta()`: fix repeated favour labels when the left and right labels
   below the plot contain different numbers of lines.
+  
+  Place heterogeneity confidence interval columns on the right side, rather
+  than the left, when using `layout = "meta8"`
+  [(issue #113)](https://github.com/guido-s/meta/issues/113).
 
 * `forest.meta()`, `metacum()`, `metainf()`, `estimates.meta()`,
   `print.summary.meta()`: fix sorting studies, for example by decreasing

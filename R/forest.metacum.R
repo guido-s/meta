@@ -454,19 +454,19 @@ forest.metacum <- function(x,
         rightcols <- c(rightcols, "tau2")
       #
       if (print.tau2.ci)
-        leftcols <- c(leftcols, "tau2.ci")
+        rightcols <- c(rightcols, "tau2.ci")
       #
       if (print.tau)
         rightcols <- c(rightcols, "tau")
       #
       if (print.tau.ci)
-        leftcols <- c(leftcols, "tau.ci")
+        rightcols <- c(rightcols, "tau.ci")
       #
       if (print.I2)
         rightcols <- c(rightcols, "I2")
       #
       if (print.I2.ci)
-        leftcols <- c(leftcols, "I2.ci")
+        rightcols <- c(rightcols, "I2.ci")
       #
       if (print.prob.below.null)
         rightcols <- c(rightcols, "prop.cid.below.null")
