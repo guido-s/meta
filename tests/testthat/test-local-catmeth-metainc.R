@@ -104,7 +104,8 @@ test_that("incidence scope starts a new line after the study-selection phrase", 
       "in all studies"
     for (forest in c(FALSE, TRUE)) {
       text <- local_inc_cc_text(x, forest = forest, normalize = FALSE)
-      expect_match(text, paste0(where, "\n  (individual study and random-effects results)"),
+      expect_match(text, paste0(if (forest) " " else "\n  ", where,
+                                "\n  (individual study and random-effects results)"),
                    fixed = TRUE)
     }
     if (rule != "only0")
@@ -227,10 +228,17 @@ test_that("incidence GLMM corrections concern individual results only", {
       expect_match(text, "0.5 to event counts", fixed = TRUE)
       expect_match(text, "(individual study results)", fixed = TRUE)
       expect_false(grepl("random-effects results", text, fixed = TRUE))
+      expect_false(grepl("No continuity correction", text, fixed = TRUE))
     }
     if (rule != "only0")
       expect_match(local_inc_cc_text(x), "in all studies", fixed = TRUE)
   }
+  uncorrected <- update(x, incr = 0)
+  for (forest in c(FALSE, TRUE))
+    expect_false(grepl("continuity correction",
+                       local_inc_cc_text(uncorrected, forest = forest), ignore.case = TRUE))
+  values <- c("TE.common", "seTE.common", "TE.random", "seTE.random", "tau2")
+  expect_equal(uncorrected[values], x[values])
 })
 
 test_that("Cochran reporting follows corrected study effects rather than MH rules", {

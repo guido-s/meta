@@ -67,7 +67,7 @@
   In meta-analyses of single proportions, correctly drop event counts and
   sample sizes for studies with missing study estimates in the Macaskill and
   Peters tests.
-
+  
 * `metagen()`: fix transformation of the default null effect when
   `transf = FALSE`, which could produce infinite test statistics and
   incorrect p-values for ratio summary measures such as odds ratios.

@@ -113,6 +113,22 @@ test_that("OR DOR and RD describe the cells receiving the correction", {
   }
 })
 
+test_that("single-study variance corrections describe the standard error without weights", {
+  fits <- list(
+    metabin(7, 91, 0, 60, sm = "RD", method = "MH", MH.exact = TRUE),
+    metainc(7, 91, 0, 60, sm = "IRD", method = "MH"),
+    metaprop(0, 10, sm = "PRAW", method = "Inverse", method.ci = "NAsm"))
+  for (x in fits) {
+    for (forest in c(FALSE, TRUE)) {
+      text <- local_cc_text(x, forest = forest)
+      expect_match(text, "for standard error", fixed = TRUE)
+      expect_false(grepl("for standard errors|weights", text))
+    }
+  }
+  expect_match(local_cc_text(fits[[1]]),
+               "Continuity correction of 0.5 per cell for standard error", fixed = TRUE)
+})
+
 test_that("MH policy describes actual positive corrections on included studies", {
   cases <- list(
     list(incr = 0),
@@ -124,7 +140,8 @@ test_that("MH policy describes actual positive corrections on included studies",
   for (args in cases) {
     x <- do.call(local_cc_metabin, c(list(MH.exact = FALSE), args))
     text <- local_cc_text(x)
-    if (any(x$event.e == 0 | x$event.c == 0, na.rm = TRUE))
+    if (any((x$event.e == 0 & x$event.c > 0) |
+            (x$event.c == 0 & x$event.e > 0), na.rm = TRUE))
       expect_match(text,
                  if (!is.null(args$exclude))
                    "- No continuity correction for the Mantel-Haenszel method"
@@ -185,6 +202,27 @@ test_that("no-correction details are omitted when there are no zero-event studie
         expect_false(grepl("No continuity correction",
                            local_cc_text(x, forest = forest), fixed = TRUE))
     }
+  }
+})
+
+test_that("double-zero ratio studies do not trigger global no-correction details", {
+  for (measure in c("OR", "DOR", "RR", "VE")) {
+    cases <- list(
+      list(event.e = 0, n.e = 10, event.c = 0, n.c = 10),
+      list(event.e = c(0, 1, 2), event.c = c(0, 3, 4)),
+      list(event.e = 0, n.e = 10, event.c = 0, n.c = 10,
+           allstudies = TRUE, incr = 0))
+    for (args in cases) {
+      x <- do.call(local_cc_metabin, c(list(sm = measure), args))
+      for (forest in c(FALSE, TRUE))
+        expect_false(grepl("- No continuity correction",
+                           local_cc_text(x, forest = forest), fixed = TRUE))
+    }
+    x <- local_cc_metabin(sm = measure, event.e = c(0, 1, 2),
+                          event.c = c(2, 3, 4), incr = 0)
+    for (forest in c(FALSE, TRUE))
+      expect_match(local_cc_text(x, forest = forest), "- No continuity correction",
+                   fixed = TRUE)
   }
 })
 
@@ -260,7 +298,8 @@ test_that("scope qualifiers start a new line after study-selection phrases", {
             "(individual study results)"
         for (forest in c(FALSE, TRUE)) {
           text <- local_cc_text(x, forest = forest, normalize = FALSE)
-          expect_match(text, paste0(where, "\n  ", scope), fixed = TRUE)
+          expect_match(text, paste0(if (forest) " " else "\n  ", where,
+                                    "\n  ", scope), fixed = TRUE)
           expect_false(grepl(paste(where, scope), text, fixed = TRUE))
         }
       }
@@ -317,9 +356,11 @@ test_that("Peto and arcsine difference do not claim a continuity correction", {
   for (args in list(list(method = "Peto", sm = "OR"),
                      list(method = "Inverse", sm = "ASD"))) {
     x <- suppressWarnings(do.call(local_cc_metabin, args))
-    text <- local_cc_text(x)
-    expect_false(grepl("Continuity correction", text, fixed = TRUE))
-    expect_false(grepl("for the Mantel-Haenszel method", text, fixed = TRUE))
+    for (forest in c(FALSE, TRUE)) {
+      text <- local_cc_text(x, forest = forest)
+      expect_false(grepl("continuity correction", text, ignore.case = TRUE))
+      expect_false(grepl("for the Mantel-Haenszel method", text, fixed = TRUE))
+    }
   }
 })
 
@@ -356,6 +397,10 @@ test_that("GLMM corrections describe individual study results, not pooling", {
   }
   text <- local_cc_text(x, forest = TRUE)
   expect_match(text, "(individual study results)", fixed = TRUE)
+  uncorrected <- update(x, incr = 0)
+  for (forest in c(FALSE, TRUE))
+    expect_false(grepl("continuity correction",
+                       local_cc_text(uncorrected, forest = forest), ignore.case = TRUE))
 })
 
 test_that("LRP corrections describe individual study results, not penalized fits", {
@@ -372,6 +417,22 @@ test_that("LRP corrections describe individual study results, not penalized fits
     expect_false(grepl("random-effects results", text, fixed = TRUE))
     expect_false(grepl("results only)", text, fixed = TRUE))
   }
+  uncorrected <- update(x, incr = 0)
+  for (forest in c(FALSE, TRUE))
+    expect_false(grepl("continuity correction",
+                       local_cc_text(uncorrected, forest = forest), ignore.case = TRUE))
+})
+
+test_that("no-correction reporting follows selected methods in mixed binary models", {
+  glmm <- metabin(c(0, 8, 12, 15), c(40, 70, 100, 150),
+                  c(2, 10, 9, 20), c(40, 70, 100, 150),
+                  sm = "OR", method = "GLMM", method.tau = "ML", incr = 0)
+  inverse <- update(glmm, method = "Inverse", method.tau = "DL")
+  merged <- metamerge(glmm, inverse, common1 = FALSE, random2 = FALSE)
+  expect_false(grepl("No continuity correction",
+                     local_cc_text(merged, common = FALSE, random = TRUE), fixed = TRUE))
+  expect_match(local_cc_text(merged, common = TRUE, random = FALSE),
+               "- No continuity correction", fixed = TRUE)
 })
 
 test_that("SSW pooling uses the corrected study effects", {

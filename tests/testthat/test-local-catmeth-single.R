@@ -151,7 +151,26 @@ test_that("single-outcome scope starts a new line after the study-selection phra
       "in studies with zero event counts"
     for (forest in c(FALSE, TRUE)) {
       text <- local_single_cc_text(x, forest = forest, normalize = FALSE)
-      expect_match(text, paste0(where, "\n  (individual study results)"), fixed = TRUE)
+      expect_match(text, paste0(if (forest) " " else "\n  ", where,
+                                "\n  (individual study results)"),
+                   fixed = TRUE)
+    }
+  }
+})
+
+test_that("pooled single-outcome corrections wrap consistently within each output type", {
+  for (width in c(55, 120)) {
+    withr::local_options(width = width)
+    for (type in c("prop", "rate")) {
+      x <- local_single_cc(type, method.ci = if (type == "prop") "CP" else "Poisson")
+      where <- if (type == "prop") "in studies with zero or all events" else
+        "in studies with zero event counts"
+      for (forest in c(FALSE, TRUE)) {
+        text <- local_single_cc_text(x, forest = forest, normalize = FALSE)
+        expect_match(text, paste0(if (forest) " " else "\n  ", where,
+                                  "\n  (common-effect and random-effects results)"),
+                     fixed = TRUE)
+      }
     }
   }
 })
@@ -221,16 +240,43 @@ test_that("single-outcome GLMM correction descriptions follow study presentation
       text <- do.call(local_single_cc_text, c(list(x = x), flags))
       expect_match(text, "(individual study results)", fixed = TRUE)
       expect_false(grepl("random-effects results", text, fixed = TRUE))
+      expect_false(grepl("No continuity correction", text, fixed = TRUE))
     }
     x <- update(x, method.ci = if (type == "prop") "CP" else "Poisson")
-    expect_false(grepl("Continuity correction of", local_single_cc_text(x), fixed = TRUE))
+    for (forest in c(FALSE, TRUE))
+      expect_false(grepl("continuity correction",
+                         local_single_cc_text(x, forest = forest), ignore.case = TRUE))
     expect_match(local_single_cc_text(x, backtransf = FALSE),
                  "(individual study results)", fixed = TRUE)
     meth <- meta:::gm(x)$meth
     meth$row <- seq_len(nrow(meth))
     text <- meta:::text_cc_single(x, meth, meta:::cc_data(x), common = TRUE, random = TRUE,
                                   individual = FALSE, backtransf = FALSE)
-    expect_false(grepl("Continuity correction of|individual study results", text))
+    expect_false(grepl("continuity correction|individual study results", text,
+                       ignore.case = TRUE))
+    uncorrected <- update(x, incr = 0, method.ci = "NAsm")
+    for (forest in c(FALSE, TRUE))
+      expect_false(grepl("continuity correction",
+                         local_single_cc_text(uncorrected, forest = forest),
+                         ignore.case = TRUE))
+    values <- c("TE.common", "seTE.common", "TE.random", "seTE.random", "tau2")
+    expect_equal(uncorrected[values], x[values])
+  }
+})
+
+test_that("default and NAsm proportion GLMMs differ only in study correction details", {
+  default <- metaprop(0:5, 100:105)
+  nasm <- update(default, method.ci = "NAsm")
+  values <- c("TE.common", "seTE.common", "TE.random", "seTE.random", "tau2")
+  expect_equal(default[values], nasm[values])
+  for (forest in c(FALSE, TRUE)) {
+    expect_false(grepl("continuity correction",
+                       local_single_cc_text(default, forest = forest), ignore.case = TRUE))
+    text <- local_single_cc_text(nasm, forest = forest)
+    expect_match(text, "Continuity correction of 0.5 to event and non-event counts",
+                 fixed = TRUE)
+    expect_match(text, "(individual study results)", fixed = TRUE)
+    expect_false(grepl("No continuity correction", text, fixed = TRUE))
   }
 })
 
