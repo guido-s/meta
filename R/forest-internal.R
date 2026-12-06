@@ -962,6 +962,28 @@ twolines <- function(x, xname = deparse(substitute(x)), arg = FALSE) {
 wcalc <- function(x)
   max(unit(rep(1, length(x)), "grobwidth", x))
 
+# Shared layout builder used by both forest_dims_internal() and
+# forest_meta_internal() so sizing and drawing always stay in sync.
+forest_layout <- function(
+  nrow,
+  widths,
+  spacing,
+  rows.main,
+  spacing.main,
+  bottom.rows,
+  bottom.heights
+) {
+  heights <- unit(rep(spacing, nrow), "lines")
+  if (rows.main > 0) {
+    heights[seq_len(rows.main)] <- unit(spacing.main, "lines")
+  }
+  if (length(bottom.rows) > 0) {
+    heights[bottom.rows] <- unit(bottom.heights, "lines")
+  }
+
+  grid.layout(nrow, length(widths), widths = widths, heights = heights)
+}
+
 label_attach_has_newline <- function(attach) {
   if (is.null(attach))
     return(FALSE)

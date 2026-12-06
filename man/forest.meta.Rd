@@ -419,8 +419,10 @@ directory.}
 
 \item{device}{Device to use. Can either be a device function (e.g.,
 \code{\link{png}}), or one of \code{"eps"}, \code{"ps"},
-\code{"tex"} (pictex), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"},
-\code{"png"}, \code{"bmp"}, \code{"svg"} or \code{"wmf"} (Windows only).
+\code{"cairo_ps"}, \code{"tex"} (pictex), \code{"pdf"},
+\code{"cairo_pdf"}, \code{"jpeg"}, \code{"tiff"}, \code{"png"},
+\code{"bmp"}, \code{"svg"}, \code{"emf"}, or \code{"wmf"}
+(both Windows only).
 By default, the device is guessed based on the `filename` extension.}
 
 \item{device.args}{List with additional graphical parameters passed on

@@ -225,8 +225,10 @@
 #'   directory.
 #' @param device Device to use. Can either be a device function (e.g.,
 #'   \code{\link{png}}), or one of \code{"eps"}, \code{"ps"},
-#'   \code{"tex"} (pictex), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"},
-#'   \code{"png"}, \code{"bmp"}, \code{"svg"} or \code{"wmf"} (Windows only).
+#'   \code{"cairo_ps"}, \code{"tex"} (pictex), \code{"pdf"},
+#'   \code{"cairo_pdf"}, \code{"jpeg"}, \code{"tiff"}, \code{"png"},
+#'   \code{"bmp"}, \code{"svg"}, \code{"emf"}, or \code{"wmf"}
+#'   (both Windows only).
 #'   By default, the device is guessed based on the `filename` extension.
 #' @param device.args List with additional graphical parameters passed on
 #'   to graphics function.
@@ -1225,6 +1227,16 @@ forest.meta <- function(x,
   
   args <- list(...)
   #
+  # Hidden arguments passed by forest_dims() via `...`:
+  # - `.measure.only`: stop after forest_dims_internal() without drawing/saving.
+  # - `.call`: caller frame so cli errors blame forest_dims() instead of forest().
+  # Extract and drop them before `args <- args[[1]]` below can overwrite `args`.
+  #
+  measure.only <- isTRUE(args[[".measure.only"]])
+  call <- if (is.null(args[[".call"]])) environment() else args[[".call"]]
+  args[[".measure.only"]] <- NULL
+  args[[".call"]] <- NULL
+  #
   # Check whether first argument is a list. In this case only use
   # this list as input.
   #
@@ -1250,25 +1262,8 @@ forest.meta <- function(x,
   if (is.character(device) && length(device) == 1)
     device.name <- device
   #
-  if (is.null(filename) & !is.null(device))
+  if (!measure.only && is.null(filename) && !is.null(device))
     filename <- paste0("Rplots.", device.name)
-  #
-  if (!is.null(filename)) {
-    default.device.file <- tempfile(fileext = ".pdf")
-    old.device <- getOption("device")
-    old.devs <- dev.list()
-    options(device = function(width = 7, height = 7, ...)
-      pdf(file = default.device.file, width = width, height = height, ...))
-    on.exit({
-      new.devs <- setdiff(dev.list(), c(old.devs, 1))
-      for (new.dev in rev(new.devs)) {
-        dev.set(new.dev)
-        dev.off()
-      }
-      options(device = old.device)
-      unlink(default.device.file)
-    }, add = TRUE)
-  }
   #
   # Capture width and height expressions to safely evaluate them later
   #
@@ -1284,7 +1279,9 @@ forest.meta <- function(x,
   #
   avail.rows.gr <- !missing(rows.gr) && !is.null(rows.gr)
   #
-  if (is.null(filename))
+  if (measure.only)
+    autosize <- "measure"
+  else if (is.null(filename))
     autosize <- "none"
   else if (uses_auto_vars)
     autosize <- "new"
@@ -2538,12 +2535,6 @@ forest.meta <- function(x,
   #
   chklength(units, 1, text = "Argument 'units' must be of length 1.")
   units <- setchar(units, c("in", "cm", "mm", "px"), pre = "either ")
-  if (units == "px") {
-    units <- "in"
-    units.px <- TRUE
-  }
-  else
-    units.px <- FALSE
   #
   if (width_provided && autosize == "old")
     chknumeric(width, min = 0, zero = TRUE, length = 1, NA.ok = FALSE)
@@ -2557,7 +2548,8 @@ forest.meta <- function(x,
             "stored to file.",
             call. = FALSE)
   #
-  chknumeric(dpi, min = 0, zero = TRUE, length = 1)
+  chknumeric(dpi, min = 0, zero = TRUE, length = 1,
+             NA.ok = FALSE, NULL.ok = FALSE)
   #
   if (avail.rows.gr)
     chknumeric(rows.gr, length = 1)
@@ -10136,12 +10128,12 @@ forest.meta <- function(x,
     for (i in seq_along(rightcols)) {
       width.right.cols[[i]] <-
         if (rightcols[i] %in% colnames(rob[["rob"]]))
-          wcalc(grid.text("aa",
-                          just = "center",
-                          gp = gpar(col = "transparent",
-                                    fontsize = fs[["heading"]],
-                                    fontface = ff[["heading"]],
-                                    fontfamily = fontfamily)))
+          wcalc(textGrob("aa",
+                         just = "center",
+                         gp = gpar(col = "transparent",
+                                   fontsize = fs[["heading"]],
+                                   fontface = ff[["heading"]],
+                                   fontfamily = fontfamily)))
       else
         wcalc(cols.calc[[rightcols[i]]]$labels)
     }
@@ -10502,41 +10494,57 @@ forest.meta <- function(x,
   #
   figheight <- NULL
   #
+  if (measure.only) {
+    return(
+      forest_dims_internal(
+        forest.args,
+        device = device,
+        units = units,
+        dpi = dpi,
+        device.args = device.args,
+        call = call
+      )
+    )
+  }
+  #
   if (autosize == "new") {
-    dims <- forest_dims_internal(forest.args, units = units)
-    #
-    if (units.px) {
-      dims$width <- ceiling(inches2units(dims$width, units = "px", dpi = dpi))
-      dims$height <- ceiling(inches2units(dims$height, units = "px", dpi = dpi))
-      dims$units <- "px"
+    validate_device_args(device.args, call = call)
+    eval_list <- list()
+    # Only measure when width/height is missing or references .width/.height
+    if (!width_provided || !height_provided || uses_auto_vars) {
+      auto_dims <- forest_dims_internal(
+        forest.args,
+        device = device,
+        filename = filename,
+        units = units,
+        dpi = dpi,
+        device.args = device.args,
+        call = call
+      )
+      eval_list <- list(.width = auto_dims$width, .height = auto_dims$height)
     }
     #
-    res <- local({
-      old_dev <- dev.cur()
-      pdf(file = NULL)
-      on.exit({
-        dev.off()
-        if (old_dev > 1) dev.set(old_dev)
-      }, add = TRUE)
-      do.call(forest_meta_internal, forest.args)
-    })
+    # Evaluate supplied size expressions; otherwise use automatic dimensions.
+    plot_width <- if (width_provided)
+      eval(width_expr, envir = eval_list, enclos = parent.frame())
+    else
+      auto_dims$width
+    plot_height <- if (height_provided)
+      eval(height_expr, envir = eval_list, enclos = parent.frame())
+    else
+      auto_dims$height
     #
-    # Evaluate width and height using calculated dimensions
-    eval_list <- list(.width = dims$width, .height = dims$height)
-    
-    if (width_provided)
-      dims$width <- eval(width_expr, envir = eval_list, enclos = parent.frame())
-    if (height_provided)
-      dims$height <- eval(height_expr, envir = eval_list, enclos = parent.frame())
-    #
-    save.args <- 
-      c(list(plot = function() do.call(forest_meta_internal, forest.args),
+    res <- NULL
+    save.args <-
+      c(list(plot = function() {
+               res <<- do.call(forest_meta_internal, forest.args)
+             },
              filename = filename, path = path, device = device,
-             width = dims$width, height = dims$height, units = dims$units,
-             dpi = dpi, dev.off = dev.off),
+             width = plot_width, height = plot_height, units = units,
+             dpi = dpi, dev.off = dev.off, call = call),
         device.args)
     #
-    dims <- runNN(save_plot, save.args)
+    dims <- runNN("save_plot", save.args)
     #
     dims$file <- NULL
     #
