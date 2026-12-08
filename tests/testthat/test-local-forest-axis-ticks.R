@@ -251,7 +251,7 @@ test_that("saved autosized plots resolve once and pass each selection unchanged 
   expect_true(file.exists(file))
   expect_gt(file.info(file)$size, 0)
   expect_length(observed$resolved, 1L)
-  expect_gte(length(observed$drawn), 2L)
+  expect_length(observed$drawn, 1L)
   expect_length(observed$thinned, length(observed$drawn))
   for (axis in observed$drawn)
     expect_identical(axis, observed$drawn[[1]])

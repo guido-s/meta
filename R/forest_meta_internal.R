@@ -145,20 +145,21 @@ forest_meta_internal <- function(
   if (new)
     grid.newpage()
   #
-  heights <- unit(rep(spacing, nrow), "lines")
-  if (rows.main > 0)
-    heights[seq_len(rows.main)] <- unit(spacing.main, "lines")
-  if (length(bottom.rows) > 0)
-    heights[bottom.rows] <- unit(bottom.heights, "lines")
+  layout <- forest_layout(
+    nrow = nrow,
+    widths = x1,
+    spacing = spacing,
+    rows.main = rows.main,
+    spacing.main = spacing.main,
+    bottom.rows = bottom.rows,
+    bottom.heights = bottom.heights
+  )
   #
   pushViewport(
     viewport(
       y = unit(0.5, "npc") +
         unit((bottom.depth.lines - top.depth.lines) / 2, "lines"),
-      layout =
-        grid.layout(
-          nrow, length(x1), widths = x1,
-          heights = heights)))
+      layout = layout))
   #
   if (rows.main > 0) {
     pushViewport(

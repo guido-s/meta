@@ -224,9 +224,11 @@
 #'   combined to create the fully qualified file name. Defaults to the working
 #'   directory.
 #' @param device Device to use. Can either be a device function (e.g.,
-#'   \code{\link{png}}), or one of \code{"eps"}, \code{"ps"},
-#'   \code{"tex"} (pictex), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"},
-#'   \code{"png"}, \code{"bmp"}, \code{"svg"} or \code{"wmf"} (Windows only).
+#'   \code{\link[grDevices:png]{png()}}), or one of \code{"pdf"},
+#'   \code{"cairo_pdf"}, \code{"eps"}, \code{"ps"}, \code{"cairo_ps"},
+#'   \code{"tex"} (pictex), \code{"jpeg"}, \code{"tiff"}, \code{"png"},
+#'   \code{"bmp"}, \code{"svg"}, \code{"emf"}, or \code{"wmf"}
+#'   (both Windows only).
 #'   By default, the device is guessed based on the `filename` extension.
 #' @param device.args List with additional graphical parameters passed on
 #'   to graphics function.
@@ -1148,9 +1150,6 @@ forest.meta <- function(x,
                         JAMA.pval =
                           if (layout == "JAMA") TRUE else gs("JAMA.pval"),
                         #
-                        # Row spacing
-                        #
-                        #
                         # Title
                         #
                         main, main.prefix = gs("main.prefix"),
@@ -1225,6 +1224,19 @@ forest.meta <- function(x,
   
   args <- list(...)
   #
+  # Hidden arguments passed by forest_dims() via `...`:
+  # - `.measure.only`: stop after forest_dims_internal() without drawing/saving;
+  # - `.call`: caller frame so cli errors blame forest_dims() instead of
+  #   forest().
+  #
+  # Extract and drop hidden arguments before `args <- args[[1]]` below can
+  # overwrite `args`.
+  #
+  measure.only <- isTRUE(args[[".measure.only"]])
+  call <- if (is.null(args[[".call"]])) environment() else args[[".call"]]
+  args[[".measure.only"]] <- NULL
+  args[[".call"]] <- NULL
+  #
   # Check whether first argument is a list. In this case only use
   # this list as input.
   #
@@ -1250,25 +1262,8 @@ forest.meta <- function(x,
   if (is.character(device) && length(device) == 1)
     device.name <- device
   #
-  if (is.null(filename) & !is.null(device))
+  if (!measure.only && is.null(filename) && !is.null(device))
     filename <- paste0("Rplots.", device.name)
-  #
-  if (!is.null(filename)) {
-    default.device.file <- tempfile(fileext = ".pdf")
-    old.device <- getOption("device")
-    old.devs <- dev.list()
-    options(device = function(width = 7, height = 7, ...)
-      pdf(file = default.device.file, width = width, height = height, ...))
-    on.exit({
-      new.devs <- setdiff(dev.list(), c(old.devs, 1))
-      for (new.dev in rev(new.devs)) {
-        dev.set(new.dev)
-        dev.off()
-      }
-      options(device = old.device)
-      unlink(default.device.file)
-    }, add = TRUE)
-  }
   #
   # Capture width and height expressions to safely evaluate them later
   #
@@ -1284,7 +1279,9 @@ forest.meta <- function(x,
   #
   avail.rows.gr <- !missing(rows.gr) && !is.null(rows.gr)
   #
-  if (is.null(filename))
+  if (measure.only)
+    autosize <- "measure"
+  else if (is.null(filename))
     autosize <- "none"
   else if (uses_auto_vars)
     autosize <- "new"
@@ -2538,12 +2535,6 @@ forest.meta <- function(x,
   #
   chklength(units, 1, text = "Argument 'units' must be of length 1.")
   units <- setchar(units, c("in", "cm", "mm", "px"), pre = "either ")
-  if (units == "px") {
-    units <- "in"
-    units.px <- TRUE
-  }
-  else
-    units.px <- FALSE
   #
   if (width_provided && autosize == "old")
     chknumeric(width, min = 0, zero = TRUE, length = 1, NA.ok = FALSE)
@@ -2557,7 +2548,8 @@ forest.meta <- function(x,
             "stored to file.",
             call. = FALSE)
   #
-  chknumeric(dpi, min = 0, zero = TRUE, length = 1)
+  chknumeric(dpi, min = 0, zero = TRUE, length = 1,
+             NA.ok = FALSE, NULL.ok = FALSE)
   #
   if (avail.rows.gr)
     chknumeric(rows.gr, length = 1)
@@ -9952,17 +9944,20 @@ forest.meta <- function(x,
   if (lsel) {
     effect.lines <- integer()
     if (by) {
-      effect.lines <- c(
-        yHead + yTE.effect.common.w[!is.na(yTE.effect.common.w)] + addrow[["addrow"]],
-        yHead + yTE.effect.random.w[!is.na(yTE.effect.random.w)] + addrow[["addrow"]]
-      )
+      effect.lines <- yHead + addrow[["addrow"]] +
+        c(yTE.effect.common.w[!is.na(yTE.effect.common.w)],
+          yTE.effect.random.w[!is.na(yTE.effect.random.w)])
+      #
       effect.lines <- unique(effect.lines)
+      #
       del.lines <- c(del.lines, effect.lines)
       del.lines <- unique(del.lines)
+      #
       for (line.i in effect.lines)
         cols.calc[["col.studlab"]]$labels[[line.i]]$label <- ""
       calcwidth.lines <- setdiff(calcwidth.lines, effect.lines)
       calcwidth.text.lines <- setdiff(calcwidth.text.lines, effect.lines)
+      #
       del.lines <- c(
         del.lines,
         yOverall.common[!is.na(yOverall.common)],
@@ -9975,10 +9970,12 @@ forest.meta <- function(x,
         yTE.common.w[!is.na(yTE.common.w)],
         yTE.random.w[!is.na(yTE.random.w)],
         yTE.predict.w[!is.na(yTE.predict.w)],
-        yHead + yTE.effect.common.w[!is.na(yTE.effect.common.w)] + addrow[["addrow"]],
-        yHead + yTE.effect.random.w[!is.na(yTE.effect.random.w)] + addrow[["addrow"]],
-        yHead + yTE.hetstat.w[!is.na(yTE.hetstat.w)] + addrow[["addrow"]]
+        yHead + addrow[["addrow"]] +
+          c(yTE.effect.common.w[!is.na(yTE.effect.common.w)],
+            yTE.effect.random.w[!is.na(yTE.effect.random.w)],
+            yTE.hetstat.w[!is.na(yTE.hetstat.w)])
       )
+      #
       del.lines <- unique(del.lines)
     }
     width.left <- NULL
@@ -10006,10 +10003,12 @@ forest.meta <- function(x,
     width.left.cols <-
       add_attached_label_widths(
         width.left.cols, leftcols, colgap[["left"]],
-        list(label[["e.attach"]], label[["c.attach"]]), list(col.label.e, col.label.c),
+        list(label[["e.attach"]], label[["c.attach"]]),
+        list(col.label.e, col.label.c),
         colgap[["studlab"]])
     #
-    # Labels start at the study-label column, not at the first left column.
+    # Labels start at the study-label column, not at the first left column
+    #
     studlab.i <- match("col.studlab", leftcols)
     label.cols <- seq.int(studlab.i, length(leftcols))
     width.left.total <- width.left.cols[[studlab.i]]
@@ -10115,8 +10114,10 @@ forest.meta <- function(x,
     #
     x1 <-
       unit.c(x1,
-             if (leftcols[[length(leftcols)]] == "col.studlab")
-               colgap[["forest.left"]] + extra.calcwidth + extra.calcwidth.pooled
+             if (leftcols[[length(leftcols)]] == "col.studlab") {
+               colgap[["forest.left"]] + extra.calcwidth +
+                 extra.calcwidth.pooled
+             }
              else
                colgap[["forest.left"]],
              col.forestwidth)
@@ -10136,12 +10137,12 @@ forest.meta <- function(x,
     for (i in seq_along(rightcols)) {
       width.right.cols[[i]] <-
         if (rightcols[i] %in% colnames(rob[["rob"]]))
-          wcalc(grid.text("aa",
-                          just = "center",
-                          gp = gpar(col = "transparent",
-                                    fontsize = fs[["heading"]],
-                                    fontface = ff[["heading"]],
-                                    fontfamily = fontfamily)))
+          wcalc(textGrob("aa",
+                         just = "center",
+                         gp = gpar(col = "transparent",
+                                   fontsize = fs[["heading"]],
+                                   fontface = ff[["heading"]],
+                                   fontfamily = fontfamily)))
       else
         wcalc(cols.calc[[rightcols[i]]]$labels)
     }
@@ -10502,45 +10503,68 @@ forest.meta <- function(x,
   #
   figheight <- NULL
   #
+  if (measure.only) {
+    return(
+      forest_dims_internal(
+        forest.args,
+        device = device,
+        units = units,
+        dpi = dpi,
+        device.args = device.args,
+        call = call
+      )
+    )
+  }
+  #
   if (autosize == "new") {
-    dims <- forest_dims_internal(forest.args, units = units)
+    validate_device_args(device.args, call = call)
+    eval_list <- list()
     #
-    if (units.px) {
-      dims$width <- ceiling(inches2units(dims$width, units = "px", dpi = dpi))
-      dims$height <- ceiling(inches2units(dims$height, units = "px", dpi = dpi))
-      dims$units <- "px"
+    # Only measure when width/height is missing or references .width/.height
+    #
+    if (!width_provided || !height_provided || uses_auto_vars) {
+      auto_dims <- forest_dims_internal(
+        forest.args,
+        device = device,
+        filename = filename,
+        units = units,
+        dpi = dpi,
+        device.args = device.args,
+        call = call)
+      #
+      eval_list <- list(.width = auto_dims$width, .height = auto_dims$height)
     }
     #
-    res <- local({
-      old_dev <- dev.cur()
-      pdf(file = NULL)
-      on.exit({
-        dev.off()
-        if (old_dev > 1) dev.set(old_dev)
-      }, add = TRUE)
-      do.call(forest_meta_internal, forest.args)
-    })
+    # Evaluate supplied size expressions; otherwise use automatic dimensions
     #
-    # Evaluate width and height using calculated dimensions
-    eval_list <- list(.width = dims$width, .height = dims$height)
-    
     if (width_provided)
-      dims$width <- eval(width_expr, envir = eval_list, enclos = parent.frame())
-    if (height_provided)
-      dims$height <- eval(height_expr, envir = eval_list, enclos = parent.frame())
+      plot_width <- eval(width_expr,
+                         envir = eval_list, enclos = parent.frame())
+    else
+      plot_width <- auto_dims$width
     #
-    save.args <- 
-      c(list(plot = function() do.call(forest_meta_internal, forest.args),
+    if (height_provided)
+      plot_height <- eval(height_expr,
+                          envir = eval_list, enclos = parent.frame())
+    else
+      plot_height <- auto_dims$height
+    #
+    res <- NULL
+    #
+    save.args <-
+      c(list(plot =
+               function() res <<- do.call(forest_meta_internal, forest.args),
              filename = filename, path = path, device = device,
-             width = dims$width, height = dims$height, units = dims$units,
-             dpi = dpi, dev.off = dev.off),
+             width = plot_width, height = plot_height, units = units,
+             dpi = dpi, dev.off = dev.off, call = call),
         device.args)
     #
-    dims <- runNN(save_plot, save.args)
+    dims <- runNN("save_plot", save.args)
     #
     dims$file <- NULL
     #
     res <- c(res, dims, autosize = autosize)
+    #
     res$leftcols <- leftcols.return
     res$leftlabs <- leftlabs.return
     res$leftjust <- leftjust.return
@@ -10557,21 +10581,19 @@ forest.meta <- function(x,
     #
     if (!is.null(filename) | !is.null(device)) {
       if (is.null(device)) {
-        if (grepl("pdf$", tolower(filename)))
+        if (grepl("pdf$", filename, ignore.case = TRUE))
           device <- "pdf"
-        else if (grepl("ps$", tolower(filename)))
+        else if (grepl("ps$", filename, ignore.case = TRUE))
           device <- "postscript"
-        else if (grepl("svg$", tolower(filename)))
+        else if (grepl("svg$", filename, ignore.case = TRUE))
           device <- "svg"
-        else if (grepl("bmp$", tolower(filename)))
+        else if (grepl("bmp$", filename, ignore.case = TRUE))
           device <- "bmp"
-        else if (grepl("jpg$", tolower(filename)) |
-                 grepl("jpeg$", tolower(filename)))
+        else if (grepl("jpe?g$", filename, ignore.case = TRUE))
           device <- "jpeg"
-        else if (grepl("png$", tolower(filename)))
+        else if (grepl("png$", filename, ignore.case = TRUE))
           device <- "png"
-        else if (grepl("tif$", tolower(filename)) |
-                 grepl("tiff$", tolower(filename)))
+        else if (grepl("tiff?$", filename, ignore.case = TRUE))
           device <- "tiff"
         else
           stop("Argument 'filename' has unknown file extension; either provide ",

@@ -96,9 +96,11 @@ combined to create the fully qualified file name. Defaults to the working
 directory.}
 
 \item{device}{Device to use. Can either be a device function (e.g.,
-\code{\link{png}}), or one of \code{"eps"}, \code{"ps"},
-\code{"tex"} (pictex), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"},
-\code{"png"}, \code{"bmp"}, \code{"svg"} or \code{"wmf"} (Windows only).
+\code{\link[grDevices:png]{png()}}), or one of \code{"pdf"},
+\code{"cairo_pdf"}, \code{"eps"}, \code{"ps"}, \code{"cairo_ps"},
+\code{"tex"} (pictex), \code{"jpeg"}, \code{"tiff"}, \code{"png"},
+\code{"bmp"}, \code{"svg"}, \code{"emf"}, or \code{"wmf"}
+(both Windows only).
 By default, the device is guessed based on the `filename` extension.}
 
 \item{device.args}{List with additional graphical parameters passed on

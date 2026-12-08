@@ -60,6 +60,29 @@
 #' @param details A logical specifying whether method details are printed.
 #'   Defaults to \code{TRUE} when the included meta-analyses contain subgroup
 #'   results, and \code{FALSE} otherwise.
+#' @param filename File name to store forest plot.
+#' @param path Path of the directory to save plot to: `path` and `filename` are
+#'   combined to create the fully qualified file name. Defaults to the working
+#'   directory.
+#' @param device Device to use. Can either be a device function (e.g.,
+#'   \code{\link[grDevices:png]{png()}}), or one of \code{"pdf"},
+#'   \code{"cairo_pdf"}, \code{"eps"}, \code{"ps"}, \code{"cairo_ps"},
+#'   \code{"tex"} (pictex), \code{"jpeg"}, \code{"tiff"}, \code{"png"},
+#'   \code{"bmp"}, \code{"svg"}, \code{"emf"}, or \code{"wmf"}
+#'   (both Windows only).
+#'   By default, the device is guessed based on the `filename` extension.
+#' @param device.args List with additional graphical parameters passed on
+#'   to graphics function.
+#' @param units Units of the `width` and `height` of the file containing the
+#'   forest plot. One of \code{"in"} (for inches, default), \code{"cm"},
+#'   \code{"mm"}, or \code{"px"} (for pixels), can be abbreviated.
+#' @param height Height of the graphics file.
+#' @param width Width of the graphics file.
+#' @param dpi Plot resolution.
+#' @param dev.off A logical to specify whether current graphics device
+#'   should be shut down.
+#' @param new A logical value indicating whether a new figure should
+#'   be printed in an existing graphics window.
 #' @param \dots Additional arguments passed to \code{\link{forest.meta}}.
 #'
 #' @details
@@ -238,7 +261,20 @@ forest.metabind <- function(x,
                             zero.pval = gs("zero.pval"),
                             JAMA.pval = gs("JAMA.pval"),
                             #
-                            details = FALSE, ...) {
+                            details = FALSE,
+                            #
+                            # Output
+                            #
+                            filename = NULL,
+                            path = NULL,
+                            device = NULL, device.args = NULL,
+                            units = "in",
+                            height = NULL, width = NULL,
+                            dpi = 300,
+                            dev.off = NULL,
+                            new = TRUE,
+                            #
+                            ...) {
   
   #
   #
@@ -1362,7 +1398,18 @@ forest.metabind <- function(x,
       JAMA.pval = JAMA.pval,
       big.mark = big.mark,
       #
-      details = details)
+      details = details,
+      #
+      # Output
+      #
+      filename = filename,
+      path = path,
+      device = device, device.args = device.args,
+      units = units,
+      height = height, width = width,
+      dpi = dpi,
+      dev.off = dev.off,
+      new = new)
   #
   forest_args_specific <- list(x = ma)
   label.defaults <- text.defaults <- list()

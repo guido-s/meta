@@ -5,57 +5,65 @@
 # License: GPL (>= 2)
 #
 
-forest_dims_internal <- function(x, units = "in") {
-  
+forest_dims_internal <- function(
+  forest.args,
+  device,
+  filename = NULL,
+  units = "in",
+  dpi = 300,
+  device.args = NULL,
+  call = parent.frame()
+) {
   chklength(units, 1, text = "Argument 'units' must be of length 1.")
-  units <- setchar(units, c("in", "cm", "mm"), pre = "either ")
-  
-  grid_unit <- c("in" = "inches", cm = "cm", mm = "mm")[[units]]
-  old_dev <- dev.cur()
-  pdf(file = NULL)
-  on.exit(
-    {
-      dev.off()
-      if (old_dev > 1)
-        dev.set(old_dev)
-    },
-    add = TRUE)
-  
-  # Suppress grid.newpage hooks so that external hooks (e.g., the hook
-  # registered by R CMD check to annotate each plot page with help("topic")
-  # labels) don't inject extra viewports into the captured gTree.
-  #
-  old_hooks <- getHook("grid.newpage")
-  setHook("grid.newpage", NULL, "replace")
-  on.exit(setHook("grid.newpage", old_hooks, "replace"), add = TRUE)
-  #
-  gtree <- grid.grabExpr(do.call(forest_meta_internal, x))
-  
-  # The main viewport's layout sits at the vpTree parent
-  #
-  layout <- gtree$childrenvp[[1]]$parent$layout
-  
-  # Widths: exact per-column units, sum directly
-  #
-  width <- convertWidth(sum(layout$widths), grid_unit, valueOnly = TRUE)
-  
-  # Heights: exact per-row units, sum directly
-  #
-  height <- convertHeight(sum(layout$heights), grid_unit, valueOnly = TRUE)
-  
-  extra_width <- inches2units(0.3, units)
-  extra_height.default <- inches2units(0.3, units)
-  overhang <- x$top.depth.lines + x$bottom.depth.lines
-  extra_height <-
-    if (overhang == 0)
-      if (isTRUE(attr(x, "details"))) 0 else extra_height.default
-    else
-      max(extra_height.default,
-          convertHeight(unit(overhang, "lines"),
-                        grid_unit, valueOnly = TRUE))
-  #
-  res <- list(width = width + extra_width, height = height + extra_height,
-              units = units)
-  #
-  res
+  units <- setchar(units, c("in", "cm", "mm", "px"), pre = "either ")
+
+  # Build the shared grid layout and measure it in inches on the target device.
+  layout <- forest_layout(
+    nrow = forest.args$nrow,
+    widths = forest.args$x1,
+    spacing = forest.args$spacing,
+    rows.main = forest.args$rows.main,
+    spacing.main = forest.args$spacing.main,
+    bottom.rows = forest.args$bottom.rows,
+    bottom.heights = forest.args$bottom.heights
+  )
+  overhang <- forest.args$top.depth.lines + forest.args$bottom.depth.lines
+
+  measured <- with_measure_device(
+    device = device,
+    filename = filename,
+    dpi = dpi,
+    device.args = device.args,
+    call = call,
+    code = {
+      list(
+        width = convertWidth(sum(layout$widths), "inches", valueOnly = TRUE),
+        height = convertHeight(sum(layout$heights), "inches", valueOnly = TRUE),
+        overhang = convertHeight(
+          unit(overhang, "lines"),
+          "inches",
+          valueOnly = TRUE
+        )
+      )
+    }
+  )
+
+  # Add margins, expanding vertically if header/xlab lines overhang the grid.
+  extra_width <- 0.3
+  extra_height_default <- 0.3
+  extra_height <- if (overhang == 0) {
+    if (isTRUE(attr(forest.args, "details"))) 0 else extra_height_default
+  } else {
+    max(extra_height_default, measured$overhang)
+  }
+
+  # Convert to requested units (round pixels up to avoid 1-px clipping).
+  width <- inches2units(measured$width + extra_width, units, dpi = dpi)
+  height <- inches2units(measured$height + extra_height, units, dpi = dpi)
+  if (units == "px") {
+    width <- ceiling(width)
+    height <- ceiling(height)
+  }
+
+  list(width = width, height = height, units = units, dpi = dpi)
 }
