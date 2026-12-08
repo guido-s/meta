@@ -49,8 +49,9 @@
 #' # Get dimensions in centimetres for PNG output at 150 DPI
 #' forest_dims(ma, units = "cm", dpi = 150, device = "png")
 #'
-#' # Forest plot with details on meta-analysis methods
-#' forest_dims(ma, details = TRUE, units = "cm")
+#' # Get dimensions in centimetres (PDF output) for forest plot without
+#' # details on meta-analysis methods
+#' forest_dims(ma, units = "cm", details = FALSE)
 #'
 #' @export
 
@@ -60,8 +61,7 @@ forest_dims <- function(
   units = "in",
   dpi = 300,
   device = "pdf",
-  device.args = NULL
-) {
+  device.args = NULL) {
   chklength(units, 1, text = "Argument 'units' must be of length 1.")
   units <- setchar(units, c("in", "cm", "mm", "px"), pre = "either ")
   chknumeric(
@@ -73,7 +73,7 @@ forest_dims <- function(
     NULL.ok = FALSE
   )
   validate_device_args(device.args)
-
+  
   # Capture ... unevaluated so NSE arguments (e.g., sortvar = TE) resolve in
   # the caller's environment inside forest().
   dots_exprs <- enexprs(...)
@@ -85,10 +85,10 @@ forest_dims <- function(
     cli_warn("Ignoring {.arg {ignored}} in {.fn forest_dims}.")
     dots_exprs[names(dots_exprs) %in% ignored] <- NULL
   }
-
+  
   user_env <- parent.frame()
   call_expr <- expr(
-    meta::forest(
+    (!!forest)(
       !!x,
       !!!dots_exprs,
       units = !!units,
@@ -99,7 +99,9 @@ forest_dims <- function(
       .call = !!environment()
     )
   )
+  #
   res <- eval(call_expr, envir = user_env)
+  #
   res[c("width", "height", "units", "dpi")]
 }
 

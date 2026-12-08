@@ -2,6 +2,16 @@
 
 ### Major changes
 
+* [Nour Edin Darwish](https://orcid.org/0009-0009-5527-4539) added as
+  a contributor to the R package **meta**  in recognition of his contributions
+  through pull requests
+  [#90](https://github.com/guido-s/meta/pull/90),
+  [#91](https://github.com/guido-s/meta/pull/91),
+  [#92](https://github.com/guido-s/meta/pull/92),
+  [#107](https://github.com/guido-s/meta/pull/107),
+  [#110](https://github.com/guido-s/meta/pull/110), and
+  [#119](https://github.com/guido-s/meta/pull/119).
+
 * The minimum required version of R package **metafor** is now 3.8-1.
 
 ### User-visible changes
@@ -25,9 +35,30 @@
   With exponential back-transformation, `ylim`, `at`, and `ref` use the
   original effect scale, as in `forest.meta()`.
 
+* `metabin()`: the Mantel-Haenszel method uses a continuity correction when
+  only one eligible study remains, either because a single study was
+  supplied or because all other studies are excluded, for example, because
+  they have zero events in both treatment groups. Otherwise, no continuity
+  correction is added by default (`MH.exact = TRUE`). A warning is issued
+  when a confidence interval cannot be calculated in boundary cases, for
+  example, when one treatment arm has no events across all contributing
+  studies.
+
 * `forest.meta()`: automatically reduce the number of x-axis tick marks when
   their labels would overlap. Tick positions supplied in argument `at` are
-  unchanged ([issue #116](https://github.com/guido-s/meta/issues/116)).
+  unchanged (issue [#116](https://github.com/guido-s/meta/issues/116)).
+
+* `forest.meta()`, `forest_dims()`: calculate plot dimensions using the
+  selected graphics device, resolution, and device settings, implementing
+  pull request [#119](https://github.com/guido-s/meta/pull/119). Calculating
+  dimensions and saving plots is now faster and uses less memory
+  (issue [#115](https://github.com/guido-s/meta/issues/115)).
+
+  `forest_dims()` now supports device selection, device settings, resolution,
+  and pixel units.
+
+* `forest.metabind()`: add explicit arguments for saving forest plots to a
+  file, including the filename, graphics device, dimensions, and resolution.
 
 * `metacum()`, `metainf()`: new arguments `method.random.ci`, `adhoc.hakn.ci`,
   `method.predict`, and `adhoc.hakn.pi` to select among confidence- and
@@ -41,15 +72,6 @@
   a warning; switching from Glass' delta to Hedges' g or Cohen's d uses
   the session default `gs("exact.smd")` unless `exact.smd` is explicitly
   supplied.
-
-* `metabin()`: the Mantel-Haenszel method uses a continuity correction when
-  only one eligible study remains, either because a single study was
-  supplied or because all other studies are excluded, for example, because
-  they have zero events in both treatment groups. Otherwise, no continuity
-  correction is added by default (`MH.exact = TRUE`). A warning is issued
-  when a confidence interval cannot be calculated in boundary cases, for
-  example, when one treatment arm has no events across all contributing
-  studies.
 
 * Meta-analysis details now describe continuity corrections more accurately,
   with a dedicated line indicating their use in the Mantel-Haenszel method.
@@ -70,8 +92,8 @@
   
 * `metagen()`: fix transformation of the default null effect when
   `transf = FALSE`, which could produce infinite test statistics and
-  incorrect p-values for ratio summary measures such as odds ratios.
-  ([issue #111](https://github.com/guido-s/meta/issues/111)).
+  incorrect p-values for ratio summary measures such as odds ratios
+  (issue [#111](https://github.com/guido-s/meta/issues/111)).
 
   Correctly apply user-specified weights when selecting a subset of studies.
 
@@ -103,15 +125,15 @@
 
   Print p-values for tests of an effect in subgroups under the random effects
   model in the JAMA layout when the test statistic is not printed
-  ([issue #114](https://github.com/guido-s/meta/issues/114)).
+  (issue [#114](https://github.com/guido-s/meta/issues/114)).
 
 * `forest.metacum()`: place heterogeneity confidence interval columns on the
   right side, rather than the left, when using `layout = "meta8"`
-  ([issue #113](https://github.com/guido-s/meta/issues/113)).
+  (issue [#113](https://github.com/guido-s/meta/issues/113)).
 
   Fix errors when displaying heterogeneity confidence intervals together
   with prediction intervals
-  ([issue #117](https://github.com/guido-s/meta/issues/117)),
+  (issue [#117](https://github.com/guido-s/meta/issues/117)),
   and when `overall = FALSE`.
 
   Consistently display probabilities of clinically important effects as
@@ -287,10 +309,10 @@ Released on Friday the 13th, November 2026.
     these labels if argument `leftcols` is `FALSE`
   - the reporting base for event frequencies is printed in the forest plot using
     the JAMA layout for the meta-analysis of single proportions or rates
-    ([issue #104](https://github.com/guido-s/meta/issues/104))
+    (issue [#104](https://github.com/guido-s/meta/issues/104))
   - print number of events per number of observations or person-time below
     x-axis (argument `xlab`) instead of above the forest plot (argument `smlab`)
-    ([related to issue #106](https://github.com/guido-s/meta/issues/106))
+    (related to issue [#106](https://github.com/guido-s/meta/issues/106))
   - deprecated arguments `*.fixed` and `*.fixed.*` have been removed. Use
     the corresponding common-effect elements of the
     `fs`, `ff`, `col`, and `label` lists instead.
@@ -303,7 +325,7 @@ Released on Friday the 13th, November 2026.
     `I2`, `I2.ci`, `tau2`, `tau2.ci`, `tau`, `tau.ci`, `Q`, `pval.Q`,
     and `prob`
   - use default colours for squares regardless of layout
-    ([issue #96](https://github.com/guido-s/meta/issues/96))
+    (issue [#96](https://github.com/guido-s/meta/issues/96))
   - print the title "Cumulative Meta-Analysis"
 
 * `forest.metainf()`:
@@ -318,14 +340,14 @@ Released on Friday the 13th, November 2026.
 * `metagen()`:
   - study-level confidence limits supplied in arguments `lower` and `upper`
     are now retained only if arguments `level` and `level.ci` agree
-    ([issue #99](https://github.com/guido-s/meta/issues/99))
+    (issue [#99](https://github.com/guido-s/meta/issues/99))
   - if they differ, confidence limits are recalculated using a normal
     approximation and a warning identifies the affected studies
-    ([issue #99](https://github.com/guido-s/meta/issues/99))
+    (issue [#99](https://github.com/guido-s/meta/issues/99))
   - print a warning if supplied values for `TE`, `lower`, and `upper`
     suggest that the treatment estimate is not approximately halfway between
     the confidence limits
-    ([issue #99](https://github.com/guido-s/meta/issues/99))
+    (issue [#99](https://github.com/guido-s/meta/issues/99))
   - correctly transform proportions supplied in arguments `TE`, `lower`, and
     `upper` for Freeman-Tukey double arcsine transformed proportions
     (`sm = "PFT"`) if argument `transf = FALSE`; sample sizes must be supplied
@@ -335,11 +357,11 @@ Released on Friday the 13th, November 2026.
   - check argument `null.effect` on the original scale for meta-analyses of
     single proportions, incidence rates, means, or correlations if argument
     `transf = FALSE`
-    ([issue #103](https://github.com/guido-s/meta/issues/103))
+    (issue [#103](https://github.com/guido-s/meta/issues/103))
 
 * `metacor()`, `metamean()`, `metarate()`:
   - use summary-measure specific checks for argument `null.effect`
-    ([issue #103](https://github.com/guido-s/meta/issues/103))
+    (issue [#103](https://github.com/guido-s/meta/issues/103))
 
 * New setting `log.prefix` allows users to define the prefix for
   log-transformed effect measures. The default prefix is now "log" instead
@@ -358,13 +380,13 @@ Released on Friday the 13th, November 2026.
     tests
   - radial plot can be created for Deeks' test (arguments `method = "Deeks"`
     and `plotit = TRUE`)
-    ([pull #92](https://github.com/guido-s/meta/pull/92))
+    (pull request [#92](https://github.com/guido-s/meta/pull/92))
 
 * `drapery()`, `funnel.meta()`:
   - draw plots on the analysis scale but show back-transformed tick marks
     for transformed proportions, incidence rates, means, or correlations if
     argument `backtransf = TRUE`
-    ([issue #102](https://github.com/guido-s/meta/issues/102))
+    (issue [#102](https://github.com/guido-s/meta/issues/102))
   - for these transformed summary measures, user-supplied x-limits in argument
     `xlim` are interpreted on the original scale if argument `backtransf = TRUE`
   - new argument `at` can be used in `funnel.meta()` to specify tick marks on
@@ -376,7 +398,7 @@ Released on Friday the 13th, November 2026.
   - use the null effect stored in the meta-analysis object as default for the
     reference line in meta-analyses of single proportions, incidence rates,
     means, or correlations
-    ([issue #102](https://github.com/guido-s/meta/issues/102))
+    (issue [#102](https://github.com/guido-s/meta/issues/102))
 
 * `metaadd()`:
   - function no longer available for Freeman-Tukey transformed
@@ -417,13 +439,13 @@ Released on Friday the 13th, November 2026.
   - print "IV" instead of "MH" for meta-analysis with binary outcome
     using the Mantel-Haenszel method, but only printing the results for the
     random effects model
-    ([issue #93](https://github.com/guido-s/meta/issues/93))
+    (issue [#93](https://github.com/guido-s/meta/issues/93))
   - print "SSW" or "LRP" instead of "NA" for meta-analysis with binary outcome
     using the sample size method or a logistic regression with penalised
     likelihood
-    ([issue #93](https://github.com/guido-s/meta/issues/93))
+    (issue [#93](https://github.com/guido-s/meta/issues/93))
   - print labels defined in `metarate()` for meta-analysis of single incidence
-    rates ([issue #97](https://github.com/guido-s/meta/issues/97))
+    rates (issue [#97](https://github.com/guido-s/meta/issues/97))
   - show labels on the correct positions if argument `backtransf = FALSE` for
     meta-analyses conducted with `metamean()`, `metaprop()`, or `metarate()`
   - show labels on the correct positions if argument `backtransf = TRUE` and
@@ -431,7 +453,7 @@ Released on Friday the 13th, November 2026.
     `metaprop()` or `metarate()`
   - print "lnVR" and "SE(lnVR)" instead of "VE" and "SE(VE)" in forest plots
     for meta-analysis objects created with `metagen(sm = "VE")`
-    ([issue #98](https://github.com/guido-s/meta/issues/98))
+    (issue [#98](https://github.com/guido-s/meta/issues/98))
   - correctly clip diamonds for pooled estimates if argument `xlim` excludes
     the pooled estimate but includes one confidence limit
   - automatically account for the widths of x-axis tick labels, arguments
@@ -447,10 +469,10 @@ Released on Friday the 13th, November 2026.
     incorrectly replaced by empty strings
   - correctly account for heterogeneity information when calculating
     column widths with the default `calcwidth` settings in the RevMan5 layout
-    ([issue #108](https://github.com/guido-s/meta/issues/108))
+    (issue [#108](https://github.com/guido-s/meta/issues/108))
   - correctly label GLMM subgroup-difference F tests and display both
     numerator and denominator degrees of freedom
-    ([issue #109](https://github.com/guido-s/meta/issues/109))
+    (issue [#109](https://github.com/guido-s/meta/issues/109))
 
 * `bubble()`, `forest.meta()`, `metabin()`, `metagen()`, `metainc()`,
   `metaprop()`, `metarate()`, `print.meta()`, `print.summary.meta()`, `rd()`,
@@ -459,33 +481,33 @@ Released on Friday the 13th, November 2026.
 
 * `forest.metacum()`, `forest.metainf()`:
   - show prediction intervals if argument `layout = "BMJ"`
-    ([issue #96](https://github.com/guido-s/meta/issues/96))
+    (issue [#96](https://github.com/guido-s/meta/issues/96))
   - print number of events per number of observations or person-time instead of
     proportions or rates
-    ([issue #106](https://github.com/guido-s/meta/issues/106))
+    (issue [#106](https://github.com/guido-s/meta/issues/106))
 
 * `metaprop()`, `metarate()`:
   - use the harmonic mean of sample sizes or times to transform the null effect
     for Freeman-Tukey transformed proportions (`sm = "PFT"`) or rates
     (`sm = "IRFT"`)
-    ([issue #102](https://github.com/guido-s/meta/issues/102))
+    (issue [#102](https://github.com/guido-s/meta/issues/102))
   - respect argument `exclude` when calculating the harmonic mean used to back
     transform Freeman-Tukey transformed proportions (`sm = "PFT"`) or rates
     (`sm = "IRFT"`)
   - calculate harmonic means for Freeman-Tukey transformed proportions
     (`sm = "PFT"`) or rates (`sm = "IRFT"`) using only non-excluded studies with
     both event counts and sample sizes or exposure times available
-    ([pull #107](https://github.com/guido-s/meta/pull/107))
+    (pull request [#107](https://github.com/guido-s/meta/pull/107))
 
 * `metacont()`, `metamean()`:
   - correctly identify studies with non-positive sample sizes or means
-    ([issue #103](https://github.com/guido-s/meta/issues/103))
+    (issue [#103](https://github.com/guido-s/meta/issues/103))
 
 * `metagen()`:
   - correctly transform `null.effect` when argument `transf = FALSE`
   - do not consider studies with infinite treatment estimates or standard
     errors in meta-analysis calculations
-    ([issue #103](https://github.com/guido-s/meta/issues/103))
+    (issue [#103](https://github.com/guido-s/meta/issues/103))
 
 * `print.meta()`, `forest.meta()`:
   - correctly back-transform `null.effect` from `metagen()` objects when
@@ -516,59 +538,59 @@ Released on Friday the 13th, November 2026.
 * `subgroup()`:
   - correctly use subgroup harmonic exposure times for back-transformation
     of IRFT common-effect, random-effects, and prediction results
-    ([pull #107](https://github.com/guido-s/meta/pull/107))
+    (pull request [#107](https://github.com/guido-s/meta/pull/107))
   - preserve user-specified common-effect and random-effects weights
   - preserve the specified null effect for all supported meta-analysis types
 
 * `summary.meta()`:
   - correctly identify PFT and IRFT meta-analysis objects and use the
     corresponding summary branches
-    ([pull #107](https://github.com/guido-s/meta/pull/107))
+    (pull request [#107](https://github.com/guido-s/meta/pull/107))
 
 * `settings.meta()`:
   - reject `NULL` for numeric settings where `NULL` is not an admissible value
 
 * `pairwise()`:
   - consider continuity correction in binary outcomes with summary measure
-    `"DOR"` or `"VE"` ([issue #94](https://github.com/guido-s/meta/issues/94))
+    `"DOR"` or `"VE"` (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `labbe()`:
   - show common effect / random effects lines for `sm = "VE"`
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `drapery()`:
   - bug fix for erratic prediction region if the x-limits are too narrow
   - back transform results for vaccine efficacy (`sm = "VE"`)
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `bubble()`:
   - back transform results for vaccine efficacy (`sm = "VE"`)
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
   - back transform results for Freeman-Tukey transformed proportions
     (`sm = "PFT"`) or rates (`sm = "IRFT"`) using study-specific sample
     sizes or times for individual studies and the corresponding harmonic mean
     for the meta-regression line
-    ([issue #102](https://github.com/guido-s/meta/issues/102))
+    (issue [#102](https://github.com/guido-s/meta/issues/102))
   - print the correct y-axis label if `pscale` or `irscale` differs from 1
-    ([issue #105](https://github.com/guido-s/meta/issues/105))
+    (issue [#105](https://github.com/guido-s/meta/issues/105))
 
 * `metabias()`:
   - use efficient score for risk ratio instead of odds ratio in meta-analysis
     with binary outcome and vaccine efficacy (`sm = "VE"`)
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `cidprop()`:
   - transform decision thresholds for Freeman-Tukey transformed proportions
     (`sm = "PFT"`) or rates (`sm = "IRFT"`) using the harmonic mean of sample
     sizes or times
-    ([issue #102](https://github.com/guido-s/meta/issues/102))
+    (issue [#102](https://github.com/guido-s/meta/issues/102))
 
 * `plot.cidprop()`:
   - back transform results for vaccine efficacy (`sm = "VE"`)
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
   - input to arguments `random` and `prediction` was ignored
   - input to argument `xlim` determines the limits of the x-axis
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `estimates.meta()`:
   - correctly align subgroup estimates, standard errors, confidence limits,
@@ -582,17 +604,17 @@ Released on Friday the 13th, November 2026.
     proportions (`sm = "PFT"`) or rates (`sm = "IRFT"`)
   - return correct order of lower and upper confidence limits for
     `sm = "VE"` and `backtransf = TRUE`
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `blup.meta()`, `print.blup.meta()`, `estimates.blup.meta()`:
   - return correctly ordered lower and upper interval limits for
     `sm = "VE"`, including explicit overrides of `backtransf`
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `ciClopperPearson()`, `ciPoisson()`:
   - calculate confidence intervals only when both event counts and sample sizes
     or exposures times are available; otherwise return missing intervals
-    ([pull #107](https://github.com/guido-s/meta/pull/107))
+    (pull request [#107](https://github.com/guido-s/meta/pull/107))
 
 ### Internal changes
 
@@ -632,7 +654,7 @@ Released on Friday the 13th, November 2026.
   - for vaccine efficacy (`sm = "VE"`), defaults for `cid.below.null` and
     `cid.above.null` calculated from `cid` are based on relative instead of
     absolute distances from the null effect
-    ([issue #94](https://github.com/guido-s/meta/issues/94))
+    (issue [#94](https://github.com/guido-s/meta/issues/94))
 
 * `metaprop()`, `metarate()`:
   - store harmonic mean of sample sizes or times for Freeman-Tukey transformed
@@ -694,7 +716,7 @@ Released on Friday the 13th, November 2026.
   - argument 'rightlabs' can be used in forest plots with risk of bias
     assessment (note, column names for risk of bias domains cannot be changed
     with this argument)
-    ([issue #88](https://github.com/guido-s/meta/issues/88))
+    (issue [#88](https://github.com/guido-s/meta/issues/88))
 
 * read.cdir():
   - add missing information on subgroups
@@ -714,7 +736,7 @@ Released on Friday the 13th, November 2026.
 
 * Relax the minimum number of studies in a meta-analysis required to calculate
   confidence and prediction intervals
-  ([issue #80](https://github.com/guido-s/meta/issues/80)):
+  (issue [#80](https://github.com/guido-s/meta/issues/80)):
   - calculate confidence interval for *tau2* and *tau* for two or more studies
     (was more than two studies)
   - calculate Hartung-Knapp prediction interval
@@ -725,10 +747,10 @@ Released on Friday the 13th, November 2026.
     (was more than three studies)
 
 * Calculate confidence for I2 and H if argument 'method.I2 = "tau2"'
-  ([issue #80](https://github.com/guido-s/meta/issues/80)).
+  (issue [#80](https://github.com/guido-s/meta/issues/80)).
 
 * More flexible definition of column labels in forest plots
-  ([issue #87](https://github.com/guido-s/meta/issues/87)).
+  (issue [#87](https://github.com/guido-s/meta/issues/87)).
 
 * New function rd() to calculate risk difference(s) from meta-analysis results;
   results are expressed as absolute risk reduction / increase or absolute
@@ -748,9 +770,9 @@ Released on Friday the 13th, November 2026.
 
 * forest.meta():
   - new argument 'text.subgroup' to provide subgroup labels
-    ([issue #82](https://github.com/guido-s/meta/issues/82))
+    (issue [#82](https://github.com/guido-s/meta/issues/82))
   - new arguments to define column labels more flexibly
-    ([issue #87](https://github.com/guido-s/meta/issues/87))
+    (issue [#87](https://github.com/guido-s/meta/issues/87))
   - new arguments 'print.tau2.ci.subgroup' and 'print.tau.ci.subgroup'
     to specify which confidence intervals for *tau2* or *tau* should be printed
     for subgroups
@@ -762,7 +784,7 @@ Released on Friday the 13th, November 2026.
 
 * settings.meta():
   - new arguments to define default column labels in forest plots
-    ([issue #87](https://github.com/guido-s/meta/issues/87)):
+    (issue [#87](https://github.com/guido-s/meta/issues/87)):
     'label.n', 'label.events', 'label.mean', 'label.sd',
     'label.cor', 'label.time',
     'label.pval', 'label.tau2', 'label.tau', 'label.I2',
@@ -778,18 +800,18 @@ Released on Friday the 13th, November 2026.
 * forest.meta():
   - reference line and CID lines had wrong length in forest plots with
     risk of bias information and without overall heterogeneity statistics
-    ([issue #84](https://github.com/guido-s/meta/issues/84))
+    (issue [#84](https://github.com/guido-s/meta/issues/84))
   - remove extraneous "^2" from method details for confidence of *tau2*
-    ([issue #87](https://github.com/guido-s/meta/issues/87))
+    (issue [#87](https://github.com/guido-s/meta/issues/87))
   
 * forest.metainf():
   - input to arguments 'prediction', 'overall', and 'backtransf' was
     ignored
-    ([issue #83](https://github.com/guido-s/meta/issues/83))
+    (issue [#83](https://github.com/guido-s/meta/issues/83))
 
 * forest.metabind():
   - input to argument 'col.square' was ignored for square colour
-    ([issue #81](https://github.com/guido-s/meta/issues/81))
+    (issue [#81](https://github.com/guido-s/meta/issues/81))
 
 
 ## meta, version 8.2-1 (2025-09-01)
@@ -840,7 +862,7 @@ Released on Friday the 13th, November 2026.
 * forest.meta():
   - calculate and print correct totals if studies have been excluded from the
     meta-analysis
-    ([issue #73](https://github.com/guido-s/meta/issues/73))
+    (issue [#73](https://github.com/guido-s/meta/issues/73))
   - region for clinically important difference (CID) can be restricted to
     meta-analysis results
   - bug fix for p-values below 0.0001 in R object created with
@@ -915,7 +937,7 @@ Released on Friday the 13th, November 2026.
 * forest.meta():
   - consider setting for list element 'null.effect' for metamean(), metaprop()
     and metarate() objects to fix
-    ([issue #67](https://github.com/guido-s/meta/issues/67))
+    (issue [#67](https://github.com/guido-s/meta/issues/67))
   - remove duplicated columns from forest plots with RevMan5 layout and risk of
     bias information
   - use correct column labels for log transformed treatment estimates and
@@ -949,7 +971,7 @@ Released on Friday the 13th, November 2026.
 
 * metacr():
   - new arguments 'label.left' and 'label.right' to fix
-    ([issue #66](https://github.com/guido-s/meta/issues/66))
+    (issue [#66](https://github.com/guido-s/meta/issues/66))
 
 * metabin(), metacont(), metacor(), metainc(), metamean(), metaprop(),
   metarate(), update.meta():
@@ -996,7 +1018,7 @@ Released on Friday the 13th, November 2026.
 
 * update.meta():
   - Fix bug in setting method.sd for metacont update
-    ([pull #63](https://github.com/guido-s/meta/pull/63))
+    (pull request [#63](https://github.com/guido-s/meta/pull/63))
 
 * pairwise():
   - fix bug if R package **netmeta** is not installed
@@ -1922,7 +1944,7 @@ Revise web links
   summary measure resulted in inestimable SMDs in individual
   studies if the total sample size was larger than 343 and argument 'exact.smd'
   was TRUE
-  ([issue #42](https://github.com/guido-s/meta/issues/42))
+  (issue [#42](https://github.com/guido-s/meta/issues/42))
 
 * Forest plot creation for meta-analysis of single means with
   subgroups resulted in an

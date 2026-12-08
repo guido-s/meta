@@ -1,11 +1,11 @@
 #' Save a plot to a file
 #'
-#' Adapted from [ggplot2::ggsave()]. A general-purpose plot-saving function that
-#' works with any R plotting system. Accepts `ggplot` objects, `grid` objects,
-#' or any plotting call wrapped in a function. Unlike [ggplot2::ggsave()], which
-#' only supports `ggplot` and `grid` objects, `save_plot()` can capture any
-#' plotting call (e.g., base R) by wrapping it in a function (e.g., `function()
-#' plot(1:10)`).
+#' Adapted from \code{\link[ggplot2]{ggsave}}. A general-purpose plot-saving
+#' function that works with any R plotting system. Accepts `ggplot` objects,
+#' `grid` objects, or any plotting call wrapped in a function. Unlike
+#' \code{\link[ggplot2]{ggsave}}, which only supports `ggplot` and `grid`
+#' objects, `save_plot()` can capture any plotting call (e.g., base R) by
+#' wrapping it in a function (e.g., `function() plot(1:10)`).
 #'
 #' @param plot Plot to save. A `ggplot` object, a `grid` object, or any plotting
 #'   call (e.g., base R) wrapped in a function (e.g., `function() plot(1:10)`).
@@ -35,7 +35,7 @@
 #' 
 #' @author Nour Edin Darwish \email{nouredindarwish@gmail.com}
 #'
-#' @seealso [ggplot2::ggsave()]
+#' @seealso \code{\link[ggplot2]{ggsave}}
 #'
 #' @noRd
 
@@ -55,7 +55,7 @@ save_plot <- function(plot, filename, device = NULL, path = NULL,
   new_dev <- NULL
   if (dev.off) {
     on.exit({
-      # close opened device (or any device left open if dev() failed midway)
+      # Close opened device (or any device left open if dev() failed midway)
       #
       if (!is.null(new_dev)) {
         if (new_dev %in% dev.list())
@@ -63,7 +63,8 @@ save_plot <- function(plot, filename, device = NULL, path = NULL,
       } else if (dev.cur() != old_dev && dev.cur() > 1) {
         dev.off()
       }
-      # restore old device if it still exists
+      #
+      # Restore old device if it still exists
       #
       if (old_dev %in% dev.list())
         dev.set(old_dev)
@@ -141,8 +142,8 @@ plot_dim <- function(dim = c(NA, NA), units = "in", dpi = 300,
                      call = parent.frame()) {
   chklength(dim, 2, text = "Argument 'dim' must be of length 2.")
   #
-  chklength(units, 1, text = "Argument 'units' must be of length 1.")
-  units <- setchar(units, c("in", "cm", "mm", "px"), pre = "either ")
+  units <-
+    setchar(units, c("in", "cm", "mm", "px"), pre = "either ", length = 1)
   #
   chknumeric(dpi, min = 0, zero = TRUE, length = 1,
              NA.ok = FALSE, NULL.ok = FALSE)
@@ -305,7 +306,8 @@ absorb_grdevice_args <- function(f) {
 }
 
 # Validate `device.args`: must be NULL or a named list that does not conflict
-# with device arguments managed by `save_plot()` / `with_measure_device()`.
+# with device arguments managed by `save_plot()` / `with_measure_device()`
+#
 validate_device_args <- function(device.args, call = parent.frame()) {
   if (is.null(device.args)) {
     return(invisible(NULL))
@@ -339,21 +341,21 @@ validate_device_args <- function(device.args, call = parent.frame()) {
 
 # Evaluate `code` with a temporary graphics device opened solely to measure
 # text and layout metrics, closing the device and deleting any temp file on
-# exit.
-# - PDF uses `pdf(file = NULL)` to avoid creating a temp file.
+# exit:
+# - PDF uses `pdf(file = NULL)` to avoid creating a temp file;
 # - Recognized raster devices use 32 x 32 px (`32 / dpi` in): avoids large
 #   bitmap allocations at high DPI while staying safely above base `png()`'s
-#   <20 px warning threshold.
+#   <20 px warning threshold;
 # - Vector devices and custom functions use 7 x 7 in: no pixel-buffer cost,
 #   and PDF/PostScript shrink default pointsize on very small pages.
+#
 with_measure_device <- function(
   device,
   code,
   filename = NULL,
   dpi = 300,
   device.args = NULL,
-  call = parent.frame()
-) {
+  call = parent.frame()) {
   chkchar(filename, length = 1, NULL.ok = TRUE)
   chknumeric(
     dpi,
@@ -366,6 +368,7 @@ with_measure_device <- function(
   validate_device_args(device.args, call = call)
 
   is_fn <- is.function(device)
+  #
   if (!is_fn) {
     device <- resolve_device_name(device, filename = filename, call = call)
   }
@@ -373,6 +376,7 @@ with_measure_device <- function(
   old_dev <- dev.cur()
   new_dev <- NULL
   tmpfile <- NULL
+  #
   on.exit(
     {
       # Close opened device (or any device left open if opening failed midway).
@@ -380,7 +384,8 @@ with_measure_device <- function(
         if (new_dev %in% dev.list()) {
           dev.off(new_dev)
         }
-      } else if (dev.cur() != old_dev && dev.cur() > 1) {
+      }
+      else if (dev.cur() != old_dev && dev.cur() > 1) {
         dev.off()
       }
       # Restore old device if it still exists.
@@ -397,7 +402,8 @@ with_measure_device <- function(
   if (identical(device, "pdf") || identical(device, pdf)) {
     # Open an in-memory PDF device directly to avoid creating a temp file.
     do.call("pdf", c(list(file = NULL, width = 7, height = 7), device.args))
-  } else {
+  }
+  else {
     # Reference canvas size in inches: 32 x 32 px (32 / dpi in) for recognized
     # raster devices (safely above base png()'s < 20 px warning threshold while
     # keeping bitmap allocation tiny), 7 x 7 in for vector and custom devices.
@@ -408,24 +414,29 @@ with_measure_device <- function(
         identical(device, tiff) ||
         identical(device, bmp) ||
         (isNamespaceLoaded("ragg") &&
-          (identical(device, ragg::agg_png) ||
-            identical(device, ragg::agg_jpeg) ||
-            identical(device, ragg::agg_tiff)))
-    } else {
+           (identical(device, ragg::agg_png) ||
+              identical(device, ragg::agg_jpeg) ||
+              identical(device, ragg::agg_tiff)))
+    }
+    else {
       device %in% c("png", "jpg", "jpeg", "tiff", "tif", "bmp")
     }
+    #
     size <- if (is_raster) 32 / dpi else 7
 
     # Unlike save_plot(), measurement also supports fileless devices (such as
-    # ragg::agg_record); only create a temp file when the device expects one.
+    # ragg::agg_record); only create a temp file when the device expects one
+    #
     args <- list(width = size, height = size)
     needs_file <- !is_fn || any(c("file", "filename", "...") %in% arg_names)
+    #
     if (needs_file) {
       tmpfile <- tempfile()
       args$filename <- tmpfile
     }
 
-    # Build uniform opener (adapting file/res/units) and open the device.
+    # Build uniform opener (adapting file/res/units) and open the device
+    #
     dev <- validate_device(device, filename = tmpfile, dpi = dpi, call = call)
     do.call("dev", c(args, device.args))
   }

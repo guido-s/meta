@@ -1122,12 +1122,10 @@ gh <- function(type.gr, rows.gr,
   # (1) Determine height per row
   #
   
-  if (grepl("bmp$", tolower(type.gr)) ||
-      grepl("jpg$", tolower(type.gr)) ||
-      grepl("jpeg$", tolower(type.gr)) ||
-      grepl("png$", tolower(type.gr)) ||
-      grepl("tif$", tolower(type.gr)) ||
-      grepl("tiff$", tolower(type.gr)))
+  if (grepl("bmp$", type.gr, ignore.case = TRUE) ||
+      grepl("jpe?g$", type.gr, ignore.case = TRUE) ||
+      grepl("png$", type.gr, ignore.case = TRUE) ||
+      grepl("tiff?$", type.gr, ignore.case = TRUE))
     height_per_row <- 480 / 33
   else
     height_per_row <-  7 / 35

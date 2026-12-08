@@ -36,6 +36,16 @@
   zero.pval = gs("zero.pval"),
   JAMA.pval = gs("JAMA.pval"),
   details = FALSE,
+  filename = NULL,
+  path = NULL,
+  device = NULL,
+  device.args = NULL,
+  units = "in",
+  height = NULL,
+  width = NULL,
+  dpi = 300,
+  dev.off = NULL,
+  new = TRUE,
   ...
 )
 }
@@ -116,6 +126,39 @@ the formatting of P values (see \code{\link{forest.meta}}).}
 \item{details}{A logical specifying whether method details are printed.
 Defaults to \code{TRUE} when the included meta-analyses contain subgroup
 results, and \code{FALSE} otherwise.}
+
+\item{filename}{File name to store forest plot.}
+
+\item{path}{Path of the directory to save plot to: `path` and `filename` are
+combined to create the fully qualified file name. Defaults to the working
+directory.}
+
+\item{device}{Device to use. Can either be a device function (e.g.,
+\code{\link[grDevices:png]{png()}}), or one of \code{"pdf"},
+\code{"cairo_pdf"}, \code{"eps"}, \code{"ps"}, \code{"cairo_ps"},
+\code{"tex"} (pictex), \code{"jpeg"}, \code{"tiff"}, \code{"png"},
+\code{"bmp"}, \code{"svg"}, \code{"emf"}, or \code{"wmf"}
+(both Windows only).
+By default, the device is guessed based on the `filename` extension.}
+
+\item{device.args}{List with additional graphical parameters passed on
+to graphics function.}
+
+\item{units}{Units of the `width` and `height` of the file containing the
+forest plot. One of \code{"in"} (for inches, default), \code{"cm"},
+\code{"mm"}, or \code{"px"} (for pixels), can be abbreviated.}
+
+\item{height}{Height of the graphics file.}
+
+\item{width}{Width of the graphics file.}
+
+\item{dpi}{Plot resolution.}
+
+\item{dev.off}{A logical to specify whether current graphics device
+should be shut down.}
+
+\item{new}{A logical value indicating whether a new figure should
+be printed in an existing graphics window.}
 
 \item{\dots}{Additional arguments passed to \code{\link{forest.meta}}.}
 }

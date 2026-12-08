@@ -73,8 +73,9 @@ forest_dims(ma)
 # Get dimensions in centimetres for PNG output at 150 DPI
 forest_dims(ma, units = "cm", dpi = 150, device = "png")
 
-# Forest plot with details on meta-analysis methods
-forest_dims(ma, details = TRUE, units = "cm")
+# Get dimensions in centimetres (PDF output) for forest plot without
+# details on meta-analysis methods
+forest_dims(ma, units = "cm", details = FALSE)
 
 }
 \author{

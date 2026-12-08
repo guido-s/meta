@@ -1,7 +1,7 @@
 Package: meta
 Title: General Package for Meta-Analysis
 Version: 9.1-0
-Date: 2026-12-03
+Date: 2026-12-08
 Depends: R (>= 4.1.0), metabook (>= 0.2-0)
 Imports: metafor (>= 3.8-1), grid, ggplot2, lme4, CompQuadForm, xml2,
   methods, readr, dplyr, magrittr, purrr, stringr, rlang, tibble, scales,
@@ -10,12 +10,13 @@ Suggests: netmeta, BiasedUrn, pimeta, estmeansd, robvis, brglm2, writexl,
   rmarkdown, knitr, ggpubr, gridExtra, gemtc, ragg, metadat, svglite,
   testthat, withr, clubSandwich
 Config/testthat/edition: 3
-Authors@R: person("Guido", "Schwarzer",
-                  role = c("cre", "aut"),
-                  email = "guido.schwarzer@uniklinik-freiburg.de",
-                  comment = c(ORCID = "0000-0001-6214-9087"))
-Author: Guido Schwarzer [cre, aut] (<https://orcid.org/0000-0001-6214-9087>)
-Maintainer: Guido Schwarzer <guido.schwarzer@uniklinik-freiburg.de>
+Authors@R: c(person("Guido", "Schwarzer",
+                    role = c("cre", "aut"),
+                    email = "guido.schwarzer@uniklinik-freiburg.de",
+                    comment = c(ORCID = "0000-0001-6214-9087")),
+             person("Nour Edin", "Darwish",
+                    role = "ctb",
+                    comment = c(ORCID = "0009-0009-5527-4539")))
 URL: https://github.com/guido-s/meta/ https://link.springer.com/book/10.1007/978-3-319-21416-0
 Description: User-friendly general package providing standard methods for meta-analysis and supporting Schwarzer, Carpenter, and Rücker <DOI:10.1007/978-3-319-21416-0>, "Meta-Analysis with R" (2015):
  - common effect and random effects meta-analysis;
