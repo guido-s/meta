@@ -644,6 +644,8 @@
 #' \code{hetstat} \tab Heterogeneity statistics \tab M, B*, C* \cr
 #' \code{tests} \tab Overall / subgroup tests \tab M, B*, C* \cr
 #' \code{subgroup} \tab Subgroup labels \tab M, B*, C* \cr
+#' \code{label.left} \tab Label on left side of reference value \tab M, B*, C* \cr
+#' \code{label.right} \tab Label on right side of reference value \tab M, B*, C* \cr
 #' \code{addline} \tab Additional lines \tab M, B*, C* \cr
 #' \code{details} \tab Method details \tab M, B*, C*
 #' }
@@ -654,6 +656,7 @@
 #' \code{common}, \code{random} \tab Automatic (see below) \cr
 #' \code{predict}, \code{hetstat} \tab Corresponding \code{gs("calcwidth.*")} setting \cr
 #' \code{tests}, \code{subgroup} \tab Corresponding \code{gs("calcwidth.*")} setting \cr
+#' \code{label.left}, \code{label.right} \tab Corresponding \code{gs("calcwidth.*")} setting \cr
 #' \code{addline}, \code{details} \tab Corresponding \code{gs("calcwidth.*")} setting
 #' }
 #' Width calculation for pooled, common, and random text is enabled when

@@ -735,8 +735,9 @@ argslist <-
     "ff.main", "ff.axis", "ff.smlab", "ff.xlab", "ff.lr",
     "colgap", "colgap.forest",
     "calcwidth.predict", "calcwidth.hetstat",
-    "calcwidth.tests", "calcwidth.subgroup", "calcwidth.addline",
-    "calcwidth.details",
+    "calcwidth.tests", "calcwidth.subgroup",
+    "calcwidth.label.left", "calcwidth.label.right",
+    "calcwidth.addline", "calcwidth.details",
     "just.studlab", "just.addcols", "just.main", "xpos.main", "gap.main",
     "lineheight.main",
     "spacing",
@@ -1059,6 +1060,8 @@ setOption("calcwidth.predict", TRUE)
 setOption("calcwidth.hetstat", TRUE)
 setOption("calcwidth.tests", TRUE)
 setOption("calcwidth.subgroup", TRUE)
+setOption("calcwidth.label.left", TRUE)
+setOption("calcwidth.label.right", TRUE)
 setOption("calcwidth.addline", TRUE)
 setOption("calcwidth.details", TRUE)
 #

@@ -839,6 +839,8 @@ settings.meta <- function(..., quietly = TRUE) {
     setOption("calcwidth.hetstat", TRUE)
     setOption("calcwidth.tests", TRUE)
     setOption("calcwidth.subgroup", TRUE)
+    setOption("calcwidth.label.left", TRUE)
+    setOption("calcwidth.label.right", TRUE)
     setOption("calcwidth.addline", TRUE)
     setOption("calcwidth.details", TRUE)
     #
@@ -1433,6 +1435,8 @@ settings.meta <- function(..., quietly = TRUE) {
     catarg("calcwidth.hetstat      ")
     catarg("calcwidth.tests        ")
     catarg("calcwidth.subgroup     ")
+    catarg("calcwidth.label.left   ")
+    catarg("calcwidth.label.right  ")
     catarg("calcwidth.addline      ")
     catarg("calcwidth.details      ")
     #
@@ -1784,6 +1788,8 @@ settings.meta <- function(..., quietly = TRUE) {
     setlogical("calcwidth.hetstat", args)
     setlogical("calcwidth.tests", args)
     setlogical("calcwidth.subgroup", args)
+    setlogical("calcwidth.label.left", args)
+    setlogical("calcwidth.label.right", args)
     setlogical("calcwidth.addline", args)
     setlogical("calcwidth.details", args)
     #

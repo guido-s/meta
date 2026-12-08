@@ -48,11 +48,14 @@ test_that("bubble delegates defaults and invisibly returns the plotting result",
   expect_equal(args$plim, c(.5, 5))
   expect_equal(args$pch, 21)
   expect_equal(args$bg, "darkgray")
+  expect_identical(args$lty, c("solid", "dashed", "dotted", "solid"))
   expect_false(args$label)
   expect_equal(args$labsize, .8)
   expect_true(is.null(args$psize))
-  expect_false(any(c("other.values", "level.predict", "pscale", "irscale") %in%
-                     names(formals(meta:::bubble.metareg))))
+  expect_false(any(c("other.values", "level.predict") %in%
+                      names(formals(meta:::bubble.metareg))))
+  expect_true(all(c("pscale", "irscale", "irunit") %in%
+                    names(formals(meta:::bubble.metareg))))
 })
 
 test_that("bubble selects exact model-matrix columns with or without intercept", {
@@ -148,7 +151,8 @@ test_that("bubble maps named styles and atomic shorthand to regplot", {
          pch = 22, bg = "white")
   expect_equal(captured$args$col, "navy")
   expect_equal(unname(captured$args$lcol), c("red", "blue", "green", "orange"))
-  expect_equal(unname(captured$args$lty), 2:5)
+  expect_identical(captured$args$lty,
+                    c("dashed", "dotted", "dotdash", "longdash"))
   expect_equal(unname(captured$args$lwd), 1:4)
   expect_equal(unname(captured$args$shade), c("lightblue", "lightgreen"))
   expect_equal(captured$args$pch, 22)
@@ -156,11 +160,74 @@ test_that("bubble maps named styles and atomic shorthand to regplot", {
 
   bubble(mr, col = "purple", lty = 2, lwd = 3)
   expect_equal(captured$args$col, "purple")
-  expect_equal(unname(captured$args$lty)[1], 2)
+  expect_identical(captured$args$lty[1], "dashed")
   expect_equal(unname(captured$args$lwd)[1], 3)
   bubble(mr, fill = list(ci = NA, predict = NA))
   expect_true(all(is.na(captured$args$shade)))
   expect_error(bubble(mr, fill = "blue"), "fill|list")
+})
+
+test_that("bubble accepts named line types, numeric codes, and dash patterns", {
+  mr <- local_bubble_regplot_fit()
+  captured <- local_bubble_regplot_capture()
+  styles <- c("blank", "solid", "dashed", "dotted", "dotdash", "longdash",
+               "twodash")
+
+  for (i in seq_along(styles)) {
+    bubble(mr, lty = styles[i])
+    expect_identical(captured$args$lty[1], styles[i])
+    bubble(mr, lty = i - 1)
+    expect_identical(captured$args$lty[1], styles[i])
+  }
+  for (pattern in c("44", "1343", "1A", "aB12", "123456", "12345678")) {
+    bubble(mr, lty = pattern)
+    expect_identical(captured$args$lty[1], pattern)
+  }
+  for (code in c(.3, 1.5, 7, 12, 1e10)) {
+    bubble(mr, lty = code)
+    index <- trunc(code)
+    if (index > 0)
+      index <- (index - 1) %% 6 + 1
+    expect_identical(captured$args$lty[1], styles[index + 1])
+  }
+  lty <- list(lty = "blank", ci = 2, predict = "1343", ref = "twodash")
+  original <- lty
+  bubble(mr, lty = lty)
+  expect_identical(captured$args$lty, c("blank", "dashed", "1343", "twodash"))
+  expect_identical(lty, original)
+  bubble(mr, lty = "solid", lty.ci = "dotted", lty.predict = "44", lty.ref = 0)
+  expect_identical(captured$args$lty, c("solid", "dotted", "44", "blank"))
+  expect_false(any(c("lty.ci", "lty.predict", "lty.ref") %in%
+                     names(captured$args)))
+})
+
+test_that("bubble rejects invalid line types before delegation", {
+  mr <- local_bubble_regplot_fit()
+  captured <- local_bubble_regplot_capture()
+
+  for (value in list(-1, Inf, -Inf, NA_real_, NaN, TRUE, 1i, numeric(),
+                     c(1, 2), NA_character_, character(), c("solid", "dashed"),
+                     "", "1", "s", "SOLID", "unknown", "10", "123", "GG",
+                     "1234567890", list("solid")))
+    expect_error(bubble(mr, lty = list(ci = value)), "lty.ci", fixed = TRUE)
+  expect_length(captured$calls, 0)
+})
+
+test_that("bubble legends draw with default, numeric, and character line types", {
+  data("Fleiss1993cont", package = "meta")
+  Fleiss1993cont$age <- c(55, 65, 52, 65, 58)
+  ma <- metacont(n.psyc, mean.psyc, sd.psyc, n.cont, mean.cont, sd.cont,
+                 data = Fleiss1993cont, sm = "SMD")
+  mr <- metareg(ma, age)
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+
+  expect_s3_class(bubble(mr, legend = TRUE), "regplot")
+  for (prediction in c(FALSE, TRUE))
+    for (lty in list(1, "solid", "44",
+                     list(lty = "blank", ci = 2, predict = "1343", ref = 0)))
+      expect_s3_class(bubble(mr, legend = TRUE, prediction = prediction,
+                            lty = lty), "regplot")
 })
 
 test_that("bubble retains legacy styling but warns and drops removed arguments", {
@@ -170,12 +237,12 @@ test_that("bubble retains legacy styling but warns and drops removed arguments",
   suppressWarnings(bubble(mr, col.line = "red", col.ci = "blue",
                           lty.ref = 3, lwd.ci = 2))
   expect_equal(unname(captured$args$lcol)[1:2], c("red", "blue"))
-  expect_equal(unname(captured$args$lty)[4], 3)
+  expect_identical(captured$args$lty[4], "dotted")
   expect_equal(unname(captured$args$lwd)[2], 2)
   expect_false(any(c("col.line", "col.ci", "lty.ref", "lwd.ci") %in%
                      names(captured$args)))
 
-  for (arg in c("pos.studlab", "offset", "axes", "box", "pscale", "irscale")) {
+  for (arg in c("pos.studlab", "offset", "axes", "box")) {
     call <- c(list(x = mr), setNames(list(FALSE), arg))
     expect_warning(do.call(bubble, call), arg)
     expect_false(arg %in% names(captured$args))
@@ -330,11 +397,13 @@ test_that("bubble explicit ratio references follow the forest convention", {
   expect_equal(captured$args$refline, .3)
 })
 
-test_that("single-outcome references use the original scale without double transformation", {
+test_that("single-outcome references use the original scale regardless of backtransformation", {
   captured <- local_bubble_regplot_capture()
   mr <- local_bubble_regplot_fit(sm = "PLOGIT", null.effect = qlogis(.2))
   bubble(mr)
   expect_equal(captured$args$refline, qlogis(.2))
+  bubble(mr, backtransf = TRUE, ref = .4)
+  expect_equal(captured$args$refline, qlogis(.4))
   bubble(mr, backtransf = FALSE, ref = .4)
   expect_equal(captured$args$refline, qlogis(.4))
 
@@ -344,13 +413,15 @@ test_that("single-outcome references use the original scale without double trans
   mr <- metareg(ma, ~ bubble_dose + bubble_region)
   bubble(mr, backtransf = FALSE)
   expect_equal(captured$args$refline, atanh(.2))
+  bubble(mr, backtransf = TRUE, ref = .4)
+  expect_equal(captured$args$refline, atanh(.4))
   bubble(mr, backtransf = FALSE, ref = .4)
   expect_equal(captured$args$refline, atanh(.4))
   bubble(mr, ref = NA)
   expect_true(is.na(captured$args$refline))
 })
 
-test_that("bubble transforms original-scale ylim only for exponential tick labels", {
+test_that("bubble transforms original-scale ylim for exponential tick labels", {
   captured <- local_bubble_regplot_capture()
   limits <- c(.1, 2)
   for (measure in c("OR", "RR", "PLN", "IRLN", "MLN")) {
@@ -412,6 +483,87 @@ test_that("bubble accepts exponential tick positions on the same scale as forest
   expect_equal(captured$args$at, c(-1, 0, 1))
 })
 
+test_that("bubble accepts original-scale proportion limits and ticks", {
+  dat <- data.frame(event = c(1, 4, 8, 12, 20, 30), n = rep(100, 6), x = 1:6)
+  ma <- metaprop(event, n, data = dat, method = "Inverse")
+  mr <- metareg(ma, ~ x)
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  ticks <- c(.02, .27)
+
+  expect_invisible(bubble(mr))
+  expect_invisible(bubble(mr, ylim = ticks, yaxs = "i"))
+  expect_equal(captured$args$ylim, qlogis(ticks))
+  expect_equal(unname(graphics::par("usr")[3:4]), qlogis(ticks))
+  expect_invisible(bubble(mr, at = ticks))
+  expect_equal(captured$args$at, qlogis(ticks))
+  expect_equal(captured$args$atransf(captured$args$at), ticks)
+  expect_equal(captured$result$yi, as.numeric(mr$yi))
+  expect_invisible(bubble(mr, pscale = 100, ylim = 100 * ticks, at = 100 * ticks))
+  expect_equal(captured$args$ylim, qlogis(ticks))
+  expect_equal(captured$args$at, qlogis(ticks))
+  expect_equal(captured$args$atransf(captured$args$at), 100 * ticks)
+})
+
+test_that("bubble converts non-exponential limits and ticks using the axis transformation", {
+  captured <- local_bubble_regplot_capture()
+  forwards <- list(PLOGIT = qlogis, ZCOR = atanh,
+                   PAS = function(z) asin(sqrt(z)),
+                   PFT = function(z) asin(sqrt(z)), IRS = sqrt, IRFT = sqrt,
+                   VE = function(z) log(1 - z / 100),
+                   PRAW = I, IR = I, RD = I, IRD = I, COR = I, MD = I)
+  values <- c(.02, .1, .27)
+  for (measure in names(forwards)) {
+    mr <- local_bubble_regplot_fit(sm = measure)
+    for (factor in c(1, 100)) {
+      scale <- 1
+      options <- list()
+      if (measure %in% c("PLOGIT", "PAS", "PFT", "PRAW", "RD")) {
+        scale <- factor
+        options <- list(pscale = scale)
+      }
+      else if (measure %in% c("IRS", "IRFT", "IR", "IRD")) {
+        scale <- factor
+        options <- list(irscale = scale)
+      }
+      displayed <- scale * values
+      expected <- forwards[[measure]](values)
+      do.call(bubble, c(list(x = mr, at = displayed, ylim = range(displayed)), options))
+      expect_equal(captured$args$at, expected, info = measure)
+      expect_equal(captured$args$ylim, expected[c(1, 3)], info = measure)
+      expect_equal(captured$args$atransf(captured$args$at), displayed, info = measure)
+      expect_identical(captured$x, mr)
+      do.call(bubble, c(list(x = mr, ylim = rev(range(displayed))), options))
+      expect_equal(captured$args$ylim, rev(expected[c(1, 3)]), info = measure)
+      do.call(bubble, c(list(x = mr, backtransf = FALSE, at = values,
+                            ylim = range(values)), options))
+      expect_equal(captured$args$at, values)
+      expect_equal(captured$args$ylim, range(values))
+    }
+  }
+})
+
+test_that("bubble validates non-exponential axis inputs and preserves explicit transformations", {
+  mr <- local_bubble_regplot_fit(sm = "PLOGIT")
+  captured <- local_bubble_regplot_capture()
+  for (value in list(c(0, .2), c(.1, 1), c(.1, Inf), c(.1, NA_real_),
+                     NULL, .1, c(.1, .2, .3), matrix(c(.1, .2)), c(".1", ".2")))
+    expect_error(bubble(mr, ylim = value), "ylim", fixed = TRUE)
+  for (value in list(c(0, .2), c(.1, 1), Inf, NA_real_, ".1", matrix(.1), 1i))
+    expect_error(bubble(mr, at = value), "at", fixed = TRUE)
+  bubble(mr, at = NULL)
+  expect_null(captured$args$at)
+  bubble(mr, at = numeric())
+  expect_identical(captured$args$at, numeric())
+  for (explicit in list(FALSE, function(z) plogis(z))) {
+    bubble(mr, atransf = explicit, at = c(-2, 0), ylim = c(-3, 1), pscale = 100)
+    expect_identical(captured$args$atransf, explicit)
+    expect_equal(captured$args$at, c(-2, 0))
+    expect_equal(captured$args$ylim, c(-3, 1))
+  }
+})
+
 test_that("bubble accepts ratio-scale limits for the Colditz meta-regression", {
   skip_if_not_installed("metadat")
   data("dat.colditz1994", package = "metadat")
@@ -428,7 +580,7 @@ test_that("bubble accepts ratio-scale limits for the Colditz meta-regression", {
   expect_equal(plotted$value$yi, as.numeric(mr2$yi))
 })
 
-test_that("bubble warns for explicitly requested unsupported inverse only", {
+test_that("bubble automatically backtransforms Fisher z tick labels", {
   dat <- local_bubble_regplot_data()
   ma <- metacor(seq(.1, .6, length.out = 18), rep(100, 18),
                 data = dat, studlab = study, sm = "ZCOR", null.effect = .2)
@@ -436,10 +588,9 @@ test_that("bubble warns for explicitly requested unsupported inverse only", {
   captured <- local_bubble_regplot_capture()
 
   expect_silent(bubble(mr))
-  expect_warning(bubble(mr, backtransf = TRUE),
-                 "backtransf|[Tt]ransform|[Aa]nalysis")
-  expect_true(is.null(captured$args$atransf) ||
-                identical(captured$args$atransf, FALSE))
+  expect_silent(bubble(mr, backtransf = TRUE))
+  expect_equal(captured$args$atransf(c(-1, 0, 1)), tanh(c(-1, 0, 1)))
+  expect_identical(captured$args$ylab, "Correlation")
   expect_false("transf" %in% names(captured$args))
   expect_equal(captured$args$refline, atanh(.2))
   expect_silent(bubble(mr, backtransf = FALSE))
@@ -448,7 +599,7 @@ test_that("bubble warns for explicitly requested unsupported inverse only", {
   expect_identical(captured$args$atransf, custom)
 })
 
-test_that("bubble converts stored nulls and requires explicit tick scaling", {
+test_that("bubble converts stored nulls and inherits automatic tick scaling", {
   dat <- local_bubble_regplot_data()
   models <- list(
     metamean(rep(60, 18), exp(dat$effect), rep(.5, 18), data = dat,
@@ -476,14 +627,16 @@ test_that("bubble converts stored nulls and requires explicit tick scaling", {
     scale.value <- if (i == 2) 100 else 1000
     mr$.meta$x[[scale.name]] <- scale.value
     expect_silent(bubble(mr, backtransf = TRUE))
-    expect_equal(captured$args$atransf(c(-4, -2)), exp(c(-4, -2)))
+    expect_equal(captured$args$atransf(c(-4, -2)),
+                 scale.value * exp(c(-4, -2)))
     expect_identical(captured$args$ylab,
-                     if (i == 2) "Proportion" else "Incidence Rate")
-    expect_warning(do.call(bubble, c(list(x = mr, backtransf = TRUE),
-                                     setNames(list(scale.value), scale.name))),
-                   "Use argument 'atransf' to scale y-axis tick labels.", fixed = TRUE)
+                     if (i == 2) "Events per 100 observations" else
+                       "Events per 1000 person-years")
+    expect_silent(do.call(bubble, c(list(x = mr, backtransf = TRUE),
+                                    setNames(list(scale.value), scale.name))))
     expect_false(any(c("pscale", "irscale") %in% names(captured$args)))
-    expect_equal(captured$args$atransf(c(-4, -2)), exp(c(-4, -2)))
+    expect_equal(captured$args$atransf(c(-4, -2)),
+                 scale.value * exp(c(-4, -2)))
     custom <- local({
       factor <- scale.value
       function(z) factor * exp(z)
@@ -498,6 +651,204 @@ test_that("bubble converts stored nulls and requires explicit tick scaling", {
     expect_equal(captured$x$yi, mr$yi)
   }
 })
+
+test_that("bubble supports all built-in tick-label backtransformations", {
+  captured <- local_bubble_regplot_capture()
+  z <- c(.1, .3, .5)
+  inverses <- list(OR = exp, RR = exp, HR = exp, IRR = exp, ROM = exp,
+                   DOR = exp, PLN = function(z) pmin(1, exp(z)),
+                   IRLN = exp, MLN = exp,
+                   ZCOR = tanh, PLOGIT = plogis,
+                   PAS = function(z) sin(z)^2, PFT = function(z) sin(z)^2,
+                   IRS = function(z) z^2, IRFT = function(z) z^2,
+                   VE = function(z) 100 * (1 - exp(z)),
+                   PRAW = I, IR = I, COR = I, MRAW = I,
+                   RD = I, IRD = I, MD = I, SMD = I)
+  for (measure in names(inverses)) {
+    mr <- local_bubble_regplot_fit(sm = measure)
+    original <- mr
+    expect_silent(bubble(mr, backtransf = TRUE))
+    expect_equal(captured$args$atransf(z), inverses[[measure]](z), info = measure)
+    expect_identical(captured$x, original)
+    expect_identical(mr, original)
+    bubble(mr, backtransf = FALSE, ref = .2, at = z, ylim = c(.1, .5))
+    expect_identical(captured$args$atransf, FALSE)
+    if (meta:::is_single(measure))
+      expect_equal(captured$args$refline, transf(.2, measure), info = measure)
+    else
+      expect_equal(captured$args$refline, .2, info = measure)
+    expect_equal(captured$args$at, z)
+    expect_equal(captured$args$ylim, c(.1, .5))
+  }
+})
+
+test_that("bubble scales automatic labels and exponential coordinates consistently", {
+  captured <- local_bubble_regplot_capture()
+  for (measure in c("PLOGIT", "PLN", "PRAW", "PAS", "PFT", "RD",
+                     "IR", "IRLN", "IRS", "IRFT", "IRD")) {
+    mr <- local_bubble_regplot_fit(sm = measure)
+    if (measure %in% c("IR", "IRLN", "IRS", "IRFT", "IRD"))
+      scale.name <- "irscale"
+    else
+      scale.name <- "pscale"
+    scale <- 100
+    call <- c(list(x = mr, backtransf = TRUE),
+              setNames(list(scale), scale.name))
+    do.call(bubble, call)
+    sm.axis <- measure
+    if (sm.axis == "PFT")
+      sm.axis <- "PAS"
+    else if (sm.axis == "IRFT")
+      sm.axis <- "IRS"
+    expect_equal(captured$args$atransf(c(.1, .3)),
+                 scale * backtransf(c(.1, .3), sm.axis), info = measure)
+    expect_false(any(c("pscale", "irscale", "irunit") %in% names(captured$args)))
+    if (measure %in% c("PLN", "IRLN")) {
+      do.call(bubble, c(call, list(at = c(1, 10, 20), ylim = c(1, 20), ref = .1)))
+      expect_equal(captured$args$at, log(c(.01, .1, .2)))
+      expect_equal(captured$args$ylim, log(c(.01, .2)))
+      expect_equal(captured$args$atransf(captured$args$at), c(1, 10, 20))
+      expect_equal(captured$args$refline, log(.1))
+    }
+    do.call(bubble, c(call, list(atransf = exp, at = c(.1, .2),
+                                ylim = c(.1, .2), ref = .1)))
+    expect_identical(captured$args$atransf, exp)
+    expect_equal(captured$args$at, log(c(.1, .2)))
+    expect_equal(captured$args$ylim, log(c(.1, .2)))
+    expect_equal(captured$args$refline, log(.1))
+  }
+})
+
+test_that("bubble uses denominator-free Freeman-Tukey axes and references", {
+  dat <- local_bubble_regplot_data()
+  models <- list(
+    metaprop(5:22, seq(50, 220, by = 10), data = dat, sm = "PFT",
+              method = "Inverse", method.tau = "DL", null.effect = .2),
+    metarate(5:22, seq(100, 1800, by = 100), data = dat, sm = "IRFT",
+              method.tau = "DL", null.effect = .2))
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  forest.ref <- NULL
+  draw <- meta:::forest_meta_internal
+  testthat::local_mocked_bindings(
+    forest_meta_internal = function(...) {
+      args <- list(...)
+      forest.ref <<- args$ref
+      do.call(draw, args)
+    }, .package = "meta")
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  for (ma in models) {
+    mr <- metareg(ma, ~ bubble_dose + bubble_region)
+    original <- mr
+    if (ma$sm == "PFT") {
+      inverse <- function(z) sin(z)^2
+      forward <- function(z) asin(sqrt(z))
+      harmonic <- "n.harmonic.mean"
+    }
+    else {
+      inverse <- function(z) z^2
+      forward <- sqrt
+      harmonic <- "t.harmonic.mean"
+    }
+    expect_invisible(bubble(mr, backtransf = TRUE, prediction = TRUE))
+    expect_equal(captured$args$atransf(c(.1, .3)), inverse(c(.1, .3)))
+    expect_equal(captured$args$refline, forward(.2))
+    expect_equal(captured$result$yi, as.numeric(mr$yi))
+    changed <- mr
+    changed$.meta$x[[harmonic]] <- 10000
+    bubble(changed, backtransf = TRUE, ref = .1)
+    expect_equal(captured$args$atransf(c(.1, .3)), inverse(c(.1, .3)))
+    expect_equal(captured$args$refline, forward(.1))
+    bubble(mr, backtransf = FALSE, ref = .1)
+    expected.ref <- transf(.1, ma$sm, n = ma$n.harmonic.mean,
+                           time = ma$t.harmonic.mean)
+    expect_equal(captured$args$refline, expected.ref)
+    bubble(mr, atransf = inverse, ref = .1)
+    expect_identical(captured$args$atransf, inverse)
+    expect_equal(captured$args$refline, expected.ref)
+    forest(ma, backtransf = FALSE, ref = .1)
+    expect_equal(captured$args$refline, forest.ref)
+    expect_identical(mr, original)
+  }
+})
+
+test_that("bubble honours custom inverse arguments and explicit atransf with targs", {
+  mr <- local_bubble_regplot_fit(sm = "PLOGIT")
+  mr$.meta$x$func.backtransf <- function(z, offset) plogis(z - offset)
+  mr$.meta$x$args.backtransf <- list(offset = 2)
+  mr$.meta$x$func.transf <- function(z, offset) qlogis(z) + offset
+  mr$.meta$x$args.transf <- list(offset = 2)
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  bubble(mr, pscale = 100, ref = .2)
+  expect_equal(captured$args$atransf(c(-1, 0, 1)), 100 * plogis(c(-1, 0, 1) - 2))
+  expect_equal(captured$args$refline, qlogis(.2) + 2)
+  bubble(mr, pscale = 100, at = c(20, 40), ylim = c(20, 40))
+  expect_equal(captured$args$at, qlogis(c(.2, .4)) + 2)
+  expect_equal(captured$args$ylim, qlogis(c(.2, .4)) + 2)
+  expect_equal(captured$args$atransf(captured$args$at), c(20, 40))
+  custom <- function(z, targs) targs$scale * plogis(z)
+  for (back in c(FALSE, TRUE)) {
+    bubble(mr, backtransf = back, pscale = 1000, atransf = custom,
+           targs = list(scale = 10), ylab = "Custom scale", ref = .2)
+    expect_identical(captured$args$atransf, custom)
+    expect_identical(captured$args$targs, list(scale = 10))
+    expect_equal(captured$args$atransf(c(-1, 0, 1), captured$args$targs),
+                 10 * plogis(c(-1, 0, 1)))
+    expect_identical(captured$args$ylab, "Custom scale")
+    expect_equal(captured$args$refline, qlogis(.2) + 2)
+    expect_equal(captured$result$yi, as.numeric(mr$yi))
+  }
+})
+
+test_that("bubble inherits and overrides the rate unit without converting rates", {
+  dat <- local_bubble_regplot_data()
+  ma <- metarate(5:22, rep(1000, 18), data = dat, sm = "IRLN",
+                 irscale = 1000, irunit = "person-days", method.tau = "DL")
+  mr <- metareg(ma, ~ bubble_dose + bubble_region)
+  captured <- local_bubble_regplot_capture()
+  bubble(mr)
+  expect_identical(captured$args$ylab, "Events per 1000 person-days")
+  bubble(mr, irunit = "person-hours")
+  expect_identical(captured$args$ylab, "Events per 1000 person-hours")
+  expect_equal(captured$args$atransf(c(-4, -2)), 1000 * exp(c(-4, -2)))
+  expect_false("irunit" %in% names(captured$args))
+  expect_identical(mr$.meta$x$irunit, "person-days")
+  for (value in list(42, "", NA_character_, NA, NULL)) {
+    expect_silent(bubble(mr, irunit = value))
+    expect_false("irunit" %in% names(captured$args))
+    expect_equal(captured$args$atransf(-2), 1000 * exp(-2))
+  }
+  for (value in list(character(), c("days", "years"), list("days")))
+    expect_error(bubble(mr, irunit = value), "irunit", fixed = TRUE)
+})
+
+for (scale.name in c("pscale", "irscale")) {
+  test_that(paste("bubble validates scalar numeric", scale.name), {
+    mr <- local_bubble_regplot_fit()
+    captured <- local_bubble_regplot_capture()
+    for (value in list(NA_real_, NaN, numeric(), c(1, 2), "100", TRUE, 1i))
+      expect_error(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))))
+    expect_length(captured$calls, 0)
+  })
+
+  test_that(paste("bubble accepts numeric scaling values and NULL for", scale.name), {
+    if (scale.name == "pscale")
+      measure <- "PLOGIT"
+    else
+      measure <- "IRLN"
+    mr <- local_bubble_regplot_fit(sm = measure)
+    captured <- local_bubble_regplot_capture()
+    for (value in list(.5, 0, -1, Inf, -Inf, NULL)) {
+      expect_silent(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))))
+      if (is.null(value))
+        value <- 1
+      expect_equal(captured$args$atransf(.2), value * backtransf(.2, measure))
+      expect_false(scale.name %in% names(captured$args))
+    }
+  })
+}
 
 test_that("bubble real plots agree with direct regplot results", {
   mr <- local_bubble_regplot_fit(sm = "OR")

@@ -54,7 +54,7 @@ test_that("trimfill IRFT cidprop uses square root threshold transformation", {
                   tf$df.predict, lower.tail = FALSE))
 })
 
-test_that("bubble supports explicit IRFT tick labels and funnel back transforms results", {
+test_that("bubble supports automatic and explicit IRFT tick labels and funnel back transforms results", {
   dat <- data.frame(event = c(2, 5, 8, 12, 18),
                     time = c(30, 40, 35, 50, 45),
                     x = 1:5,
@@ -74,10 +74,8 @@ test_that("bubble supports explicit IRFT tick labels and funnel back transforms 
   expect_invisible(bubble(mr1, backtransf = FALSE))
   expect_invisible(bubble(mr2, atransf = rate.labels,
                           ylab = "Events per 100 time units"))
-  expect_warning(
-    expect_invisible(bubble(mr2, backtransf = TRUE)),
-    "Argument 'backtransf = TRUE' is ignored for this transformation",
-    fixed = TRUE)
+  expect_invisible(bubble(mr1, backtransf = TRUE, irscale = 100))
+  expect_invisible(bubble(mr2, backtransf = TRUE))
   f <- funnel(m, backtransf = TRUE, xlim = c(0, 0.5), ref.triangle = TRUE)
   fc <- funnel(m, type = "contour", backtransf = TRUE, xlim = c(0, 0.5))
   fa <- funnel(m, backtransf = FALSE)

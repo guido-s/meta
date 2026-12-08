@@ -18,6 +18,9 @@
   ylab,
   ref,
   backtransf = x$.meta$x$backtransf,
+  pscale = x$.meta$x$pscale,
+  irscale = x$.meta$x$irscale,
+  irunit = x$.meta$x$irunit,
   cex,
   min.cex = 0.5,
   max.cex = 5,
@@ -54,9 +57,9 @@ for the true effect in a new study should be displayed.}
 
 \item{xlim}{The x-axis limits, on the covariate scale.}
 
-\item{ylim}{The y-axis limits, on the original scale when exponential
-tick-label transformation is active, and on the transformed scale
-otherwise.}
+\item{ylim}{The y-axis limits, on the original scale when automatic
+back-transformation is active, including any scaling by \code{pscale}
+or \code{irscale}, and on the transformed scale otherwise; see Details.}
 
 \item{xlab}{A label for the x-axis.}
 
@@ -67,10 +70,23 @@ otherwise.}
 \code{ref = NA}.}
 
 \item{backtransf}{A logical indicating whether y-axis tick labels should
-be back-transformed; plotting coordinates are unchanged. Exponential
-back-transformations are supported, e.g., odds ratios rather than log
-odds ratios are shown if \code{TRUE}. Explicitly supplying \code{TRUE}
-for an unsupported back-transformation produces a warning.}
+be back-transformed; study and model coordinates are unchanged. For
+example, odds ratios rather than log odds ratios are shown if
+\code{TRUE}. Freeman-Tukey transformations use approximate
+back-transformations; see Details.}
+
+\item{pscale}{A numeric giving scaling factor for printing of
+single event probabilities or risk differences, i.e. if argument
+\code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
+\code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
+
+\item{irscale}{A numeric defining a scaling factor for printing of
+single incidence rates or incidence rate differences, i.e. if
+argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
+\code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
+
+\item{irunit}{A character specifying the time unit used to
+calculate rates, e.g., person-years.}
 
 \item{cex}{Numeric plotting sizes, or \code{"common"}, \code{"fixed"}, or
 \code{"random"}. If omitted or \code{"random"}, sizes are based on the
@@ -88,7 +104,10 @@ for individual studies.}
 \code{21:25}).}
 
 \item{lty}{A named list specifying line types, or a line type for the
-regression line; see \code{\link{meta-formatting}}.}
+regression line; see \code{\link{meta-formatting}}. Numeric codes,
+names (\code{"blank"}, \code{"solid"}, \code{"dashed"}, \code{"dotted"},
+\code{"dotdash"}, \code{"longdash"}, \code{"twodash"}), and custom dash
+patterns as described in \code{\link[graphics]{par}} are accepted.}
 
 \item{lwd}{A named list specifying line widths, or a line width for the
 regression line; see \code{\link{meta-formatting}}.}
@@ -151,15 +170,23 @@ heterogeneity. Both use argument \code{level}.
 
 Argument \code{atransf} supplied through \code{\dots} takes precedence
 over \code{backtransf}. If \code{atransf} is not supplied and
-\code{backtransf = TRUE}, \code{atransf = exp} is used for appropriate
-summary measures in the internal call to \code{\link[metafor]{regplot}}.
+\code{backtransf = TRUE}, tick labels are back-transformed using
+\code{\link{backtransf}} and scaled by \code{pscale} for proportions and
+risk differences, or \code{irscale} for rates and rate differences.
 
-When exponential tick-label transformation is active, supply \code{ylim},
-tick positions in \code{at}, and \code{ref} on the original scale, as in
-\code{\link{forest.meta}}. For example, use \code{at = c(0.5, 1, 2, 4)}
-for ratio labels and \code{ref = 1} for the null effect. Limits and tick
-positions must be positive and finite; values are transformed internally
-using \code{log}.
+With automatic back-transformation, supply \code{ylim} and tick positions
+in \code{at} on the original scale, including any scaling by \code{pscale}
+or \code{irscale}, as in \code{\link{forest.meta}}. For example, use
+\code{at = c(0.02, 0.1, 0.27)} for proportions, or
+\code{at = c(2, 10, 27)} with \code{pscale = 100}. Values are transformed
+internally to the transformed scale and must map to finite values.
+With \code{backtransf = FALSE}, supply transformed-scale coordinates instead.
+
+For Freeman-Tukey transformed proportions (\code{"PFT"}), the PAS inverse
+is used; for Freeman-Tukey transformed rates (\code{"IRFT"}), the IRS
+inverse is used. These denominator-free display scales are approximate
+and do not generally recover the original study proportions or rates.
+Limits and ticks use the corresponding PAS or IRS forward transformation.
 
 Other tick-label transformations can be supplied through \code{atransf},
 for example, \code{atransf = function(z) 1000 * backtransf(z, sm = "PAS")}
@@ -167,20 +194,28 @@ for arcsine-transformed proportions expressed as events per 1000
 observations. An appropriate \code{ylab} should also be supplied.
 For such custom transformations, provide \code{ylim} and \code{at}
 on the transformed scale, since their inverse cannot generally be inferred.
+The exception is explicit \code{atransf = exp}, for which original-scale
+limits and ticks are converted using \code{log}. Automatic scaling is not
+applied when \code{atransf} is supplied explicitly.
 
 Plotting coordinates remain on the transformed scale. For single-outcome
-summary measures, explicit \code{ref} values are supplied on the original
-scale even when tick labels are not back-transformed, as in
-\code{\link{forest.meta}}. Otherwise, when exponential tick-label
-transformation is not active, \code{ref} is on the transformed scale.
-Stored null effects are converted automatically when necessary.
-Argument \code{transf} is ignored with a warning to use \code{atransf}.
+summary measures, explicit \code{ref} values are supplied on the
+untransformed scale, without scaling by \code{pscale} or \code{irscale},
+even when \code{backtransf = FALSE}, as in \code{\link{forest.meta}}.
+For exponential axes, \code{ref} is also supplied on the unscaled
+untransformed scale. Otherwise, \code{ref} is on the transformed scale.
+For Freeman-Tukey transformed proportions (\code{sm = "PFT"}) and
+rates (\code{sm = "IRFT"}), automatic back-transformation uses the arcsine
+(\code{sm = "PAS"} in \code{\link{metaprop}}) or square root
+(\code{sm = "IRS"} in \code{\link{metarate}}) reference conversion,
+respectively. Otherwise, the stored harmonic-mean sample size or
+observation time is used, except for trim-and-fill results, which use
+PAS or IRS. Stored null effects are converted automatically when
+necessary. Argument \code{transf} is ignored with a warning to use
+\code{atransf}.
 
 Deprecated arguments \code{pos.studlab}, \code{offset}, \code{axes},
-\code{box}, \code{pscale}, and \code{irscale} are ignored with a warning.
-For custom tick-label scaling, replace \code{pscale} or \code{irscale}
-with an appropriate \code{atransf} function and specify \code{ylab}
-accordingly, as illustrated above.
+and \code{box} are ignored with a warning.
 
 Bubble sizing follows \code{\link[metafor]{regplot}}. The default uses
 square roots of the weights from the fitted meta-regression, rescaled

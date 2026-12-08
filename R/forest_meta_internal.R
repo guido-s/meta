@@ -622,7 +622,7 @@ forest_meta_internal <- function(
   # Add header line
   #
   if (jama)
-    hcols <- lsel * 2 * length(leftcols)
+    hcols <- lsel * (2 * length(leftcols) - 1)
   else
     hcols <- lsel * 2 * length(leftcols) + 1 + rsel * 2 * length(rightcols)
   #

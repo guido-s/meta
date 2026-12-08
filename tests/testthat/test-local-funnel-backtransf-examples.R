@@ -14,11 +14,20 @@ test_that("bubble plot uses stored null effect for transformed correlations", {
                     x = 1:5)
   m <- metacor(cor, n, data = dat, sm = "ZCOR", null.effect = 0.2)
   mr <- metareg(m, ~ x)
+  args <- NULL
+  regplot <- metafor::regplot
+  testthat::local_mocked_bindings(
+    regplot = function(x, ...) {
+      args <<- list(...)
+      regplot(x, ...)
+    }, .package = "meta")
 
-  pdf(tempfile())
-  on.exit(if (dev.cur() > 1) dev.off())
-  expect_warning(expect_invisible(bubble(mr, backtransf = TRUE)),
-                 "backtransf = TRUE", fixed = TRUE)
+  pdf(NULL)
+  withr::defer(dev.off())
+  expect_silent(expect_invisible(bubble(mr, backtransf = TRUE)))
+  expect_equal(args$atransf(c(-1, 0, 1)), tanh(c(-1, 0, 1)))
+  expect_equal(args$refline, atanh(0.2))
   expect_invisible(bubble(mr, backtransf = FALSE))
-  dev.off()
+  expect_identical(args$atransf, FALSE)
+  expect_equal(args$refline, atanh(0.2))
 })

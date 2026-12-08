@@ -105,6 +105,20 @@ test_that("JAMA rules follow displayed pooled models and both header positions",
   }
 })
 
+test_that("JAMA rules stop at the last left column even with right columns", {
+  x <- jama_lines_fixture()
+  for (leftcols in list("studlab", c("studlab", "w.common", "w.random"))) {
+    captured <- capture_jama_lines(
+      x, leftcols = leftcols, rightcols = c("effect", "ci"),
+      colgap = list(forest.left = "20mm"))
+    expect_true(captured$args$lsel)
+    expect_true(captured$args$rsel)
+    expect_identical(captured$args$leftcols, paste0("col.", leftcols))
+    expect_identical(captured$args$rightcols, c("col.effect", "col.ci"))
+    expect_jama_line_coverage(captured)
+  }
+})
+
 test_that("JAMA rules are absent without left columns or header lines", {
   x <- jama_lines_fixture()
   no.left <- capture_jama_lines(x, leftcols = FALSE, rightcols = FALSE)
@@ -131,15 +145,21 @@ test_that("subgroup JAMA plots retain headers but omit study row rules", {
 })
 
 test_that("non-JAMA header lines still cover the whole plot", {
-  captured <- capture_jama_lines(jama_lines_fixture(), layout = "meta")
-  args <- captured$args
-  expect_false(args$jama)
-  expect_true(args$lsel)
-  expect_true(args$rsel)
-  expect_length(captured$lines$jama, 0)
-  covered <- seq_len(2L * length(args$leftcols) + 1L +
-                      2L * length(args$rightcols))
-  expect_equal(as.integer(unlist(captured$lines$header)), covered)
-  expect_true((2L * length(args$leftcols)) %in% covered)
-  expect_true((2L * length(args$leftcols) + 1L) %in% covered)
+  x <- jama_lines_fixture()
+  for (layout in c("meta", "meta8", "BMJ", "RevMan5")) {
+    for (right in c(FALSE, TRUE)) {
+      captured <- capture_jama_lines(
+        x, layout = layout, leftcols = "studlab",
+        rightcols = if (right) c("effect", "ci") else FALSE)
+      args <- captured$args
+      expect_false(args$jama)
+      expect_true(args$lsel)
+      expect_identical(args$rsel, right)
+      expect_length(captured$lines$jama, 0)
+      covered <- seq_len(if (right) 7L else 3L)
+      expect_equal(as.integer(unlist(captured$lines$header)), covered)
+      expect_true((2L * length(args$leftcols)) %in% covered)
+      expect_true((2L * length(args$leftcols) + 1L) %in% covered)
+    }
+  }
 })

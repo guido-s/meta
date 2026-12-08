@@ -9712,11 +9712,11 @@ forest.meta <- function(x,
     available.left <- col.forestwidth * left.pos
     available.right <- col.forestwidth * (1 - right.pos)
     #
-    if (miss.colgap[["forest.left"]]) {
+    if (calcwidth[["label.left"]] && miss.colgap[["forest.left"]]) {
       colgap$forest.left <- colgap[["forest.left"]] +
         unit.pmax(unit(0, "mm"), width.label.left - available.left)
     }
-    if (miss.colgap[["forest.right"]]) {
+    if (calcwidth[["label.right"]] && miss.colgap[["forest.right"]]) {
       colgap$forest.right <- colgap[["forest.right"]] +
         unit.pmax(unit(0, "mm"), width.label.right - available.right)
     }

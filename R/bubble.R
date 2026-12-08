@@ -18,19 +18,29 @@
 #'   for the true effect in a new study should be displayed.
 #' @param level The level for both confidence and prediction intervals.
 #' @param xlim The x-axis limits, on the covariate scale.
-#' @param ylim The y-axis limits, on the original scale when exponential
-#'   tick-label transformation is active, and on the transformed scale
-#'   otherwise.
+#' @param ylim The y-axis limits, on the original scale when automatic
+#'   back-transformation is active, including any scaling by \code{pscale}
+#'   or \code{irscale}, and on the transformed scale otherwise; see Details.
 #' @param xlab A label for the x-axis.
 #' @param ylab A label for the y-axis.
 #' @param ref A numeric reference value, using the same scale convention as
 #'   \code{\link{forest.meta}}; see Details. No reference line is plotted if
 #'   \code{ref = NA}.
 #' @param backtransf A logical indicating whether y-axis tick labels should
-#'   be back-transformed; plotting coordinates are unchanged. Exponential
-#'   back-transformations are supported, e.g., odds ratios rather than log
-#'   odds ratios are shown if \code{TRUE}. Explicitly supplying \code{TRUE}
-#'   for an unsupported back-transformation produces a warning.
+#'   be back-transformed; study and model coordinates are unchanged. For
+#'   example, odds ratios rather than log odds ratios are shown if
+#'   \code{TRUE}. Freeman-Tukey transformations use approximate
+#'   back-transformations; see Details.
+#' @param pscale A numeric giving scaling factor for printing of
+#'   single event probabilities or risk differences, i.e. if argument
+#'   \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
+#'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
+#' @param irscale A numeric defining a scaling factor for printing of
+#'   single incidence rates or incidence rate differences, i.e. if
+#'   argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
+#'   \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
+#' @param irunit A character specifying the time unit used to
+#'   calculate rates, e.g., person-years.
 #' @param cex Numeric plotting sizes, or \code{"common"}, \code{"fixed"}, or
 #'   \code{"random"}. If omitted or \code{"random"}, sizes are based on the
 #'   fitted model weights. \code{"common"} and \code{"fixed"} use inverse
@@ -43,7 +53,10 @@
 #' @param bg Background colours of plotting symbols (used for \code{pch} in
 #'   \code{21:25}).
 #' @param lty A named list specifying line types, or a line type for the
-#'   regression line; see \code{\link{meta-formatting}}.
+#'   regression line; see \code{\link{meta-formatting}}. Numeric codes,
+#'   names (\code{"blank"}, \code{"solid"}, \code{"dashed"}, \code{"dotted"},
+#'   \code{"dotdash"}, \code{"longdash"}, \code{"twodash"}), and custom dash
+#'   patterns as described in \code{\link[graphics]{par}} are accepted.
 #' @param lwd A named list specifying line widths, or a line width for the
 #'   regression line; see \code{\link{meta-formatting}}.
 #' @param col A named list specifying colours, or colours for study-symbol
@@ -89,15 +102,23 @@
 #'
 #' Argument \code{atransf} supplied through \code{\dots} takes precedence
 #' over \code{backtransf}. If \code{atransf} is not supplied and
-#' \code{backtransf = TRUE}, \code{atransf = exp} is used for appropriate
-#' summary measures in the internal call to \code{\link[metafor]{regplot}}.
+#' \code{backtransf = TRUE}, tick labels are back-transformed using
+#' \code{\link{backtransf}} and scaled by \code{pscale} for proportions and
+#' risk differences, or \code{irscale} for rates and rate differences.
 #'
-#' When exponential tick-label transformation is active, supply \code{ylim},
-#' tick positions in \code{at}, and \code{ref} on the original scale, as in
-#' \code{\link{forest.meta}}. For example, use \code{at = c(0.5, 1, 2, 4)}
-#' for ratio labels and \code{ref = 1} for the null effect. Limits and tick
-#' positions must be positive and finite; values are transformed internally
-#' using \code{log}.
+#' With automatic back-transformation, supply \code{ylim} and tick positions
+#' in \code{at} on the original scale, including any scaling by \code{pscale}
+#' or \code{irscale}, as in \code{\link{forest.meta}}. For example, use
+#' \code{at = c(0.02, 0.1, 0.27)} for proportions, or
+#' \code{at = c(2, 10, 27)} with \code{pscale = 100}. Values are transformed
+#' internally to the transformed scale and must map to finite values.
+#' With \code{backtransf = FALSE}, supply transformed-scale coordinates instead.
+#'
+#' For Freeman-Tukey transformed proportions (\code{"PFT"}), the PAS inverse
+#' is used; for Freeman-Tukey transformed rates (\code{"IRFT"}), the IRS
+#' inverse is used. These denominator-free display scales are approximate
+#' and do not generally recover the original study proportions or rates.
+#' Limits and ticks use the corresponding PAS or IRS forward transformation.
 #'
 #' Other tick-label transformations can be supplied through \code{atransf},
 #' for example, \code{atransf = function(z) 1000 * backtransf(z, sm = "PAS")}
@@ -105,20 +126,28 @@
 #' observations. An appropriate \code{ylab} should also be supplied.
 #' For such custom transformations, provide \code{ylim} and \code{at}
 #' on the transformed scale, since their inverse cannot generally be inferred.
+#' The exception is explicit \code{atransf = exp}, for which original-scale
+#' limits and ticks are converted using \code{log}. Automatic scaling is not
+#' applied when \code{atransf} is supplied explicitly.
 #'
 #' Plotting coordinates remain on the transformed scale. For single-outcome
-#' summary measures, explicit \code{ref} values are supplied on the original
-#' scale even when tick labels are not back-transformed, as in
-#' \code{\link{forest.meta}}. Otherwise, when exponential tick-label
-#' transformation is not active, \code{ref} is on the transformed scale.
-#' Stored null effects are converted automatically when necessary.
-#' Argument \code{transf} is ignored with a warning to use \code{atransf}.
+#' summary measures, explicit \code{ref} values are supplied on the
+#' untransformed scale, without scaling by \code{pscale} or \code{irscale},
+#' even when \code{backtransf = FALSE}, as in \code{\link{forest.meta}}.
+#' For exponential axes, \code{ref} is also supplied on the unscaled
+#' untransformed scale. Otherwise, \code{ref} is on the transformed scale.
+#' For Freeman-Tukey transformed proportions (\code{sm = "PFT"}) and
+#' rates (\code{sm = "IRFT"}), automatic back-transformation uses the arcsine
+#' (\code{sm = "PAS"} in \code{\link{metaprop}}) or square root
+#' (\code{sm = "IRS"} in \code{\link{metarate}}) reference conversion,
+#' respectively. Otherwise, the stored harmonic-mean sample size or
+#' observation time is used, except for trim-and-fill results, which use
+#' PAS or IRS. Stored null effects are converted automatically when
+#' necessary. Argument \code{transf} is ignored with a warning to use
+#' \code{atransf}.
 #'
 #' Deprecated arguments \code{pos.studlab}, \code{offset}, \code{axes},
-#' \code{box}, \code{pscale}, and \code{irscale} are ignored with a warning.
-#' For custom tick-label scaling, replace \code{pscale} or \code{irscale}
-#' with an appropriate \code{atransf} function and specify \code{ylab}
-#' accordingly, as illustrated above.
+#' and \code{box} are ignored with a warning.
 #'
 #' Bubble sizing follows \code{\link[metafor]{regplot}}. The default uses
 #' square roots of the weights from the fitted meta-regression, rescaled
@@ -183,6 +212,10 @@ bubble.metareg <- function(x,
                            ref,
                            #
                            backtransf = x$.meta$x$backtransf,
+                           pscale = x$.meta$x$pscale,
+                           irscale = x$.meta$x$irscale,
+                           irunit = x$.meta$x$irunit,
+                           #
                            cex, min.cex = 0.5, max.cex = 5,
                            pch = 21, bg = "darkgray",
                            #
@@ -220,6 +253,16 @@ bubble.metareg <- function(x,
   #
   chklogical(backtransf)
   #
+  pscale <- replaceNULL(pscale, 1)
+  chknumeric_strict(pscale, length = 1)
+  #
+  irscale <- replaceNULL(irscale, 1)
+  chknumeric_strict(irscale, length = 1)
+  #
+  irunit <- replaceNA(irunit, "")
+  if (!is.null(irunit))
+    chkchar(irunit, length = 1)
+  #
   chknumeric_strict(min.cex, min = 0, zero = TRUE, length = 1, name = "min.cex")
   chknumeric_strict(max.cex, min = 0, zero = TRUE, length = 1, name = "max.cex")
   #
@@ -239,11 +282,6 @@ bubble.metareg <- function(x,
   ignored <- c("pos.studlab", "offset", "axes", "box")
   #
   args <- drop_from_dots(args, ignored, deprecated = TRUE)
-  #
-  args <- drop_from_dots(
-    args, c("pscale", "irscale"), deprecated = TRUE,
-    text.deprecated = "Use argument 'atransf' to scale y-axis tick labels.")
-  #
   args <- drop_from_dots(args, "transf", replace = list(transf = "atransf"))
   #
   # lty
@@ -255,7 +293,33 @@ bubble.metareg <- function(x,
   lty <- lty.list$res
   args <- lty.list$args
   #
-  chknumeric_list(lty, strict = TRUE)
+  lty.names <- c("blank", "solid", "dashed", "dotted", "dotdash",
+                 "longdash", "twodash")
+  #
+  for (i in names(lty)) {
+    value <- lty[[i]]
+    #
+    if (is.numeric(value) && !is.complex(value) && length(value) == 1L &&
+        is.finite(value) && value >= 0) {
+      value <- trunc(value)
+      #
+      if (value > 0) {
+        value <- value %% 6
+        #
+        if (value == 0)
+          value <- 6
+      }
+      #
+      # Use names so regplot() legends do not coerce numeric codes to strings
+      #
+      lty[[i]] <- lty.names[value + 1]
+    }
+    else if (!(is.character(value) && length(value) == 1L && !is.na(value) &&
+               (value %in% lty.names ||
+                grepl("^([1-9A-Fa-f]{2}){1,4}$", value))))
+      stop("Argument 'lty.", i, "' must be a non-negative finite number, ",
+           "a line-type name, or a valid dash pattern.", call. = FALSE)
+  }
   #
   # Line width(s)
   #
@@ -314,6 +378,14 @@ bubble.metareg <- function(x,
          paste(shQuote(covar.names), collapse = ", "), ".", call. = FALSE)
   #
   ma <- x$.meta$x
+  #
+  sm.axis <- ma$sm
+  #
+  if (sm.axis == "PFT")
+    sm.axis <- "PAS"
+  else if (sm.axis == "IRFT")
+    sm.axis <- "IRS"
+  #
   rows <- seq_len(x$k.all)
   #
   if (!is.null(x$subset))
@@ -394,37 +466,40 @@ bubble.metareg <- function(x,
   
   #
   #
-  # (4) Settings for backtransformation, reference line, and x- and y-labels
+  # (4) Settings for back-transformation, reference line, and x- and y-labels
   #
   #
   
-  # Backtransformation
+  # Back-transformation
   #
   axis.transf <- FALSE
   label.backtransf <- FALSE
+  scale <- 1
+  exponential.axis <- FALSE
+  #
   fbt <- ma$func.backtransf
   #
   exponential <- identical(fbt, "exp") || identical(fbt, exp) ||
     (is.null(fbt) && (is_relative_effect(ma$sm) || is_log_effect(ma$sm)))
   #
-  identity <- identical(fbt, "I") || identical(fbt, I) ||
-    (is.null(fbt) && (ma$sm == "" || is_untransformed(ma$sm)))
-  #
   if ("atransf" %in% names(args)) {
     axis.transf <- args$atransf
     label.backtransf <- identical(axis.transf, exp)
+    exponential.axis <- label.backtransf
   }
   else if (backtransf) {
-    if (exponential || identity) {
-      if (exponential)
-        axis.transf <- exp
-      label.backtransf <- TRUE
-    }
-    else if (!missing(backtransf))
-      warning("Argument 'backtransf = TRUE' is ignored for ",
-              "this transformation; ",
-              "y-axis labels remain on the analysis scale.",
-              call. = FALSE)
+    if (is_prop(ma$sm) || ma$sm == "RD")
+      scale <- pscale
+    else if (is_rate(ma$sm) || ma$sm == "IRD")
+      scale <- irscale
+    #
+    axis.transf <- function(z)
+      scale * backtransf(z, sm.axis,
+                         func = ma$func.backtransf,
+                         args = ma$args.backtransf)
+
+    label.backtransf <- TRUE
+    exponential.axis <- exponential
   }
   #
   # Reference line
@@ -436,13 +511,15 @@ bubble.metareg <- function(x,
   #
   chknumeric(ref, length = 1)
   #
-  if (!missing.ref && identical(axis.transf, exp))
+  if (!missing.ref && exponential.axis)
     ref <- log(ref)
   else if ((missing.ref &&
             inherits(ma, c("metacor", "metamean", "metaprop", "metarate"))) ||
            (!missing.ref && is_single(ma$sm))) {
     sm.ref <- ma$sm
-    if (inherits(ma, "trimfill")) {
+    #
+    if (inherits(ma, "trimfill") ||
+        (backtransf && !("atransf" %in% names(args)))) {
       if (sm.ref == "PFT")
         sm.ref <- "PAS"
       else if (sm.ref == "IRFT")
@@ -450,8 +527,8 @@ bubble.metareg <- function(x,
     }
     #
     ref <- transf(ref, sm.ref, n = ma$n.harmonic.mean,
-                   time = ma$t.harmonic.mean,
-                   func = ma$func.transf, args = ma$args.transf)
+                  time = ma$t.harmonic.mean,
+                  func = ma$func.transf, args = ma$args.transf)
   }
   #
   # Labels for x- and y-axis
@@ -463,11 +540,15 @@ bubble.metareg <- function(x,
     #
     xlab <- paste("Covariate", covar.label)
   }
+  #
   if (missing(ylab))
-    ylab <- xlab_meta(ma$sm, label.backtransf,
-                      irunit = ma$irunit, func.transf = ma$func.transf,
-                      func.backtransf = ma$func.backtransf)
-  
+    ylab <- xlab_meta(
+      ma$sm, label.backtransf,
+      pscale = if (is_prop(ma$sm) || ma$sm == "RD") scale else 1,
+      irscale = if (is_rate(ma$sm) || ma$sm == "IRD") scale else 1,
+      irunit = irunit,
+      func.transf = ma$func.transf,
+      func.backtransf = ma$func.backtransf)
   #
   #
   # (5) Create the bubble plot by calling regplot()
@@ -511,32 +592,38 @@ bubble.metareg <- function(x,
       args.regplot$predlim <- xlim
   }
   #
-  if (!missing(ylim)) {
-    if (identical(axis.transf, exp)) {
-      chkvector(ylim)
-      chknumeric_strict(ylim, length = 2, name = "ylim")
+  if (exponential.axis || (backtransf && !("atransf" %in% names(args)))) {
+    axis_forward <- function(value, name) {
+      if (!is.numeric(value) || is.complex(value) || !is.null(dim(value)) ||
+          (name == "ylim" && length(value) != 2L) || any(!is.finite(value)))
+        stop("Argument '", name, "' must contain ",
+             if (name == "ylim") "two finite numeric values." else
+               "finite numeric values.", call. = FALSE)
       #
-      if (any(!is.finite(ylim) | ylim <= 0))
-        stop("Argument 'ylim' must contain two positive finite values ",
-             "when using exponential tick-label transformation.",
+      if (exponential.axis) {
+        if (any(value <= 0))
+          stop("Argument '", name, "' must contain positive values ",
+               "when using exponential tick-label transformation.", call. = FALSE)
+        value <- log(value / scale)
+      }
+      else
+        value <- transf(value / scale, sm.axis,
+                        func = ma$func.transf, args = ma$args.transf)
+      #
+      if (any(!is.finite(value)))
+        stop("Argument '", name, "' must map to finite transformed-scale values.",
              call. = FALSE)
-      #
-      ylim <- log(ylim)
+      value
     }
     #
-    args.regplot$ylim <- ylim
+    if (!missing(ylim))
+      ylim <- axis_forward(ylim, "ylim")
+    if (!is.null(args[["at"]]))
+      args[["at"]] <- axis_forward(args[["at"]], "at")
   }
   #
-  if (identical(axis.transf, exp) && !is.null(args[["at"]])) {
-    at <- args[["at"]]
-    #
-    if (!is.numeric(at) || is.complex(at) || !is.null(dim(at)) ||
-        any(!is.finite(at) | at <= 0))
-      stop("Argument 'at' must contain positive finite numeric values ",
-           "when using exponential tick-label transformation.", call. = FALSE)
-    #
-    args[["at"]] <- log(at)
-  }
+  if (!missing(ylim))
+    args.regplot$ylim <- ylim
   #
   do.call(regplot, modifyList(args.regplot, args, keep.null = TRUE))
 }

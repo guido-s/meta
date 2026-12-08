@@ -28,12 +28,18 @@
   `fill`, while corresponding individual arguments remain supported;
   see `help("meta-formatting")`.
 
-  Arguments `pos.studlab`, `offset`, `axes`, `box`, `pscale`, and `irscale`
-  are deprecated and ignored with a warning. Use `atransf` and `ylab` for
-  custom tick-label scaling.
+  Line types can be specified using numeric codes or names such as `"solid"`,
+  `"dashed"`, and `"blank"`.
 
-  With exponential back-transformation, `ylim`, `at`, and `ref` use the
-  original effect scale, as in `forest.meta()`.
+  Arguments `pos.studlab`, `offset`, `axes`, and `box` are deprecated and
+  ignored with a warning. Use `atransf` and `ylab` for custom tick-label
+  transformations.
+
+  Automatic tick-label back-transformation supports all transformations
+  available in `backtransf()`. Arguments `ylim` and `at` use the
+  untransformed scale, including scaling by `pscale` or `irscale`, as in
+  `forest.meta()`. Freeman-Tukey transformed proportions and rates use
+  approximate arcsine and square-root display scales, respectively.
 
 * `metabin()`: the Mantel-Haenszel method uses a continuity correction when
   only one eligible study remains, either because a single study was
@@ -47,6 +53,12 @@
 * `forest.meta()`: automatically reduce the number of x-axis tick marks when
   their labels would overlap. Tick positions supplied in argument `at` are
   unchanged (issue [#116](https://github.com/guido-s/meta/issues/116)).
+
+  New list elements `label.left` and `label.right` in argument `calcwidth`
+  control whether favour labels below the plot increase the gaps beside the
+  forest panel. Use `calcwidth = list(label.left = FALSE, label.right = FALSE)`
+  to disable these adjustments. The corresponding individual arguments
+  `calcwidth.label.left` and `calcwidth.label.right` are also supported.
 
 * `forest.meta()`, `forest_dims()`: calculate plot dimensions using the
   selected graphics device, resolution, and device settings, implementing
@@ -122,6 +134,9 @@
 
 * `forest.meta()`: fix repeated favour labels when the left and right labels
   below the plot contain different numbers of lines.
+
+  Stop horizontal lines in the JAMA layout at the last left-hand column,
+  rather than extending them into the gap left of the forest plot.
 
   Print p-values for tests of an effect in subgroups under the random effects
   model in the JAMA layout when the test statistic is not printed

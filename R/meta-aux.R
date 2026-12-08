@@ -1556,6 +1556,8 @@ calcwidth_defaults <- function(common, random, overall, subgroup) {
     hetstat = gs("calcwidth.hetstat"),
     tests = gs("calcwidth.tests"),
     subgroup = gs("calcwidth.subgroup"),
+    label.left = gs("calcwidth.label.left"),
+    label.right = gs("calcwidth.label.right"),
     addline = gs("calcwidth.addline"),
     details = gs("calcwidth.details"))
 }
