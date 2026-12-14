@@ -45,10 +45,14 @@ test_that("bubble delegates defaults and invisibly returns the plotting result",
   expect_true(args$ci)
   expect_false(args$pi)
   expect_equal(args$level, 90)
-  expect_equal(args$plim, c(.5, 5))
+  expect_equal(args$plim, c(.5, 3))
   expect_equal(args$pch, 21)
   expect_equal(args$bg, "darkgray")
   expect_identical(args$lty, c("solid", "dashed", "dotted", "solid"))
+  expect_equal(args$lwd, c(3, 1, 1, 2))
+  expect_identical(args$lcol, rep("black", 3))
+  expect_identical(args$shade, c("gray85", "gray95"))
+  expect_true(all(grDevices::col2rgb(args$shade, alpha = TRUE)["alpha", ] == 255))
   expect_false(args$label)
   expect_equal(args$labsize, .8)
   expect_true(is.null(args$psize))
@@ -228,6 +232,49 @@ test_that("bubble legends draw with default, numeric, and character line types",
                      list(lty = "blank", ci = 2, predict = "1343", ref = 0)))
       expect_s3_class(bubble(mr, legend = TRUE, prediction = prediction,
                             lty = lty), "regplot")
+})
+
+test_that("bubble uses opaque bands and the native reference-line colour", {
+  mr <- local_bubble_regplot_fit()
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  bands <- references <- list()
+  polygon <- graphics::polygon
+  abline <- graphics::abline
+  testthat::local_mocked_bindings(
+    polygon = function(...) {
+      bands[[length(bands) + 1L]] <<- list(...)
+      polygon(...)
+    },
+    abline = function(...) {
+      references[[length(references) + 1L]] <<- list(...)
+      abline(...)
+    }, .package = "metafor")
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+
+  for (prediction in c(FALSE, TRUE)) {
+    bands <- references <- list()
+    expect_invisible(bubble(mr, prediction = prediction, legend = TRUE, ref = 0))
+    expect_identical(captured$args$shade, c("gray85", "gray95"))
+    expect_identical(vapply(bands, function(x) x$col, character(1)),
+                     if (prediction) c("gray95", "gray85") else "gray85")
+    expect_length(references, 1)
+    reference <- references[[1]]
+    expect_equal(reference$lwd, 2)
+    references <- list()
+    metafor::regplot(mr, mod = "bubble_dose", refline = 0, pi = prediction)
+    expect_identical(reference$col, references[[1]]$col)
+  }
+  for (colour in list("red", NA_character_, NULL)) {
+    references <- list()
+    expect_invisible(bubble(mr, col = list(ref = colour), prediction = TRUE,
+                            legend = TRUE, ref = 0))
+    if (is.null(colour))
+      expect_identical(references[[1]]$col, reference$col)
+    else
+      expect_identical(references[[1]]$col, colour)
+  }
+  expect_error(bubble(mr, col = list(ci = NULL)), "col.ci", fixed = TRUE)
 })
 
 test_that("bubble retains legacy styling but warns and drops removed arguments", {
@@ -863,7 +910,7 @@ test_that("bubble real plots agree with direct regplot results", {
                             studlab = TRUE))
     observed <- captured$result
     reference <- direct(mr, mod = column, pred = TRUE, ci = TRUE, pi = TRUE,
-                        atransf = exp, psize = "seinv", plim = c(.5, 5),
+                        atransf = exp, psize = "seinv", plim = c(.5, 3),
                         slab = mr$data$.studlab, label = TRUE, labsize = .8,
                         pch = 21, bg = "darkgray", level = 100 * mr$.meta$level.ma)
     expect_s3_class(observed, "regplot")

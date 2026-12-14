@@ -23,7 +23,7 @@
   irunit = x$.meta$x$irunit,
   cex,
   min.cex = 0.5,
-  max.cex = 5,
+  max.cex = 3,
   pch = 21,
   bg = "darkgray",
   lty = NULL,
@@ -75,14 +75,14 @@ example, odds ratios rather than log odds ratios are shown if
 \code{TRUE}. Freeman-Tukey transformations use approximate
 back-transformations; see Details.}
 
-\item{pscale}{A numeric giving scaling factor for printing of
-single event probabilities or risk differences, i.e. if argument
-\code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
+\item{pscale}{A numeric scaling factor for printing single event
+probabilities or risk differences when the summary measure of the
+original meta-analysis is \code{"PLOGIT"}, \code{"PLN"},
 \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
 
 \item{irscale}{A numeric defining a scaling factor for printing of
-single incidence rates or incidence rate differences, i.e. if
-argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
+single incidence rates or incidence rate differences when the summary
+measure of the original meta-analysis is \code{"IR"}, \code{"IRLN"},
 \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
 
 \item{irunit}{A character specifying the time unit used to

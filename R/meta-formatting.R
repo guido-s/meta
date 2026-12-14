@@ -102,20 +102,25 @@
 #' \bold{Setting} \tab \bold{Description} \tab \bold{Bubble default} \cr
 #' \code{col.col} \tab Bubble border \tab \code{"black"} \cr
 #' \code{col.line} \tab Regression line \tab \code{"black"} \cr
-#' \code{col.ref} \tab Reference line \tab \code{"lightgray"} \cr
-#' \code{col.ci} \tab Confidence-interval lines \tab \code{"gray40"} \cr
-#' \code{col.predict} \tab Prediction-interval lines \tab \code{"gray60"} \cr
+#' \code{col.ci} \tab Confidence-interval lines \tab \code{"black"} \cr
+#' \code{col.predict} \tab Prediction-interval lines \tab \code{"black"} \cr
+#' \code{col.ref} \tab Reference line \tab \code{NULL} \cr
 #' \code{lty.lty} \tab Regression line type \tab \code{1} \cr
-#' \code{lty.ref} \tab Reference line type \tab \code{1} \cr
 #' \code{lty.ci} \tab Confidence-interval line type \tab \code{2} \cr
 #' \code{lty.predict} \tab Prediction-interval line type \tab \code{3} \cr
-#' \code{lwd.lwd} \tab Regression line width \tab \code{1} \cr
-#' \code{lwd.ref} \tab Reference line width \tab \code{1} \cr
+#' \code{lty.ref} \tab Reference line type \tab \code{1} \cr
+#' \code{lwd.lwd} \tab Regression line width \tab \code{3} \cr
 #' \code{lwd.ci} \tab Confidence-interval line width \tab \code{1} \cr
 #' \code{lwd.predict} \tab Prediction-interval line width \tab \code{1} \cr
-#' \code{fill.ci} \tab Confidence-interval fill \tab \code{adjustcolor("gray50", 0.25)} \cr
-#' \code{fill.predict} \tab Prediction-interval fill \tab \code{adjustcolor("gray50", 0.10)}
+#' \code{lwd.ref} \tab Reference line width \tab \code{2} \cr
+#' \code{fill.ci} \tab Confidence-interval fill \tab \code{"gray85"} \cr
+#' \code{fill.predict} \tab Prediction-interval fill \tab \code{"gray95"}
 #' }
+#' 
+#' The default \code{col.ref = NULL} uses the reference-line colour selected
+#' by \code{\link[metafor]{regplot}}. The default interval fills are opaque,
+#' so the confidence-band colour is unchanged when prediction intervals
+#' are displayed.
 #' }
 #'
 #' \subsection{Tests (test.*)}{

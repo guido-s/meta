@@ -108,12 +108,16 @@ chkcolor <- function(x, length = 0, name = NULL, one = FALSE) {
          call. = FALSE)
 }
 
-chkcolor_list <- function(x, length = list(), one = FALSE) {
+chkcolor_list <- function(x, length = list(), one = FALSE,
+                          NULL.ok = character()) {
   name <- deparse(substitute(x))
   #
   chklogical(one)
   #
   for (i in names(x)) {
+    if (is.null(x[[i]]) && i %in% NULL.ok)
+      next
+    #
     length.i <- 0
     if (i %in% names(length))
       length.i <- length[[i]]

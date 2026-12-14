@@ -1546,9 +1546,9 @@ col_defaults <- function(x, class = "meta") {
     res <- list(
       col = "black",
       line = "black",
-      ref = "lightgray",
-      ci = "gray40",
-      predict = "gray60")
+      ci = "black",
+      predict = "black",
+      ref = NULL)
   }
   #
   res
@@ -1913,8 +1913,8 @@ fill_defaults <- function(class = "meta") {
   }
   else if (class == "metareg") {
     res <- list(
-      ci = adjustcolor("gray50", alpha.f = 0.25),
-      predict = adjustcolor("gray50", alpha.f = 0.10))
+      ci = "gray85",
+      predict = "gray95")
   }
 }
 
@@ -1970,9 +1970,9 @@ lty_defaults <- function(class = "meta") {
   else if (class == "metareg") {
     list(
       lty = 1,
-      ref = 1,
       ci = 2,
-      predict = 3)
+      predict = 3,
+      ref = 1)
   }
 }
 
@@ -1985,10 +1985,10 @@ lwd_defaults <- function(class = "meta") {
   }
   else if (class == "metareg") {
     list(
-      lwd = 1,
-      ref = 1,
+      lwd = 3,
       ci = 1,
-      predict = 1)
+      predict = 1,
+      ref = 2)
   }
 }
 

@@ -31,13 +31,13 @@
 #'   example, odds ratios rather than log odds ratios are shown if
 #'   \code{TRUE}. Freeman-Tukey transformations use approximate
 #'   back-transformations; see Details.
-#' @param pscale A numeric giving scaling factor for printing of
-#'   single event probabilities or risk differences, i.e. if argument
-#'   \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
+#' @param pscale A numeric scaling factor for printing single event
+#'   probabilities or risk differences when the summary measure of the
+#'   original meta-analysis is \code{"PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
 #' @param irscale A numeric defining a scaling factor for printing of
-#'   single incidence rates or incidence rate differences, i.e. if
-#'   argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
+#'   single incidence rates or incidence rate differences when the summary
+#'   measure of the original meta-analysis is \code{"IR"}, \code{"IRLN"},
 #'   \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
 #' @param irunit A character specifying the time unit used to
 #'   calculate rates, e.g., person-years.
@@ -216,7 +216,7 @@ bubble.metareg <- function(x,
                            irscale = x$.meta$x$irscale,
                            irunit = x$.meta$x$irunit,
                            #
-                           cex, min.cex = 0.5, max.cex = 5,
+                           cex, min.cex = 0.5, max.cex = 3,
                            pch = 21, bg = "darkgray",
                            #
                            lty = NULL,
@@ -341,9 +341,10 @@ bubble.metareg <- function(x,
   col <- col.list$res
   args <- col.list$args
   #
-  chkcolor_list(col, length = list(line = 1, ref = 1, ci = 1, predict = 1))
+  chkcolor_list(col, length = list(line = 1, ref = 1, ci = 1, predict = 1),
+                NULL.ok = "ref")
   #
-  # fill
+  # Fill colours
   #
   fill.list <- merge_legacy(fill, args, fill_defaults(class = "metareg"),
                             NA_as_char = TRUE, check_unknown = TRUE)
@@ -549,12 +550,13 @@ bubble.metareg <- function(x,
       irunit = irunit,
       func.transf = ma$func.transf,
       func.backtransf = ma$func.backtransf)
+
   #
   #
   # (5) Create the bubble plot by calling regplot()
   #
   #
-  
+
   args.regplot <-
     list(x = x,
          mod = covariate, pred = pred, ci = ci, pi = prediction,
