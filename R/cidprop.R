@@ -628,8 +628,7 @@ print.cidprop <- function(x,
     catmeth(x$x,
             FALSE, FALSE, TRUE, FALSE, TRUE,
             #
-            func.transf = x$x$func.transf, backtransf = FALSE,
-            func.backtransf = x$x$func.backtransf,
+            backtransf = FALSE,
             #
             big.mark = "", digits = 2,
             digits.tau = gs("digits.tau"),

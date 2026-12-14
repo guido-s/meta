@@ -1230,7 +1230,7 @@ forest.meta <- function(x,
   #   forest().
   #
   # Extract and drop hidden arguments before `args <- args[[1]]` below can
-  # overwrite `args`.
+  # overwrite `args`
   #
   measure.only <- isTRUE(args[[".measure.only"]])
   call <- if (is.null(args[[".call"]])) environment() else args[[".call"]]
@@ -5754,7 +5754,6 @@ forest.meta <- function(x,
           catmeth(x.details,
                   common, random, prediction, overall, overall.hetstat,
                   #
-                  func.transf = x$func.transf,
                   backtransf = backtransf, func.backtransf = fbt,
                   #
                   big.mark = big.mark, digits = digits[["digits"]],
@@ -5770,7 +5769,6 @@ forest.meta <- function(x,
           catmeth(x.details,
                   common, random, prediction, overall, overall.hetstat,
                   #
-                  func.transf = x$func.transf,
                   backtransf = backtransf, func.backtransf = fbt,
                   #
                   big.mark = big.mark, digits = digits[["digits"]],
@@ -9298,7 +9296,8 @@ forest.meta <- function(x,
                "same as number of additional columms in argument 'rightcols'.")
       }
     else
-      digits$addcols.right <- rep(digits[["addcols.right"]], length(rightcols.new))
+      digits$addcols.right <-
+        rep(digits[["addcols.right"]], length(rightcols.new))
     #
     if (by) {
       for (i in seq_along(rightcols.new)) {
@@ -9310,7 +9309,12 @@ forest.meta <- function(x,
                  digits[["addcols.right"]][i],
                  digits[["tau2"]], digits[["tau"]], digits[["I2"]],
                  all.prd,
-                 n.com.w, n.ran.w, n.prd.w, n.stat.w)
+                 n.com.w, n.ran.w, n.prd.w, n.stat.w,
+                 digits.Q = digits[["Q"]],
+                 digits.pval.Q = digits[["pval.Q"]],
+                 zero.pval = zero.pval,
+                 JAMA.pval = JAMA.pval,
+                 scientific.pval = scientific.pval)
         #
         cols.new[[col.i$colname]] <- col.i$format_var
         #
@@ -9339,7 +9343,12 @@ forest.meta <- function(x,
                  digits[["addcols.left"]][i],
                  digits[["tau2"]], digits[["tau"]], digits[["I2"]],
                  all.prd,
-                 n.com.w, n.ran.w, n.prd.w, n.stat.w)
+                 n.com.w, n.ran.w, n.prd.w, n.stat.w,
+                 digits.Q = digits[["Q"]],
+                 digits.pval.Q = digits[["pval.Q"]],
+                 zero.pval = zero.pval,
+                 JAMA.pval = JAMA.pval,
+                 scientific.pval = scientific.pval)
         #
         cols.new[[col.i$colname]] <- col.i$format_var
         #
@@ -9368,7 +9377,12 @@ forest.meta <- function(x,
                  notavail.digits.addcols.right, lab.NA, big.mark,
                  digits[["addcols.right"]][i],
                  digits[["tau2"]], digits[["tau"]], digits[["I2"]],
-                 all.prd)
+                 all.prd,
+                 digits.Q = digits[["Q"]],
+                 digits.pval.Q = digits[["pval.Q"]],
+                 zero.pval = zero.pval,
+                 JAMA.pval = JAMA.pval,
+                 scientific.pval = scientific.pval)
         #
         cols.new[[col.i$colname]] <- col.i$format_var
         #
@@ -9394,8 +9408,14 @@ forest.meta <- function(x,
                  rob[["rob"]], dataset1, dataset2, data.pooled,
                  n.com, n.ran, n.prd,
                  notavail.digits.addcols.left, lab.NA, big.mark,
-                 digits[["addcols.left"]][i], digits[["tau2"]], digits[["tau"]], digits[["I2"]],
-                 all.prd)
+                 digits[["addcols.left"]][i],
+                 digits[["tau2"]], digits[["tau"]], digits[["I2"]],
+                 all.prd,
+                 digits.Q = digits[["Q"]],
+                 digits.pval.Q = digits[["pval.Q"]],
+                 zero.pval = zero.pval,
+                 JAMA.pval = JAMA.pval,
+                 scientific.pval = scientific.pval)
         #
         cols.new[[col.i$colname]] <- col.i$format_var
         #
@@ -9414,6 +9434,40 @@ forest.meta <- function(x,
                     fcs, fontfamily,
                     n.com, n.ran, n.prd)
       }
+    }
+  }
+  #
+  # Add blanks for metacum() or metainf() objects
+  #
+  if (metacum || metainf) {
+    prediction.rows <- which(col.forest$type == "predict")
+    prediction.labels <- prediction.rows + 1L
+    #
+    blank.cols <-
+      paste0("col.",
+             c("pval", "statistic",
+               "Q", "df.Q", "pval.Q", "tau2", "tau", "I2",
+               "TE", "seTE", "effect"))
+    #
+    blank.cols <- union(blank.cols, names(cols.new))
+    #
+    for (i in intersect(blank.cols, names(cols))) {
+      for (j in prediction.labels) {
+        cols[[i]]$labels[[j]]$label <- ""
+        cols.calc[[i]]$labels[[j]]$label <- ""
+      }
+      #
+      if (i %in% names(cols.new))
+        cols.new[[i]][prediction.rows] <- ""
+    }
+    #
+    # Combined columns retain the prediction interval, but not an estimate
+    #
+    for (j in prediction.labels) {
+      cols[["col.effect.ci"]]$labels[[j]]$label <-
+        cols[["col.ci"]]$labels[[j]]$label
+      cols.calc[["col.effect.ci"]]$labels[[j]]$label <-
+        cols.calc[["col.ci"]]$labels[[j]]$label
     }
   }
   #

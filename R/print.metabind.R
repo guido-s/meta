@@ -161,7 +161,7 @@ print.metabind <- function(x,
   #
   replace_args <- list()
   #
-  args <- drop_from_dots(args, drop_args, replace_args)
+  args <- drop_from_list(args, drop_args, replace_args)
   #
   missing.common <- missing(common)
   missing.random <- missing(random)

@@ -281,8 +281,8 @@ bubble.metareg <- function(x,
   #
   ignored <- c("pos.studlab", "offset", "axes", "box")
   #
-  args <- drop_from_dots(args, ignored, deprecated = TRUE)
-  args <- drop_from_dots(args, "transf", replace = list(transf = "atransf"))
+  args <- drop_from_list(args, ignored, deprecated = TRUE)
+  args <- drop_from_list(args, "transf", replace = list(transf = "atransf"))
   #
   # lty
   #

@@ -348,7 +348,7 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
   #
   #
   
-  res.i <- matrix(NA, ncol = 31, nrow = k.all)
+  res.i <- matrix(NA, ncol = 34, nrow = k.all)
   add.i <- matrix(NA, ncol = 3, nrow = k.all)
   #
   for (i in seq_len(k.all)) {
@@ -691,7 +691,10 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
                       m$k.TE,                                        # 28
                       replaceNULL(m$k.MH),                           # 29
                       NA,                                            # 30
-                      NA                                             # 31
+                      NA,                                            # 31
+                      replaceNULL(m$Q)[1],                           # 32
+                      replaceNULL(m$df.Q)[1],                        # 33
+                      replaceNULL(m$pval.Q)[1]                       # 34
       )
     }
     #
@@ -750,7 +753,10 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
                       m$k.TE,                                        # 28
                       replaceNULL(m$k.MH),                           # 29
                       prop.cid.below.null,                           # 30
-                      prop.cid.above.null                            # 31
+                      prop.cid.above.null,                           # 31
+                      replaceNULL(m$Q)[1],                           # 32
+                      replaceNULL(m$df.Q)[1],                        # 33
+                      replaceNULL(m$pval.Q)[1]                       # 34
       )
     }
   }
@@ -795,6 +801,10 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
   #
   prop.cid.below.null <- res.i[, 30]
   prop.cid.above.null <- res.i[, 31]
+  #
+  Q.i <- res.i[, 32]
+  df.Q.i <- res.i[, 33]
+  pval.Q.i <- res.i[, 34]
   #
   method.tau.ci <- replaceNULL(unique(add.i[add.i[, 1] != "", 1]), "")
   sign.lower.tau.i <- replaceNULL(unique(add.i[add.i[, 2] != "", 2]), "")
@@ -911,6 +921,10 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
               sign.lower.tau = sign.lower.tau.i,
               sign.upper.tau = sign.upper.tau.i,
               #
+              Q = Q.i,
+              df.Q = df.Q.i,
+              pval.Q = pval.Q.i,
+              #
               I2 = I2.i,
               lower.I2 = lower.I2.i,
               upper.I2 = upper.I2.i,
@@ -952,6 +966,7 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
               #
               backtransf = x$backtransf,
               func.backtransf = x$func.backtransf,
+              args.backtransf = x$args.backtransf,
               #
               level = x$level.ma,
               level.ma = x$level.ma,
@@ -999,6 +1014,9 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
               prop.cid.above.null.pooled = prop.cid.above.null.pooled,
               #
               Q.pooled = x$Q,
+              df.Q.pooled = x$df.Q,
+              pval.Q.pooled = x$pval.Q,
+              #
               Q.Cochrane = x$Q.Cochrane,
               #
               tau2.pooled = tau2.pooled,
@@ -1037,6 +1055,18 @@ metacum.meta <- function(x, pooled, sortvar, prediction, overall = x$overall,
               x = x,
               #
               call = match.call())
+  #
+  # Keep information on order of studies (argument 'sortvar')
+  #
+  if (!is.null(res$x$data)) {
+    rows <- seq_len(nrow(res$x$data))
+    #
+    if (!is.null(x$subset))
+      rows <- rows[x$subset]
+    #
+    res$x$data$.order <- NA_integer_
+    res$x$data$.order[rows[o]] <- seq_along(o)
+  }
   #
   # Drop unnecessary list elements
   #

@@ -196,8 +196,22 @@ forest.metacum <- function(x,
   layout <- setchar(layout, c(gs("layout4forest"), "subgroup"), length = 1)
   #
   common <- x$pooled == "common"
+  random <- x$pooled == "random"
   #
   k.all <- length(x$TE)
+  #
+  # Get rid of warning 'no visible binding for global variable'
+  #
+  .order <- NULL
+  #
+  # Recover original data in sequential-result order
+  #
+  data <- x$x$data
+  #
+  if (!is.null(data) && isCol(data, ".order"))
+    data <- data |> filter(!is.na(.order)) |> arrange(.order)
+  else
+    data <- NULL
   #
   # Drop internally used arguments from '...'
   #
@@ -210,7 +224,14 @@ forest.metacum <- function(x,
   replace_args <- list(col.study = "col", col.square = "col.bg",
                        col.square.lines = "col.border")
   #
-  args <- drop_from_dots(list(...), drop_args, replace_args)
+  args <- drop_from_list(list(...), drop_args, replace_args)
+  #
+  args <- drop_from_list(
+    args,
+    c("test.subgroup", "test.subgroup.common", "test.subgroup.random",
+      "test.effect.subgroup", "test.effect.subgroup.common",
+      "test.effect.subgroup.random"),
+    text.ignored = "as it is not applicable")
   #
   if (!missing(prediction))
     prediction <- catch(enquo(prediction), x)
@@ -224,9 +245,26 @@ forest.metacum <- function(x,
   #
   chklogical(overall)
   #
-  just.addcols <- "right"
-  #
   type <- setchar(type, c("square", "diamond", "circle", "squarediamond"))
+  #
+  # Print information on statistical tests
+  #
+  test <- args[["test"]]
+  #
+  if (!is.null(test)) {
+    test <- drop_from_list(
+      test,
+      c("overall", "overall.common", "overall.random"),
+      listname = "test")
+    #
+    test <- drop_from_list(
+      test,
+      names(test),
+      listname = "test",
+      text.ignored = "as it is not applicable")
+  }
+  #
+  args[["test"]] <- NULL
   #
   # Define colours
   #
@@ -331,6 +369,8 @@ forest.metacum <- function(x,
   digits <- digitss$digits
   digits.pval <- digitss$pval
   digits.stat <- digitss$stat
+  digits.Q <- digitss$Q
+  digits.pval.Q <- digitss$pval.Q
   digits.tau2 <- digitss$tau2
   digits.tau <- digitss$tau
   digits.I2 <- digitss$I2
@@ -340,6 +380,8 @@ forest.metacum <- function(x,
   chknumeric(digits, min = 0, length = 1)
   chknumeric(digits.pval, min = 0, length = 1)
   chknumeric(digits.stat, min = 0, length = 1)
+  chknumeric(digits.Q, min = 0, length = 1)
+  chknumeric(digits.pval.Q, min = 0, length = 1)
   chknumeric(digits.tau2, min = 0, length = 1)
   chknumeric(digits.tau, min = 0, length = 1)
   chknumeric(digits.I2, min = 0, length = 1)
@@ -512,6 +554,13 @@ forest.metacum <- function(x,
   pval <- c(x$pval, if (overall) x$pval.pooled)
   statistic <- c(x$statistic, if (overall) x$statistic.pooled)
   #
+  Q <- c(replaceNULL(x[["Q"]], rep(NA_real_, k.all)),
+         if (overall) replaceNULL(x[["Q.pooled"]])[1])
+  df.Q <- c(replaceNULL(x[["df.Q"]], rep(NA_real_, k.all)),
+            if (overall) replaceNULL(x[["df.Q.pooled"]])[1])
+  pval.Q <- c(replaceNULL(x[["pval.Q"]], rep(NA_real_, k.all)),
+              if (overall) replaceNULL(x[["pval.Q.pooled"]])[1])
+  #
   tau2 <- c(x$tau2, if (overall) x$tau2.pooled)
   tau <- c(x$tau, if (overall) x$tau.pooled)
   I2 <- c(x$I2, if (overall) x$I2.pooled)
@@ -528,15 +577,7 @@ forest.metacum <- function(x,
   prop.cid.above.null <-
     c(x$prop.cid.above.null, if (overall) x$prop.cid.above.null.pooled)
   #
-  # Format statistics
-  #
-  pval <- formatPT(pval, digits = digits.pval, lab.NA = lab.NA)
-  statistic <- formatN(statistic, digits = digits.stat, lab.NA = lab.NA,
-                       big.mark = big.mark)
-  tau2 <- formatPT(tau2, digits = digits.tau2, lab.NA = lab.NA)
-  tau <- formatPT(tau, digits = digits.tau, lab.NA = lab.NA)
-  #
-  I2 <- percent_label(I2, "", digits.I2, formatN, lab.NA = lab.NA)
+  # Format confidence intervals and probabilities
   #
   if (print.tau2.ci) {
     tau2.ci <-
@@ -574,6 +615,15 @@ forest.metacum <- function(x,
     #
     statistic.pooled <- statistic[length(statistic)]
     statistic <- statistic[-length(statistic)]
+    #
+    Q.pooled <- Q[length(Q)]
+    Q <- Q[-length(Q)]
+    #
+    df.Q.pooled <- df.Q[length(df.Q)]
+    df.Q <- df.Q[-length(df.Q)]
+    #
+    pval.Q.pooled <- pval.Q[length(pval.Q)]
+    pval.Q <- pval.Q[-length(pval.Q)]
     #
     tau2.pooled <- tau2[length(tau2)]
     tau2 <- tau2[-length(tau2)]
@@ -621,8 +671,7 @@ forest.metacum <- function(x,
     catmeth(x.tmp,
             x$common, x$random, any(prediction), overall, TRUE,
             #
-            func.transf = x$func.transf,
-            backtransf = backtransf, func.backtransf = x$func.backtransf,
+            backtransf = backtransf,
             #
             big.mark = big.mark, digits = digits,
             digits.tau = digits.tau,
@@ -692,10 +741,20 @@ forest.metacum <- function(x,
       matrix(c(rep(TRUE, k.all), prediction),
              ncol = k.all, byrow = TRUE))
     #
-    m <- metagen(TE[sel.pred], seTE[sel.pred],
-                 lower = lower[sel.pred],
-                 upper = upper[sel.pred],
-                 studlab = studlab[sel.pred],
+    if (!is.null(data)) {
+      data <- data[rep(seq_len(k.all), each = 2L), , drop = FALSE]
+      data[rep(c(FALSE, TRUE), k.all), ] <- NA
+      data <- data[sel.pred, , drop = FALSE]
+    }
+    #
+    m <- metagen(TE = !!TE[sel.pred], seTE = !!seTE[sel.pred],
+                 lower = !!lower[sel.pred], upper = !!upper[sel.pred],
+                 studlab = !!studlab[sel.pred],
+                 #
+                 data = data,
+                 keepdata = TRUE,
+                 #
+                 approx.TE = "", approx.seTE = "",
                  #
                  common = common, random = !common,
                  prediction = any(prediction),
@@ -705,10 +764,11 @@ forest.metacum <- function(x,
                  transf = TRUE,
                  backtransf = backtransf,
                  func.backtransf = x$func.backtransf,
+                 args.backtransf = x$args.backtransf,
                  #
                  pscale = x$pscale, irscale = x$irscale, irunit = x$irunit,
                  #
-                 level = x$level,
+                 level = x$level, level.ci = !!x$level,
                  level.ma = x$level.ma,
                  level.predict = x$level.predict,
                  level.hetstat = x$level.hetstat,
@@ -740,26 +800,38 @@ forest.metacum <- function(x,
     }
     #
     m$pval <- as.vector(
-      matrix(c(pval, rep("", k.all)),
+      matrix(c(pval, rep(NA, k.all)),
              ncol = k.all, byrow = TRUE))[sel.pred]
     #
     m$statistic <- as.vector(
-      matrix(c(statistic, rep("", k.all)),
+      matrix(c(statistic, rep(NA, k.all)),
              ncol = k.all, byrow = TRUE))[sel.pred]
     #
-    m$tau2 <- as.vector(matrix(c(tau2, rep("", k.all)),
+    m$Q <- as.vector(
+      matrix(c(Q, rep(NA, k.all)),
+             ncol = k.all, byrow = TRUE))[sel.pred]
+    #
+    m$df.Q <- as.vector(
+      matrix(c(df.Q, rep(NA, k.all)),
+             ncol = k.all, byrow = TRUE))[sel.pred]
+    #
+    m$pval.Q <- as.vector(
+      matrix(c(pval.Q, rep(NA, k.all)),
+             ncol = k.all, byrow = TRUE))[sel.pred]
+    #
+    m$tau2 <- as.vector(matrix(c(tau2, rep(NA, k.all)),
                                ncol = k.all, byrow = TRUE))[sel.pred]
     if (print.tau2.ci)
       m$tau2.ci <- as.vector(matrix(c(tau2.ci, rep("", k.all)),
                                     ncol = k.all, byrow = TRUE))[sel.pred]
     #
-    m$tau <- as.vector(matrix(c(tau, rep("", k.all)),
+    m$tau <- as.vector(matrix(c(tau, rep(NA, k.all)),
                               ncol = k.all, byrow = TRUE))[sel.pred]
     if (print.tau.ci)
       m$tau.ci <- as.vector(matrix(c(tau.ci, rep("", k.all)),
                                    ncol = k.all, byrow = TRUE))[sel.pred]
     #
-    m$I2 <- as.vector(matrix(c(I2, rep("", k.all)),
+    m$I2 <- as.vector(matrix(c(I2, rep(NA, k.all)),
                              ncol = k.all, byrow = TRUE))[sel.pred]
       
     if (print.I2.ci)
@@ -776,17 +848,13 @@ forest.metacum <- function(x,
         matrix(c(prop.cid.above.null, rep("", k.all)),
                ncol = k.all, byrow = TRUE))[sel.pred]
     #
-    type.study <- rep(c(type, "predict"), k.all)[sel.pred]
+    type.study <- interleave_prediction_rows(type, "predict", k.all, sel.pred)
     #
-    if (!is.null(col.bg))
-      col.bg <- as.vector(
-        matrix(c(rep(col.bg, k.all), rep(col.bg.predict, k.all)),
-               ncol = k.all, byrow = TRUE))[sel.pred]
-    #
-    if (!is.null(col.border))
-      col.border <- as.vector(
-        matrix(c(rep(col.border, k.all), rep(col.border.predict, k.all)),
-               ncol = k.all, byrow = TRUE))[sel.pred]
+    col <- interleave_prediction_rows(col, k = k.all, sel = sel.pred)
+    col.bg <- interleave_prediction_rows(col.bg, col.bg.predict,
+                                         k.all, sel.pred)
+    col.border <- interleave_prediction_rows(col.border, col.border.predict,
+                                             k.all, sel.pred)
   }
   #
   else {
@@ -798,9 +866,12 @@ forest.metacum <- function(x,
     #
     studlab <- x$studlab
     #
-    m <- metagen(TE, seTE,
-                 lower = lower, upper = upper,
-                 studlab = studlab,
+    m <- metagen(TE = !!TE, seTE = !!seTE,
+                 lower = !!lower, upper = !!upper,
+                 studlab = !!studlab,
+                 #
+                 data = data,
+                 keepdata = TRUE,
                  #
                  common = common, random = !common,
                  prediction = any(prediction),
@@ -811,12 +882,13 @@ forest.metacum <- function(x,
                  transf = TRUE,
                  backtransf = backtransf,
                  func.backtransf = x$func.backtransf,
+                 args.backtransf = x$args.backtransf,
                  #
                  null.effect = x$null.effect,
                  #
                  pscale = x$pscale, irscale = x$irscale, irunit = x$irunit,
                  #
-                 level = x$level,
+                 level = x$level, level.ci = !!x$level,
                  level.ma = x$level.ma,
                  level.predict = x$level.predict,
                  level.hetstat = x$level.hetstat,
@@ -843,6 +915,10 @@ forest.metacum <- function(x,
     #
     m$pval <- pval
     m$statistic <- statistic
+    #
+    m$Q <- Q
+    m$df.Q <- df.Q
+    m$pval.Q <- pval.Q
     #
     m$tau2 <- tau2
     if (print.tau2.ci)
@@ -906,12 +982,23 @@ forest.metacum <- function(x,
     m$k.TE <- x$k.TE.pooled
   }
   #
+  if (!is.null(data)) {
+    # Calculated result columns take precedence over same-named source columns.
+    for (i in c("Q", "df.Q", "pval.Q", "tau2", "tau", "I2",
+                "tau2.ci", "tau.ci", "I2.ci",
+                "prop.cid.below.null", "prop.cid.above.null"))
+      if (i %in% names(m$data) && !is.null(m[[i]]))
+        m$data[[i]] <- m[[i]]
+  }
+  #
   m$.text.details.methods <- text.details
   
   # Row with overall results
   #
   if (overall) {
-    data.p <- data.frame(tau2 = tau2.pooled, tau = tau.pooled, I2 = I2.pooled)
+    data.p <-
+      data.frame(tau2 = tau2.pooled, tau = tau.pooled, I2 = I2.pooled,
+                 Q = Q.pooled, df.Q = df.Q.pooled, pval.Q = pval.Q.pooled)
     #
     if (print.tau2.ci)
       data.p$tau2.ci <- tau2.ci.pooled
@@ -949,8 +1036,8 @@ forest.metacum <- function(x,
          leftcols = leftcols, leftlabs = leftlabs,
          rightcols = rightcols, rightlabs = rightlabs,
          #
-         test.overall = FALSE,
-         test.overall.common = FALSE, test.overall.random = FALSE,
+         test = list(overall = FALSE,
+                     overall.common = FALSE, overall.random = FALSE),
          overall.hetstat = FALSE,
          #
          type.study = type.study,
@@ -959,16 +1046,18 @@ forest.metacum <- function(x,
          #
          main = main,
          data.pooled = data.p,
-         just.addcols = just.addcols,
          #
          backtransf = backtransf,
          #
          big.mark = big.mark,
          #
-         col = list(study = col, square = col.bg, square.lines = col.border),
+         col = list(study = col,
+                    square = col.bg, square.lines = col.border,
+                    circle = col.bg, circle.lines = col.border),
          #
          digits = list(digits = digits,
                        pval = digits.pval, stat = digits.stat,
+                       Q = digits.Q, pval.Q = digits.pval.Q,
                        tau2 = digits.tau2, tau = digits.tau,
                        I2 = digits.I2),
          #
@@ -987,4 +1076,15 @@ forest.metacum <- function(x,
   res <- do.call("forest.meta", c(forest_args, args))
   #
   invisible(res)
+}
+
+interleave_prediction_rows <- function(x, y = x, k, sel) {
+  if (is.null(x))
+    return(NULL)
+  #
+  if (!(length(x) %in% c(1L, k)) || !(length(y) %in% c(1L, k)))
+    stop("Plotting types and colours must have length 1 or ", k, ".",
+         call. = FALSE)
+  #
+  as.vector(rbind(rep_len(x, k), rep_len(y, k)))[sel]
 }

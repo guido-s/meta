@@ -207,10 +207,10 @@ metabind <- function(...,
     }
   }
   #
-  args <- drop_from_dots(args, "warn.deprecated", deprecated = TRUE)
+  args <- drop_from_list(args, "warn.deprecated", deprecated = TRUE)
   #
   args <-
-    drop_from_dots(
+    drop_from_list(
       args, "subgroup", deprecated = TRUE,
       text.deprecated = "Use argument 'subgroup' in forest.metabind().")
   #

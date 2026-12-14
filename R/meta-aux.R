@@ -1174,23 +1174,33 @@ warn_set_input <- function(x, cond = TRUE, set, text = "") {
   invisible(NULL)
 }
 
-drop_from_dots <- function(x, drop = NULL, replace = list(),
-                           deprecated = FALSE, text.deprecated = NULL) {
+drop_from_list <- function(x, drop = NULL, replace = list(),
+                           deprecated = FALSE, text.deprecated = NULL,
+                           text.ignored = "as it is set internally",
+                           listname = "") {
+  prt_x <- function(x, name) {
+    if (name == "")
+      paste0("Argument '", x, "'")
+    else
+      paste0("Element '", x, "'", " in named list '", name, "'")
+  }
+  #
   for (old in drop) {
     if (!is.null(x[[old]])) {
       new <- replace[[old]]
       #
       if (!is.null(new) && length(new) == 1 && nzchar(new))
-        warning("Argument '", old, "' ignored; please use argument '",
-                new, "' instead.",
+        warning(prt_x(old, listname), " ignored; please use ",
+                if (listname == "") "argument " else "element ",
+                "'", new, "' instead.",
                 call. = FALSE)
       else if (deprecated)
-        warning("Argument '", old, "' is deprecated and ignored.",
+        warning(prt_x(old, listname), " is deprecated and ignored.",
                 if (!is.null(text.deprecated))
                   paste0(" ", text.deprecated),
                 call. = FALSE)
       else
-        warning("Argument '", old, "' ignored as it is set internally.",
+        warning(prt_x(old, listname), " ignored ", text.ignored, ".",
                 call. = FALSE)
     }
     #
@@ -1802,6 +1812,8 @@ digits_defaults <- function(class = "meta", func = "forest") {
       digits = if (func == "print") gs("digits") else gs("digits.forest"),
       stat = gs("digits.stat"),
       pval = gs("digits.pval"),
+      Q = gs("digits.Q"),
+      pval.Q = gs("digits.pval.Q"),
       tau2 = gs("digits.tau2"),
       tau = gs("digits.tau"),
       I2 = gs("digits.I2"),

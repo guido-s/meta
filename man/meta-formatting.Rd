@@ -293,7 +293,6 @@ Possible values are \code{"left"}, \code{"right"}, and \code{"center"}.
 \code{addcols.left}, \code{addcols.right} \tab \code{gs("just.addcols")} \cr
 \code{rob} \tab \code{"left"}
 }
-\bold{C} fixes \code{just.addcols = "right"}; do not supply \code{just$addcols}.
 }
 
 \subsection{Fill settings (fill.*)}{

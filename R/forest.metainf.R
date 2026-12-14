@@ -170,7 +170,7 @@ forest.metainf <- function(x,
                    #
                    layout = layout,
                    #
-                   prediction = prediction,
+                   prediction = !!prediction,
                    overall = overall,
                    #
                    leftcols = leftcols, rightcols = rightcols,

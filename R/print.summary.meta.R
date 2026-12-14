@@ -787,8 +787,7 @@ print.summary.meta <- function(x,
         catmeth(x,
                 common, random, x$prediction, overall, x$overall.hetstat,
                 #
-                func.transf = x$func.transf,
-                backtransf = backtransf, func.backtransf = x$func.backtransf,
+                backtransf = backtransf,
                 #
                 big.mark = big.mark, digits = digits[["digits"]],
                 digits.tau = digits[["tau"]],

@@ -459,9 +459,7 @@ print.metacum <- function(x,
               x$pooled == "common", x$pooled == "random", prediction,
               overall, TRUE,
               #
-              func.transf = x$func.transf,
               backtransf = backtransf,
-              func.backtransf = x$func.backtransf,
               #
               big.mark = big.mark, digits = digits[["digits"]],
               digits.tau = digits[["tau"]],

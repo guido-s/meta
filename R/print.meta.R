@@ -934,7 +934,6 @@ print.meta <- function(x,
       catmeth(x,
               common, random, prediction, overall, overall.hetstat,
               #
-              func.transf = x$func.transf,
               backtransf = backtransf, func.backtransf = fbt,
               #
               big.mark = big.mark, digits = digits[["digits"]],
@@ -1603,7 +1602,6 @@ print.meta <- function(x,
       catmeth(x,
               common, random, prediction, overall, overall.hetstat,
               #
-              func.transf = x$func.transf,
               backtransf = backtransf, func.backtransf = fbt,
               #
               big.mark = big.mark, digits = digits[["digits"]],

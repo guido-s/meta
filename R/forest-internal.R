@@ -744,6 +744,7 @@ formatcol <- function(x, y, rows, just = "right", settings,
                       fontfamily,
                       n.com, n.ran, n.prd,
                       rob = FALSE) {
+  x <- replaceNULL(x, "")
   #
   if (just == "left")
     xpos <- 0
@@ -963,24 +964,20 @@ wcalc <- function(x)
   max(unit(rep(1, length(x)), "grobwidth", x))
 
 # Shared layout builder used by both forest_dims_internal() and
-# forest_meta_internal() so sizing and drawing always stay in sync.
-forest_layout <- function(
-  nrow,
-  widths,
-  spacing,
-  rows.main,
-  spacing.main,
-  bottom.rows,
-  bottom.heights
-) {
+# forest_meta_internal() so sizing and drawing always stay in sync
+#
+forest_layout <- function(nrow, widths, spacing, rows.main,
+                          spacing.main, bottom.rows, bottom.heights) {
   heights <- unit(rep(spacing, nrow), "lines")
+  #
   if (rows.main > 0) {
     heights[seq_len(rows.main)] <- unit(spacing.main, "lines")
   }
+  #
   if (length(bottom.rows) > 0) {
     heights[bottom.rows] <- unit(bottom.heights, "lines")
   }
-
+  #
   grid.layout(nrow, length(widths), widths = widths, heights = heights)
 }
 
@@ -1486,7 +1483,12 @@ newCol <- function(varname, label,
                    notavail, lab.NA, big.mark,
                    digits, digits.tau2, digits.tau, digits.I2,
                    sel.prd,
-                   n.com.w = 0, n.ran.w = 0, n.prd.w = 0, n.stat.w = 0) {
+                   n.com.w = 0, n.ran.w = 0, n.prd.w = 0, n.stat.w = 0,
+                   digits.Q = gs("digits.Q"),
+                   digits.pval.Q = gs("digits.pval.Q"),
+                   zero.pval = gs("zero.pval"),
+                   JAMA.pval = gs("JAMA.pval"),
+                   scientific.pval = gs("scientific.pval")) {
   
   by <- sum(c(n.com.w, n.ran.w, n.prd.w, n.stat.w) > 0)
   #
@@ -1538,9 +1540,6 @@ newCol <- function(varname, label,
   if (!is.character(fvar)) {
     if (is.factor(fvar))
       fvar <- as.character(fvar)
-    else if (notavail & all(is_wholenumber(fvar), na.rm = TRUE))
-      fvar <-
-        formatN(fvar, digits = 0, lab.NA = lab.NA, big.mark = big.mark)
     else if (is.numeric(fvar)) {
       if (varname == "tau2")
         fvar <- formatPT(fvar, digits = digits.tau2,
@@ -1552,12 +1551,22 @@ newCol <- function(varname, label,
                          big.mark = big.mark,
                          lab = FALSE, labval = "",
                          lab.NA = lab.NA)
-      else if (varname == "I2") {
+      else if (varname == "I2")
         fvar <- percent_label(fvar, "", digits.I2, formatN, lab.NA = lab.NA)
-      }
+      else if (varname == "Q")
+        fvar <- formatN(fvar, digits = digits.Q,
+                        lab.NA = lab.NA, big.mark = big.mark)
+      else if (varname == "pval.Q")
+        fvar <- formatPT(fvar, digits = digits.pval.Q,
+                         zero = zero.pval, JAMA = JAMA.pval,
+                         scientific = scientific.pval,
+                         lab.NA = lab.NA, big.mark = big.mark)
+      else if (notavail && all(is_wholenumber(fvar), na.rm = TRUE))
+        fvar <- formatN(fvar, digits = 0,
+                        lab.NA = lab.NA, big.mark = big.mark)
       else
-        fvar <-
-          formatN(fvar, digits = digits, lab.NA = lab.NA, big.mark = big.mark)
+        fvar <- formatN(fvar, digits = digits,
+                        lab.NA = lab.NA, big.mark = big.mark)
     }
   }
   #
@@ -1648,7 +1657,7 @@ label_effect.ci <- function(layout, sm, backtransf,
                             common, random, method, method.random,
                             #
                             level) {
-    
+  
   # 1) Summary measure
   #
   if (layout == "RevMan5")

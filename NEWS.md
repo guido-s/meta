@@ -60,6 +60,9 @@
   to disable these adjustments. The corresponding individual arguments
   `calcwidth.label.left` and `calcwidth.label.right` are also supported.
 
+  Format numeric additional columns named `Q` and `pval.Q` using the
+  corresponding digit and p-value formatting settings.
+
 * `forest.meta()`, `forest_dims()`: calculate plot dimensions using the
   selected graphics device, resolution, and device settings, implementing
   pull request [#119](https://github.com/guido-s/meta/pull/119). Calculating
@@ -77,6 +80,16 @@
   prediction-interval methods used in the original meta-analysis.
   Argument `no` is now ignored with a warning; use the new method-selection
   arguments instead.
+
+  Retain Cochran's Q, its degrees of freedom, and the corresponding p-value
+  for each analysis.
+
+* `forest.metacum()`, `forest.metainf()`: allow users to control the
+  justification of additional columns through element `addcols` in named
+  list `just` or the corresponding individual argument `just.addcols`.
+
+  Allow additional columns from the original dataset in arguments `leftcols`
+  and `rightcols`.
 
 * `metacont()`: explicitly supplying a non-`NA` value for `exact.smd` now
   produces a warning when `method.smd = "Glass"`, for which the argument
@@ -142,8 +155,9 @@
   model in the JAMA layout when the test statistic is not printed
   (issue [#114](https://github.com/guido-s/meta/issues/114)).
 
-* `forest.metacum()`: place heterogeneity confidence interval columns on the
-  right side, rather than the left, when using `layout = "meta8"`
+* `forest.metacum()`, `forest.metainf()`: place heterogeneity confidence
+  interval columns on the right side, rather than the left, when using
+  `layout = "meta8"`
   (issue [#113](https://github.com/guido-s/meta/issues/113)).
 
   Fix errors when displaying heterogeneity confidence intervals together
@@ -153,6 +167,24 @@
 
   Consistently display probabilities of clinically important effects as
   percentages, rather than mixing proportions and percentages within a column.
+
+  Correctly format p-values and heterogeneity statistics, fixing errors
+  when `scientific.pval = FALSE` and honouring `scientific.pval = TRUE`.
+  Display p-values and test statistics when `overall = FALSE`, rather than
+  showing missing-value labels. Issue warnings rather than errors when
+  internally controlled test settings are supplied through named list
+  `test`, consistently with the corresponding individual arguments
+  (issue [#121](https://github.com/guido-s/meta/issues/121)).
+
+  Correctly apply argument `prediction` in leave-one-out forest plots.
+  Correctly align study-specific symbols and colours when prediction
+  intervals are displayed, and apply fill and border colours to circles.
+
+  Keep prediction-only rows free of effect estimates and other results,
+  while preserving their interval limits.
+
+  Preserve arguments to custom back-transformation functions and retain
+  supplied confidence limits when using confidence levels other than 95%.
 
 * `forest.meta()`, `metacum()`, `metainf()`, `estimates.meta()`,
   `print.summary.meta()`: fix sorting studies, for example by decreasing

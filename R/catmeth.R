@@ -2,7 +2,9 @@ catmeth <- function(x,
                     common, random, prediction, overall, overall.hetstat,
                     prediction.subgroup = FALSE,
                     #
-                    func.transf, backtransf, func.backtransf,
+                    func.transf = x$func.transf,
+                    backtransf,
+                    func.backtransf = x$func.backtransf,
                     #
                     big.mark, digits, digits.tau, text.tau, text.tau2,
                     #
