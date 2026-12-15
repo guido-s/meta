@@ -49,6 +49,7 @@ jobs:
           extra-packages: |
             any::rcmdcheck
             ${{ runner.os == 'Linux' && 'gemtc=?ignore' || '' }}
+          cache-version: "2"
           needs: check
 
       - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
