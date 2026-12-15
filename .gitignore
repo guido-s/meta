@@ -9,6 +9,7 @@
 symbols.rds
 roxygen2-*.R
 *.Rcheck/
+*.html
 
 # Editor temporary files
 *~
@@ -17,4 +18,3 @@ roxygen2-*.R
 
 # macOS
 .DS_Store
-

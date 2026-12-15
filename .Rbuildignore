@@ -13,3 +13,4 @@ internal-functions.md
 ^\.positai$
 ^\.claude$
 ^tests/testthat/(test|helper)-local-.*[.]R$
+^\.github$
