@@ -19,7 +19,7 @@ sequential_review_draw <- function(x, ...) {
       do.call(render, drawn)
     }, .package = "meta", .env = environment())
   grDevices::pdf(NULL, width = 16, height = 12)
-  on.exit(grDevices::dev.off())
+  on.exit(grDevices::dev.off(), add = TRUE)
   result <- withCallingHandlers(withVisible(forest(x, ...)), warning = function(w) {
     warnings <<- c(warnings, conditionMessage(w))
     invokeRestart("muffleWarning")
@@ -30,6 +30,21 @@ sequential_review_draw <- function(x, ...) {
   list(args = supplied, drawn = drawn, labels = labels,
        warnings = warnings, visible = result$visible)
 }
+
+test_that("sequential plot capture restores mocked bindings after each call", {
+  draw <- meta:::forest.meta
+  render <- meta:::forest_meta_internal
+  device <- grDevices::dev.cur()
+  x <- metacum(sequential_review_fixture())
+  for (i in 1:2) {
+    result <- sequential_review_draw(x)
+    expect_false(result$visible)
+    expect_identical(meta:::forest.meta, draw)
+    expect_identical(meta:::forest_meta_internal, render)
+    expect_identical(getS3method("forest", "meta"), draw)
+    expect_identical(grDevices::dev.cur(), device)
+  }
+})
 
 test_that("sequential forest plots format numeric p-values once and save PDFs", {
   ma <- sequential_review_fixture()
