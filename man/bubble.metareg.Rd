@@ -174,6 +174,20 @@ over \code{backtransf}. If \code{atransf} is not supplied and
 \code{\link{backtransf}} and scaled by \code{pscale} for proportions and
 risk differences, or \code{irscale} for rates and rate differences.
 
+Arcsine differences (\code{"ASD"}) and differences of square-root rates
+(\code{"IRSD"}) have no unique back-transformation. Without a custom
+back-transformation, their tick labels, limits, and reference values remain
+on the transformed scale. An explicit request for \code{backtransf = TRUE}
+is ignored with a warning. Explicit \code{atransf} still takes precedence.
+
+For vaccine efficacy or effectiveness (\code{sm = "VE"}), plotting
+coordinates retain the log vaccine-ratio orientation, preserving the visual
+slope of the regression line. With automatic back-transformation, tick
+labels show efficacy or effectiveness percentages. Supply \code{ylim},
+\code{at}, and \code{ref} as percentages; they are converted internally.
+Limits supplied in \code{ylim} are ordered internally so that percentages
+increase from top to bottom.
+
 With automatic back-transformation, supply \code{ylim} and tick positions
 in \code{at} on the original scale, including any scaling by \code{pscale}
 or \code{irscale}, as in \code{\link{forest.meta}}. For example, use
@@ -181,12 +195,22 @@ or \code{irscale}, as in \code{\link{forest.meta}}. For example, use
 \code{at = c(2, 10, 27)} with \code{pscale = 100}. Values are transformed
 internally to the transformed scale and must map to finite values.
 With \code{backtransf = FALSE}, supply transformed-scale coordinates instead.
+If the original meta-analysis defines a custom \code{func.backtransf},
+automatic conversion of supplied \code{ylim} or \code{at} requires
+\code{func.transf}. The known exponential inverse is supported without
+\code{func.transf}. Default plots without supplied coordinates, and
+\code{at = NULL} or \code{at = numeric(0)}, do not require a forward
+transformation. Alternatively, supply explicit \code{atransf} with
+transformed-scale limits and ticks.
 
 For Freeman-Tukey transformed proportions (\code{"PFT"}), the PAS inverse
 is used; for Freeman-Tukey transformed rates (\code{"IRFT"}), the IRS
 inverse is used. These denominator-free display scales are approximate
 and do not generally recover the original study proportions or rates.
 Limits and ticks use the corresponding PAS or IRS forward transformation.
+Automatic tick marks outside the valid domain of the built-in
+back-transformation are omitted; the regression line and limits of confidence
+and prediction intervals are not clipped to that domain.
 
 Other tick-label transformations can be supplied through \code{atransf},
 for example, \code{atransf = function(z) 1000 * backtransf(z, sm = "PAS")}
@@ -202,7 +226,8 @@ Plotting coordinates remain on the transformed scale. For single-outcome
 summary measures, explicit \code{ref} values are supplied on the
 untransformed scale, without scaling by \code{pscale} or \code{irscale},
 even when \code{backtransf = FALSE}, as in \code{\link{forest.meta}}.
-For exponential axes, \code{ref} is also supplied on the unscaled
+For exponential axes, and for vaccine efficacy with automatic
+back-transformation, \code{ref} is also supplied on the unscaled
 untransformed scale. Otherwise, \code{ref} is on the transformed scale.
 For Freeman-Tukey transformed proportions (\code{sm = "PFT"}) and
 rates (\code{sm = "IRFT"}), automatic back-transformation uses the arcsine

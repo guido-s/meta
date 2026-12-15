@@ -201,6 +201,7 @@ importFrom(grDevices,
 )
 importFrom(graphics,
   abline,
+  axTicks,
   axis,
   barplot,
   box,

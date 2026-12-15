@@ -761,7 +761,7 @@
 #'
 #' @importFrom grDevices gray gray.colors hcl.colors cairo_pdf cairo_ps pdf postscript svg bmp jpeg png tiff pictex dev.cur dev.list dev.off dev.set dev.size adjustcolor
 #'
-#' @importFrom graphics abline axis barplot box mtext lines par plot points polygon text
+#' @importFrom graphics abline axis barplot box mtext lines par plot points polygon text axTicks
 #'   
 #' @importFrom ggplot2 aes annotate geom_area geom_line geom_point geom_polygon ggplot scale_x_continuous xlab ylab coord_cartesian
 #' 

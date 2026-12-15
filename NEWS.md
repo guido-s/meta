@@ -196,6 +196,12 @@
   contains multiple random effects confidence- or prediction-interval
   methods.
 
+* `funnel()`, `drapery()`: fix incorrectly omitted tick mark at zero for
+  meta-analyses of single rates with `sm = "IRS"` and `backtransf = TRUE`.
+  Omit negative automatic ticks when displaying results on the transformed
+  scale with `backtransf = FALSE`
+  (issue [#122](https://github.com/guido-s/meta/issues/122)).
+
 * `metabind()`: fix errors when printing method details for combined
   meta-analyses without Rb heterogeneity statistics, including proportion
   meta-analyses. The fix also applies to summaries and forest plots.

@@ -106,6 +106,20 @@
 #' \code{\link{backtransf}} and scaled by \code{pscale} for proportions and
 #' risk differences, or \code{irscale} for rates and rate differences.
 #'
+#' Arcsine differences (\code{"ASD"}) and differences of square-root rates
+#' (\code{"IRSD"}) have no unique back-transformation. Without a custom
+#' back-transformation, their tick labels, limits, and reference values remain
+#' on the transformed scale. An explicit request for \code{backtransf = TRUE}
+#' is ignored with a warning. Explicit \code{atransf} still takes precedence.
+#'
+#' For vaccine efficacy or effectiveness (\code{sm = "VE"}), plotting
+#' coordinates retain the log vaccine-ratio orientation, preserving the visual
+#' slope of the regression line. With automatic back-transformation, tick
+#' labels show efficacy or effectiveness percentages. Supply \code{ylim},
+#' \code{at}, and \code{ref} as percentages; they are converted internally.
+#' Limits supplied in \code{ylim} are ordered internally so that percentages
+#' increase from top to bottom.
+#'
 #' With automatic back-transformation, supply \code{ylim} and tick positions
 #' in \code{at} on the original scale, including any scaling by \code{pscale}
 #' or \code{irscale}, as in \code{\link{forest.meta}}. For example, use
@@ -113,12 +127,22 @@
 #' \code{at = c(2, 10, 27)} with \code{pscale = 100}. Values are transformed
 #' internally to the transformed scale and must map to finite values.
 #' With \code{backtransf = FALSE}, supply transformed-scale coordinates instead.
+#' If the original meta-analysis defines a custom \code{func.backtransf},
+#' automatic conversion of supplied \code{ylim} or \code{at} requires
+#' \code{func.transf}. The known exponential inverse is supported without
+#' \code{func.transf}. Default plots without supplied coordinates, and
+#' \code{at = NULL} or \code{at = numeric(0)}, do not require a forward
+#' transformation. Alternatively, supply explicit \code{atransf} with
+#' transformed-scale limits and ticks.
 #'
 #' For Freeman-Tukey transformed proportions (\code{"PFT"}), the PAS inverse
 #' is used; for Freeman-Tukey transformed rates (\code{"IRFT"}), the IRS
 #' inverse is used. These denominator-free display scales are approximate
 #' and do not generally recover the original study proportions or rates.
 #' Limits and ticks use the corresponding PAS or IRS forward transformation.
+#' Automatic tick marks outside the valid domain of the built-in
+#' back-transformation are omitted; the regression line and limits of confidence
+#' and prediction intervals are not clipped to that domain.
 #'
 #' Other tick-label transformations can be supplied through \code{atransf},
 #' for example, \code{atransf = function(z) 1000 * backtransf(z, sm = "PAS")}
@@ -134,7 +158,8 @@
 #' summary measures, explicit \code{ref} values are supplied on the
 #' untransformed scale, without scaling by \code{pscale} or \code{irscale},
 #' even when \code{backtransf = FALSE}, as in \code{\link{forest.meta}}.
-#' For exponential axes, \code{ref} is also supplied on the unscaled
+#' For exponential axes, and for vaccine efficacy with automatic
+#' back-transformation, \code{ref} is also supplied on the unscaled
 #' untransformed scale. Otherwise, \code{ref} is on the transformed scale.
 #' For Freeman-Tukey transformed proportions (\code{sm = "PFT"}) and
 #' rates (\code{sm = "IRFT"}), automatic back-transformation uses the arcsine
@@ -398,36 +423,6 @@ bubble.metareg <- function(x,
   #
   rows <- rows[x$not.na]
   #
-  # Normalize vectors to regplot()'s pre-subset row basis; regplot() filters once.
-  #
-  align_studies <- function(value, name, scalar = TRUE) {
-    if (is.null(value) || (scalar && length(value) == 1L) ||
-        length(value) == x$k.all)
-      return(value)
-    #
-    if (is.data.frame(ma$data) && length(value) == nrow(ma$data) &&
-        !is.null(ma$subset))
-      value <- value[ma$subset]
-    #
-    if (length(value) == length(ma$TE)) {
-      if (!is.null(ma$exclude))
-        value <- value[!ma$exclude]
-      #
-      if (length(value) == x$k.all)
-        return(value)
-    }
-    #
-    if (length(value) == length(rows)) {
-      result <- value[rep(NA_integer_, x$k.all)]
-      result[rows] <- value
-      #
-      return(result)
-    }
-    stop("Length of argument '", name, "' must match the stored data, ",
-         "the original meta-analysis studies, or the fitted studies.",
-         call. = FALSE)
-  }
-  #
   # Define study labels
   #
   label <- TRUE
@@ -446,7 +441,8 @@ bubble.metareg <- function(x,
     labels <- studlab
   #
   if (!is.null(labels))
-    labels <- align_studies(as.character(labels), "studlab", scalar = FALSE)
+    labels <- align_studies(as.character(labels), "studlab", scalar = FALSE,
+                            ma = ma, k = x$k.all, rows = rows)
   else
     label <- FALSE
   #
@@ -461,7 +457,7 @@ bubble.metareg <- function(x,
     else {
       chkvector(cex)
       chknumeric(cex, min = 0)
-      sizes <- align_studies(cex, "cex")
+      sizes <- align_studies(cex, "cex", ma = ma, k = x$k.all, rows = rows)
     }
   }
   
@@ -473,32 +469,44 @@ bubble.metareg <- function(x,
   
   # Back-transformation
   #
-  axis.transf <- FALSE
+  axis_transf <- FALSE
   label.backtransf <- FALSE
   scale <- 1
   exponential.axis <- FALSE
+  automatic.backtransf <- backtransf && !("atransf" %in% names(args))
   #
   fbt <- ma$func.backtransf
+  if (is.atomic(fbt) && length(fbt) == 1L &&
+      (is.na(fbt) || identical(fbt, "")))
+    fbt <- NULL
+  #
+  if (automatic.backtransf && ma$sm %in% c("ASD", "IRSD") && is.null(fbt)) {
+    if (!missing(backtransf))
+      warning("Argument 'backtransf = TRUE' is ignored for '", ma$sm,
+              "'; no unique back-transformation is available.", call. = FALSE)
+    automatic.backtransf <- FALSE
+  }
   #
   exponential <- identical(fbt, "exp") || identical(fbt, exp) ||
     (is.null(fbt) && (is_relative_effect(ma$sm) || is_log_effect(ma$sm)))
   #
   if ("atransf" %in% names(args)) {
-    axis.transf <- args$atransf
-    label.backtransf <- identical(axis.transf, exp)
+    axis_transf <- args$atransf
+    label.backtransf <- identical(axis_transf, exp)
     exponential.axis <- label.backtransf
   }
-  else if (backtransf) {
+  else if (automatic.backtransf) {
     if (is_prop(ma$sm) || ma$sm == "RD")
       scale <- pscale
     else if (is_rate(ma$sm) || ma$sm == "IRD")
       scale <- irscale
     #
-    axis.transf <- function(z)
-      scale * backtransf(z, sm.axis,
-                         func = ma$func.backtransf,
-                         args = ma$args.backtransf)
-
+    # R function used in regplot() for the transformation of tick marks
+    #
+    axis_transf <- function(x)
+      scale * backtransf(x, sm.axis,
+                         func = ma$func.backtransf, args = ma$args.backtransf)
+    #
     label.backtransf <- TRUE
     exponential.axis <- exponential
   }
@@ -514,13 +522,14 @@ bubble.metareg <- function(x,
   #
   if (!missing.ref && exponential.axis)
     ref <- log(ref)
+  else if (!missing.ref && automatic.backtransf && ma$sm == "VE")
+    ref <- transf(ref, sm.axis, func = ma$func.transf, args = ma$args.transf)
   else if ((missing.ref &&
             inherits(ma, c("metacor", "metamean", "metaprop", "metarate"))) ||
            (!missing.ref && is_single(ma$sm))) {
     sm.ref <- ma$sm
     #
-    if (inherits(ma, "trimfill") ||
-        (backtransf && !("atransf" %in% names(args)))) {
+    if (inherits(ma, "trimfill") || automatic.backtransf) {
       if (sm.ref == "PFT")
         sm.ref <- "PAS"
       else if (sm.ref == "IRFT")
@@ -565,9 +574,9 @@ bubble.metareg <- function(x,
          #
          psize = sizes, plim = c(min.cex, max.cex),
          #
-         pch = align_studies(pch, "pch"),
-         col = align_studies(col$col, "col"),
-         bg = align_studies(bg, "bg"),
+         pch = align_studies(pch, "pch", ma = ma, k = x$k.all, rows = rows),
+         col = align_studies(col$col, "col", ma = ma, k = x$k.all, rows = rows),
+         bg = align_studies(bg, "bg", ma = ma, k = x$k.all, rows = rows),
          #
          slab = labels, label = label, labsize = cex.studlab,
          #
@@ -578,7 +587,7 @@ bubble.metareg <- function(x,
          shade =
            as.character(unlist(fill[c("ci", "predict")], use.names = FALSE)),
          #
-         atransf = axis.transf,
+         atransf = axis_transf,
          #
          refline = ref, xlab = xlab, ylab = ylab)
   #
@@ -594,40 +603,34 @@ bubble.metareg <- function(x,
       args.regplot$predlim <- xlim
   }
   #
-  if (exponential.axis || (backtransf && !("atransf" %in% names(args)))) {
-    axis_forward <- function(value, name) {
-      if (!is.numeric(value) || is.complex(value) || !is.null(dim(value)) ||
-          (name == "ylim" && length(value) != 2L) || any(!is.finite(value)))
-        stop("Argument '", name, "' must contain ",
-             if (name == "ylim") "two finite numeric values." else
-               "finite numeric values.", call. = FALSE)
-      #
-      if (exponential.axis) {
-        if (any(value <= 0))
-          stop("Argument '", name, "' must contain positive values ",
-               "when using exponential tick-label transformation.", call. = FALSE)
-        value <- log(value / scale)
-      }
-      else
-        value <- transf(value / scale, sm.axis,
-                        func = ma$func.transf, args = ma$args.transf)
-      #
-      if (any(!is.finite(value)))
-        stop("Argument '", name, "' must map to finite transformed-scale values.",
-             call. = FALSE)
-      value
-    }
-    #
+  if (exponential.axis || automatic.backtransf) {
     if (!missing(ylim))
-      ylim <- axis_forward(ylim, "ylim")
+      ylim <- axis_forward(
+        ylim, "ylim", exponential.axis, scale, sm.axis,
+        ma, automatic.backtransf)
+    #
     if (!is.null(args[["at"]]))
-      args[["at"]] <- axis_forward(args[["at"]], "at")
+      args[["at"]] <- axis_forward(
+        args[["at"]], "at", exponential.axis, scale, sm.axis,
+        ma, automatic.backtransf)
   }
   #
   if (!missing(ylim))
     args.regplot$ylim <- ylim
   #
-  do.call(regplot, modifyList(args.regplot, args, keep.null = TRUE))
+  args.regplot <- modifyList(args.regplot, args, keep.null = TRUE)
+  #
+  if (automatic.backtransf && is.null(fbt) &&
+      is.null(args[["at"]]) && is.null(args[["at.lab"]])) {
+    limits <- switch(sm.axis,
+                     IRS = c(0, Inf), IR = c(0, Inf),
+                     PRAW = c(0, 1), PAS = c(0, pi / 2),
+                     PLN = c(-Inf, 0))
+    if (!is.null(limits))
+      return(regplot_bounded_axis(args.regplot, limits, args))
+  }
+  #
+  do.call(regplot, args.regplot)
 }
 
 #' @rdname bubble.metareg

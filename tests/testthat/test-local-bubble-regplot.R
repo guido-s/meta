@@ -28,6 +28,11 @@ local_bubble_regplot_capture <- function(.env = parent.frame(), draw = FALSE) {
       captured$result <- if (draw) regplot(x, ...) else list(delegated = TRUE)
       invisible(captured$result)
     }, .package = "meta", .env = .env)
+  if (!draw)
+    testthat::local_mocked_bindings(
+      regplot_bounded_axis = function(args, limits, axis.args)
+        do.call(get("regplot", asNamespace("meta")), args),
+      .package = "meta", .env = .env)
   captured
 }
 
@@ -558,7 +563,6 @@ test_that("bubble converts non-exponential limits and ticks using the axis trans
   forwards <- list(PLOGIT = qlogis, ZCOR = atanh,
                    PAS = function(z) asin(sqrt(z)),
                    PFT = function(z) asin(sqrt(z)), IRS = sqrt, IRFT = sqrt,
-                   VE = function(z) log(1 - z / 100),
                    PRAW = I, IR = I, RD = I, IRD = I, COR = I, MD = I)
   values <- c(.02, .1, .27)
   for (measure in names(forwards)) {
@@ -819,6 +823,77 @@ test_that("bubble uses denominator-free Freeman-Tukey axes and references", {
   }
 })
 
+test_that("custom bubble inverses require a forward transformation for supplied coordinates", {
+  dat <- data.frame(md = c(-1, -.5, 0, .5, 1), se = rep(.2, 5), x = 1:5)
+  ma <- metagen(md, se, sm = "Unknown", func.backtransf = "plogis",
+                 data = dat, method.tau = "DL")
+  mr <- metareg(ma, ~ x)
+  original <- mr
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  expect_invisible(bubble(mr))
+  expect_equal(captured$args$atransf(c(-1, 0, 1)), plogis(c(-1, 0, 1)))
+  n <- length(captured$calls)
+  expect_error(bubble(mr, ylim = c(.2, .8)),
+               "Cannot convert 'ylim'.*no 'func.transf'.*rerun.*meta-analysis.*'atransf'")
+  expect_error(bubble(mr, at = c(.2, .5, .8)),
+               "Cannot convert 'at'.*no 'func.transf'.*rerun.*meta-analysis.*'atransf'")
+  expect_error(bubble(mr, ylim = c(.2, .8), at = c(.2, .5, .8)),
+               "Cannot convert 'ylim'", fixed = TRUE)
+  expect_length(captured$calls, n)
+  expect_invisible(bubble(mr, at = NULL))
+  expect_null(captured$args$at)
+  expect_invisible(bubble(mr, at = numeric()))
+  expect_identical(captured$args$at, numeric())
+  expect_invisible(bubble(mr, backtransf = FALSE, ylim = c(-2, 2), at = c(-1, 0, 1)))
+  expect_identical(captured$args$atransf, FALSE)
+  expect_equal(captured$args$ylim, c(-2, 2))
+  expect_equal(captured$args$at, c(-1, 0, 1))
+  for (back in c(FALSE, TRUE)) {
+    expect_invisible(bubble(mr, backtransf = back, atransf = plogis,
+                            ylim = c(-2, 2), at = c(-1, 0, 1)))
+    expect_identical(captured$args$atransf, plogis)
+    expect_equal(captured$args$ylim, c(-2, 2))
+    expect_equal(captured$args$at, c(-1, 0, 1))
+  }
+  expect_invisible(bubble(mr, atransf = exp, ylim = c(.2, .8), at = c(.2, .5, .8)))
+  expect_equal(captured$args$ylim, log(c(.2, .8)))
+  expect_equal(captured$args$at, log(c(.2, .5, .8)))
+  expect_identical(mr, original)
+
+  ma <- metagen(md, se, sm = "Unknown", data = dat, method.tau = "DL",
+                 transf = TRUE, func.transf = "qlogis", func.backtransf = "plogis")
+  mr <- metareg(ma, ~ x)
+  expect_invisible(bubble(mr, ylim = c(.2, .8), at = c(.2, .5, .8), yaxs = "i"))
+  expect_equal(captured$args$ylim, qlogis(c(.2, .8)))
+  expect_equal(captured$args$at, qlogis(c(.2, .5, .8)))
+  expect_equal(captured$args$atransf(captured$args$at), c(.2, .5, .8))
+  expect_equal(unname(graphics::par("usr")[3:4]), qlogis(c(.2, .8)))
+})
+
+test_that("the extracted axis converter distinguishes built-in and custom inverses", {
+  for (fbt in list(NULL, "", NA_character_)) {
+    ma <- list(sm = "PLOGIT", func.backtransf = fbt, func.transf = NULL)
+    expect_equal(meta:::axis_forward(c(.2, .8), "ylim", FALSE, 1, "PLOGIT", ma, TRUE),
+                 qlogis(c(.2, .8)))
+  }
+  ma <- list(sm = "Unknown", func.backtransf = "plogis", func.transf = NULL)
+  expect_identical(meta:::axis_forward(numeric(), "at", FALSE, 1, "Unknown", ma, TRUE),
+                   numeric())
+  ma$sm <- "PLOGIT"
+  expect_error(meta:::axis_forward(.2, "at", FALSE, 1, "PLOGIT", ma, TRUE),
+               "no 'func.transf'", fixed = TRUE)
+  for (fbt in list("exp", exp)) {
+    mr <- local_bubble_regplot_fit(sm = "Unknown", func.backtransf = "exp")
+    mr$.meta$x$func.backtransf <- fbt
+    captured <- local_bubble_regplot_capture()
+    expect_silent(bubble(mr, ylim = c(.2, .8), at = c(.2, .5, .8)))
+    expect_equal(captured$args$ylim, log(c(.2, .8)))
+    expect_equal(captured$args$at, log(c(.2, .5, .8)))
+  }
+})
+
 test_that("bubble honours custom inverse arguments and explicit atransf with targs", {
   mr <- local_bubble_regplot_fit(sm = "PLOGIT")
   mr$.meta$x$func.backtransf <- function(z, offset) plogis(z - offset)
@@ -957,4 +1032,238 @@ test_that("bubble forwards supplied curves and aligns fitted-only plotting vecto
   expect_equal(captured$result$psize, seq(1, 2, length.out = mr$k))
   expect_identical(captured$result$col, rep("navy", mr$k))
   expect_identical(captured$result$slab, dat$study[-5])
+})
+
+test_that("automatic bubble ticks stay inside built-in transformation domains", {
+  dat <- data.frame(x = 1:5)
+  models <- list(
+    IRS = metarate(c(0, 1, 2, 5, 10), rep(100, 5), data = dat,
+                   sm = "IRS", method.tau = "DL"),
+    IRFT = metarate(c(0, 1, 2, 5, 10), rep(100, 5), data = dat,
+                    sm = "IRFT", method.tau = "DL"),
+    IR = metarate(c(0, 1, 2, 5, 10), rep(100, 5), data = dat,
+                  sm = "IR", method.tau = "DL"),
+    PRAW = metaprop(c(0, 1, 2, 10, 20), rep(50, 5), data = dat,
+                    sm = "PRAW", method = "Inverse", method.tau = "DL"),
+    PAS = metaprop(c(0, 1, 2, 48, 50), rep(50, 5), data = dat,
+                   sm = "PAS", method = "Inverse", method.tau = "DL"),
+    PFT = metaprop(c(0, 1, 2, 48, 50), rep(50, 5), data = dat,
+                   sm = "PFT", method = "Inverse", method.tau = "DL"),
+    PLN = metaprop(c(1, 40, 45, 49, 50), rep(50, 5), data = dat,
+                   sm = "PLN", method = "Inverse", method.tau = "DL"))
+  observed <- NULL
+  draw.axis <- function(side, ...) {
+    if (side == 2 && graphics::par("yaxt") != "n")
+      observed <<- list(...)
+    graphics::axis(side, ...)
+  }
+  testthat::local_mocked_bindings(axis = draw.axis, .package = "meta")
+  testthat::local_mocked_bindings(axis = draw.axis, .package = "metafor")
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  graphics::par(yaxt = "s")
+
+  for (measure in names(models)) {
+    mr <- metareg(models[[measure]], ~ x)
+    limits <- switch(measure, PLN = c(-Inf, 0), PRAW = c(0, 1),
+                     PAS = c(0, pi / 2), PFT = c(0, pi / 2), c(0, Inf))
+    for (prediction in c(FALSE, TRUE)) {
+      for (scale in c(1, 100)) {
+        observed <- NULL
+        result <- withVisible(bubble(mr, prediction = prediction, digits = 4L,
+                                     pscale = scale, irscale = scale,
+                                     col = "red", bg = "yellow", lwd = 5,
+                                     col.axis = "navy", cex.axis = .8, las = 1,
+                                     legend = TRUE))
+        axis <- observed
+        range <- graphics::par("usr")
+        expect_false(result$visible)
+        expect_s3_class(result$value, "regplot")
+        expect_true(all(axis$at >= limits[1] & axis$at <= limits[2]), info = measure)
+        expect_gt(length(axis$at), 0)
+        expect_equal(anyDuplicated(as.character(axis$labels)), 0, info = measure)
+        expect_identical(axis$col.axis, "navy")
+        expect_equal(axis$cex.axis, .8)
+        expect_equal(axis$las, 1)
+        expect_null(axis[["col"]])
+        expect_null(axis[["lwd"]])
+        expect_null(axis[["lty"]])
+        expect_null(axis[["bg"]])
+        expect_identical(graphics::par("yaxt"), "s")
+        native <- do.call(metafor::regplot, c(list(x = mr), captured$args))
+        expect_equal(result$value, native)
+        expect_equal(graphics::par("usr"), range)
+        expected <- observed$at[observed$at >= limits[1] & observed$at <= limits[2]]
+        expect_equal(axis$at, expected)
+        expect_identical(as.character(axis$labels), formatC(
+          vapply(expected, captured$args$atransf, numeric(1)),
+          digits = 4L, format = "f", drop0trailing = TRUE))
+      }
+    }
+  }
+})
+
+test_that("bubble domain handling preserves explicit ticks and transformation overrides", {
+  dat <- data.frame(x = 1:5)
+  ma <- metarate(c(0, 1, 2, 5, 10), rep(100, 5), data = dat,
+                 sm = "IRS", method.tau = "DL")
+  mr <- metareg(ma, ~ x)
+  calls <- list()
+  draw.axis <- function(side, ...) {
+    if (side == 2 && graphics::par("yaxt") != "n")
+      calls[[length(calls) + 1L]] <<- list(...)
+    graphics::axis(side, ...)
+  }
+  testthat::local_mocked_bindings(axis = draw.axis, .package = "meta")
+  testthat::local_mocked_bindings(axis = draw.axis, .package = "metafor")
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  graphics::par(yaxt = "s")
+
+  expect_invisible(bubble(mr, at = c(0, .01, .04)))
+  expect_equal(calls[[length(calls)]]$at, c(0, .1, .2))
+  expect_invisible(bubble(mr, backtransf = FALSE))
+  expect_true(any(calls[[length(calls)]]$at < 0))
+  expect_invisible(bubble(mr, atransf = I))
+  expect_true(any(calls[[length(calls)]]$at < 0))
+  custom <- mr
+  custom$.meta$x$func.backtransf <- "identity"
+  expect_invisible(bubble(custom))
+  expect_true(any(calls[[length(calls)]]$at < 0))
+  graphics::par(yaxt = "n")
+  n <- length(calls)
+  expect_invisible(bubble(mr))
+  expect_length(calls, n)
+  expect_identical(graphics::par("yaxt"), "n")
+  graphics::par(yaxt = "s")
+  testthat::local_mocked_bindings(regplot = function(...) stop("Plot failed"),
+                                 .package = "meta")
+  expect_error(bubble(mr), "Plot failed", fixed = TRUE)
+  expect_identical(graphics::par("yaxt"), "s")
+})
+
+test_that("vaccine-efficacy bubble plots retain log vaccine-ratio coordinates", {
+  data("Olkin1995", package = "meta")
+  ma <- metabin(ev.exp, n.exp, ev.cont, n.cont,
+                 data = Olkin1995[1:10, ], sm = "VE")
+  mr <- metareg(ma, ~ year)
+  original <- mr
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  cases <- list(list(), list(ylim = c(0, 80)), list(at = c(0, 40, 70)),
+                 list(ylim = c(0, 80), at = c(0, 40, 70)),
+                 list(ylim = c(80, 0), at = c(70, 40, 0), ref = 50),
+                 list(ylim = c(-100, 90), at = c(-50, 0, 50, 80), ref = -20))
+  for (back in c(FALSE, TRUE)) {
+    for (options in cases) {
+      if (!back && "ylim" %in% names(options))
+        options$ylim <- sort(options$ylim)
+      result <- withVisible(do.call(bubble, c(list(x = mr, backtransf = back,
+                                                   yaxs = "i"), options)))
+      expect_false(result$visible)
+      expect_s3_class(result$value, "regplot")
+      if (back) {
+        expect_true(is.function(captured$args$atransf))
+        expect_equal(captured$args$atransf(c(-1, 0, 1)), logVR2VE(c(-1, 0, 1)))
+        expect_identical(captured$args$ylab, "Vaccine Eff.")
+      }
+      else {
+        expect_identical(captured$args$atransf, FALSE)
+        expect_identical(captured$args$ylab, "Log Vaccine Ratio")
+      }
+      if ("ylim" %in% names(options)) {
+        expected <- options$ylim
+        if (back)
+          expected <- sort(VE2logVR(expected))
+        expect_equal(captured$args$ylim, expected)
+        expect_equal(unname(graphics::par("usr")[3:4]), expected)
+      }
+      if ("at" %in% names(options)) {
+        if (back) {
+          expect_equal(captured$args$at, VE2logVR(options$at))
+          expect_equal(captured$args$atransf(captured$args$at), options$at)
+        }
+        else
+          expect_equal(captured$args$at, options$at)
+      }
+      if ("ref" %in% names(options)) {
+        if (back)
+          expect_equal(captured$args$refline, VE2logVR(options$ref))
+        else
+          expect_equal(captured$args$refline, options$ref)
+      }
+      else
+        expect_equal(captured$args$refline, ma$null.effect)
+      if (back || !("ylim" %in% names(options)))
+        expect_lt(graphics::par("usr")[3], graphics::par("usr")[4])
+      expect_equal(result$value$yi, as.numeric(mr$yi))
+    }
+  }
+  bubble(mr, ref = 50)
+  expect_equal(captured$args$refline, VE2logVR(50))
+  expect_equal(captured$args$atransf(captured$args$refline), 50)
+  expect_error(bubble(mr, ylim = c(0, 100)), "ylim", fixed = TRUE)
+  expect_error(bubble(mr, at = c(0, 100)), "at", fixed = TRUE)
+  ticks <- c(0, 40, 70)
+  bubble(mr, atransf = logVR2VE, ylab = "Vaccine efficacy (%)",
+         at = VE2logVR(ticks), ref = VE2logVR(50))
+  expect_identical(captured$args$atransf, logVR2VE)
+  expect_equal(captured$args$at, VE2logVR(ticks))
+  expect_equal(captured$args$atransf(captured$args$at), ticks)
+  expect_equal(captured$args$refline, VE2logVR(50))
+  expect_identical(mr, original)
+  generic <- local_bubble_regplot_fit(sm = "VE", null.effect = VE2logVR(50))
+  bubble(generic)
+  expect_equal(captured$args$refline, VE2logVR(50))
+  expect_equal(captured$args$atransf(captured$args$refline), 50)
+})
+
+test_that("ASD and IRSD bubble plots retain their difference scales", {
+  dat <- data.frame(x = 1:5)
+  models <- list(
+    metainc(1:5, rep(10, 5), 2:6, rep(10, 5), sm = "IRSD", data = dat,
+             method.tau = "DL"),
+    metabin(1:5, rep(10, 5), 2:6, rep(10, 5), sm = "ASD", data = dat,
+             method.tau = "DL"))
+  captured <- local_bubble_regplot_capture(draw = TRUE)
+  grDevices::pdf(NULL)
+  withr::defer(grDevices::dev.off())
+  for (ma in models) {
+    mr <- metareg(ma, ~ x)
+    original <- mr
+    expect_silent(baseline <- withVisible(bubble(mr)))
+    args <- captured$args
+    expect_identical(args$atransf, FALSE)
+    expect_identical(args$ylab, meta:::xlab_meta(ma$sm, FALSE))
+    expect_silent(result <- withVisible(bubble(mr, backtransf = FALSE)))
+    expect_identical(result, baseline)
+    expect_identical(captured$args, args)
+    expect_warning(result <- withVisible(bubble(mr, backtransf = TRUE)),
+                   paste0("Argument 'backtransf = TRUE' is ignored for '", ma$sm,
+                          "'; no unique back-transformation is available."),
+                   fixed = TRUE)
+    expect_identical(result, baseline)
+    expect_identical(captured$args, args)
+    expect_warning(bubble(mr, backtransf = TRUE, ylim = c(-.5, .5),
+                           at = c(-.2, 0, .2), ref = -.1,
+                           pscale = 100, irscale = 1000),
+                   "backtransf = TRUE", fixed = TRUE)
+    expect_identical(captured$args$atransf, FALSE)
+    expect_equal(captured$args$ylim, c(-.5, .5))
+    expect_equal(captured$args$at, c(-.2, 0, .2))
+    expect_equal(captured$args$refline, -.1)
+    expect_identical(captured$args$ylab, args$ylab)
+    expect_silent(bubble(mr, backtransf = TRUE, atransf = I,
+                         ylab = "Custom difference", at = c(-.2, 0, .2)))
+    expect_identical(captured$args$atransf, I)
+    expect_identical(captured$args$ylab, "Custom difference")
+    expect_equal(captured$args$at, c(-.2, 0, .2))
+    expect_identical(mr, original)
+    custom <- mr
+    custom$.meta$x$func.backtransf <- "identity"
+    expect_silent(bubble(custom, backtransf = TRUE, ylab = "Custom difference"))
+    expect_equal(captured$args$atransf(c(-.2, 0, .2)), c(-.2, 0, .2))
+  }
 })

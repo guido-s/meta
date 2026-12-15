@@ -415,6 +415,9 @@ transf_xvals <- function(vals, sm, x) {
 
 
 backtransf_xlim <- function(xlim, sm, x) {
+  if (sm == "IRS" || (sm == "IRFT" && inherits(x, "trimfill")))
+    xlim <- pmax(xlim, 0)
+  #
   if (sm == "PFT") {
     if (inherits(x, "trimfill"))
       backtransf(xlim, "PAS")
@@ -454,9 +457,14 @@ axes_ticks1 <- function(xlim, sm, x, at = NULL,
   }
   else if (!is.null(at))
     axis(1, at = at)
+  else if (sm == "IRS" || (sm == "IRFT" && inherits(x, "trimfill"))) {
+    ticks <- axTicks(1)
+    axis(1, at = ticks[ticks >= 0])
+  }
   else
     axis(1)
   #
   axis(2)
+  #
   box()
 }
