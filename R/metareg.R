@@ -246,6 +246,8 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
         formula.text <- deparse(formula)
     }
     #
+    formula.text <- paste(formula.text, collapse = " ")
+    #
     formula.text <- gsub("~", "", formula.text)
     formula.text <- gsub("\\\"", "", formula.text)
     formula.text <- gsub("\\\'", "", formula.text)

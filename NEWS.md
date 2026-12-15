@@ -145,6 +145,10 @@
 * Correctly record the requested `keepdata` setting in created
   meta-analysis objects.
 
+* `metareg()`: fix handling of long moderator formulas, which could omit
+  predictors when `intercept = FALSE`and produce warnings
+  (issue [#125](https://github.com/guido-s/meta/issues/125)).
+
 * `forest.meta()`: fix repeated favour labels when the left and right labels
   below the plot contain different numbers of lines.
 
