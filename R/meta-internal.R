@@ -589,7 +589,7 @@ argslist.internal <-
     "just",
     "text.fixed", "text.w.fixed",
     #
-    "forest.default.cols", "layout4forest",
+    "forest.default.cols", "layout4forest", "vals4cap",
     #
     "major.update", "minor.update",
     #
@@ -713,6 +713,7 @@ argslist <-
     "forest.I2", "forest.I2.ci", "forest.tau2", "forest.tau2.ci",
     "forest.tau", "forest.tau.ci", "forest.Q", "forest.pval.Q",
     "forest.Rb", "forest.Rb.ci",
+    "cap",
     "label.n", "label.events",
     "label.mean", "label.sd",
     "label.cor", "label.time",
@@ -996,6 +997,8 @@ setOption("forest.pval.Q", NULL)
 setOption("forest.Rb", FALSE)
 setOption("forest.Rb.ci", FALSE)
 #
+setOption("cap", "none")
+#
 setOption("label.n", "Total")
 setOption("label.events", "Events")
 setOption("label.mean", "Mean")
@@ -1125,3 +1128,5 @@ setOption("forest.default.cols",
             "pval", "statistic"))
 #
 setOption("layout4forest", c("meta", "meta8", "BMJ", "JAMA", "RevMan5"))
+#
+setOption("vals4cap", c("none", "lower", "upper", "both"))

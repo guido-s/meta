@@ -63,6 +63,13 @@
   Format numeric additional columns named `Q` and `pval.Q` using the
   corresponding digit and p-value formatting settings.
 
+  New argument `cap` controls the extent of the x-axis line. By default
+  (`cap = "none"`), the line now spans the full plotting range.
+  Use `cap = "both"` to restrict the line to the smallest and largest
+  tick-marks, as previously, or `settings.meta(cap = "both")` to make this
+  the default for the current R session
+  (issue [#126](https://github.com/guido-s/meta/issues/126)).
+
 * `forest.meta()`, `forest_dims()`: calculate plot dimensions using the
   selected graphics device, resolution, and device settings, implementing
   pull request [#119](https://github.com/guido-s/meta/pull/119). Calculating

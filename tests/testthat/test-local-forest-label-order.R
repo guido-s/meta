@@ -19,7 +19,7 @@ forest_label_plot <- function(x, ...) {
       axis(xlim, at, label, ...)
     }, .package = "meta")
   grDevices::pdf(NULL, width = 16, height = 12)
-  on.exit(grDevices::dev.off())
+  on.exit(grDevices::dev.off(), add = TRUE)
   result <- forest(x, ...)
   list(result = result, args = observed, axis = axis.input)
 }

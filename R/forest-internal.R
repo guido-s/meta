@@ -212,7 +212,7 @@ axis_labels <- function(xlim, at, label, log.xaxis, notmiss.xlim) {
   }
   else {
     if (is.null(at)) {
-      at <- grid::grid.pretty(xlim)
+      at <- grid.pretty(xlim)
       label <- at
       draw.labels <- TRUE
     }
@@ -224,8 +224,7 @@ axis_labels <- function(xlim, at, label, log.xaxis, notmiss.xlim) {
     }
   }
   #
-  list(at = at, label = label, draw.labels = draw.labels, automatic = automatic,
-       range = if (length(at) > 0) range(at) else numeric(0))
+  list(at = at, label = label, draw.labels = draw.labels, automatic = automatic)
 }
 
 thin_axis_labels <- function(at, widths, plotwidth, xlim, gap = 1) {
@@ -268,14 +267,17 @@ draw.axis <- function(x, column, axis.row, axis.label.row,
     grid.lines(x = unit(axis$range, "native"),
                y = unit(0, "npc"),
                gp = gpar(lwd = lwd, col = col.line))
-    grid::grid.segments(x0 = unit(at, "native"), y0 = unit(0, "npc"),
-                        x1 = unit(at, "native"),
-                        y1 = unit(-0.25, "lines"),
-                        gp = gpar(lwd = lwd, col = col.line))
+    #
+    grid.segments(x0 = unit(at, "native"), y0 = unit(0, "npc"),
+                  x1 = unit(at, "native"),
+                  y1 = unit(-0.25, "lines"),
+                  gp = gpar(lwd = lwd, col = col.line))
   }
+  #
   at <- axis$at
   label <- axis$label
   draw.labels <- axis$draw.labels
+  #
   if (length(at) > 0)
     draw_axis_ticks(at)
   #

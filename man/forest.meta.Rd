@@ -68,6 +68,7 @@
   smlab.pos,
   xlim,
   at = NULL,
+  cap = gs("cap"),
   bottom.lr = gs("bottom.lr"),
   details = gs("forest.details"),
   header.line,
@@ -327,6 +328,16 @@ string "symmetric" to produce symmetric forest plots.}
 
 \item{at}{The points at which tick-marks are to be drawn, see
 \code{grid.xaxis}. If \code{NULL}, ticks are selected automatically.}
+
+\item{cap}{A character string specifying whether to shorten the axis
+line at its lower or upper end. Either \code{"none"} (default) to
+draw the line across the full plotting range, \code{"lower"} to
+shorten its lower end to the smallest tick-mark, \code{"upper"} to
+shorten its upper end to the largest tick-mark, or \code{"both"} to
+draw the line only between the smallest and largest tick-mark.
+\code{TRUE} and \code{FALSE} are shorthand for \code{"both"} and
+\code{"none"}, respectively. Lower and upper refer to numerical axis
+values, irrespective of whether the axis direction is reversed.}
 
 \item{bottom.lr}{A logical indicating whether labels on right and
 left side should be printed at bottom or top of forest plot.}

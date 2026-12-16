@@ -112,24 +112,100 @@ test_that("degenerate geometry leaves tick indices unchanged", {
   }
 })
 
-test_that("axis labels retain the original native tick span", {
+test_that("axis labels retain native coordinates and defer capping", {
   axis <- meta:::axis_labels(c(-1, 11), c(2, 4, 8), TRUE, FALSE, TRUE)
   expect_equal(axis$at, c(2, 4, 8))
   expect_equal(axis$label, c(2, 4, 8))
   expect_true(axis$draw.labels)
-  expect_equal(axis$range, c(2, 8))
+  expect_false("range" %in% names(axis))
+  expect_false("cap" %in% names(axis))
   auto <- meta:::axis_labels(c(0.13, 0.87), NULL, TRUE, FALSE, TRUE)
-  expect_equal(auto$range, range(auto$at))
+  expect_false("range" %in% names(auto))
   logaxis <- meta:::axis_labels(log(c(0.01, 100)), c(0.1, 1, 10),
                                c("low", "null", "high"), TRUE, TRUE)
   expect_equal(logaxis$at, log(c(0.1, 1, 10)))
   expect_identical(logaxis$label, c("low", "null", "high"))
-  expect_equal(logaxis$range, log(c(0.1, 10)))
+  expect_false("range" %in% names(logaxis))
   empty <- meta:::axis_labels(c(0, 1), numeric(0), FALSE, FALSE, TRUE)
   expect_identical(empty$at, numeric(0))
-  expect_identical(empty$range, numeric(0))
+  expect_false("range" %in% names(empty))
   one <- meta:::axis_labels(c(0, 2), 1, TRUE, FALSE, TRUE)
-  expect_equal(one$range, c(1, 1))
+  expect_false("range" %in% names(one))
+})
+
+test_that("axis capping uses the final automatic ticks on linear and log axes", {
+  for (sm in c("MD", "OR")) {
+    ma <- metagen(c(0.1, 0.2, 0.3), rep(0.1, 3), sm = sm,
+                   method.tau = "DL")
+    if (sm == "OR")
+      xlim <- c(0.01, 100)
+    else
+      xlim <- c(0, 1)
+
+    for (plotwidth in c("1mm", "200mm")) {
+      for (cap in c("none", "lower", "upper", "both")) {
+        observed <- capture_axis_ticks(
+          ma, xlim = xlim, cap = cap, plotwidth = plotwidth, fs.axis = 30)
+        axis <- observed$drawn[[1]]
+        limits <- observed$thinned[[1]]$xlim
+
+        if (plotwidth == "1mm")
+          expect_length(axis$at, 1L)
+        else
+          expect_identical(axis$at, observed$resolved[[1]]$at)
+
+        if (cap == "none")
+          expected <- limits
+        else if (cap == "lower")
+          expected <- c(min(axis$at), max(limits))
+        else if (cap == "upper")
+          expected <- c(min(limits), max(axis$at))
+        else
+          expected <- range(axis$at)
+
+        expect_equal(axis$range, expected)
+      }
+    }
+  }
+})
+
+test_that("axis capping handles explicit, single, and empty tick selections", {
+  ma <- metagen(c(0.1, 0.2, 0.3), rep(0.1, 3), method.tau = "DL")
+  for (at in list(c(0.2, 0.5, 0.8), 0.5, numeric(0))) {
+    expected <- list(none = c(0, 1), lower = c(0.2, 1),
+                      upper = c(0, 0.8), both = c(0.2, 0.8))
+    if (length(at) == 1)
+      expected <- list(none = c(0, 1), lower = c(0.5, 1),
+                        upper = c(0, 0.5), both = c(0.5, 0.5))
+    else if (length(at) == 0)
+      expected <- rep(list(numeric(0)), 4)
+
+    for (i in seq_along(expected)) {
+      cap <- c("none", "lower", "upper", "both")[i]
+      observed <- capture_axis_ticks(ma, xlim = c(0, 1), at = at, cap = cap,
+                                      label = length(at) > 0)
+      expect_length(observed$thinned, 0L)
+      expect_identical(observed$drawn[[1]]$at, at)
+      expect_equal(observed$drawn[[1]]$range, expected[[i]])
+    }
+  }
+})
+
+test_that("axis capping validates scalar inputs and accepts logical shorthands", {
+  ma <- metagen(c(0.1, 0.2, 0.3), rep(0.1, 3), method.tau = "DL")
+  for (cap in list(NA, logical(0), c(TRUE, FALSE), character(0),
+                   c("lower", "upper"), NULL, "invalid"))
+    expect_error(forest(ma, cap = cap), "Argument 'cap'")
+
+  for (cap in c(FALSE, TRUE)) {
+    observed <- capture_axis_ticks(ma, xlim = c(0, 1), at = c(0.2, 0.8),
+                                    cap = cap)
+    if (cap)
+      expected <- c(0.2, 0.8)
+    else
+      expected <- c(0, 1)
+    expect_equal(observed$drawn[[1]]$range, expected)
+  }
 })
 
 test_that("automatic linear axes use actual font metrics and plot width", {
@@ -155,7 +231,7 @@ test_that("automatic linear axes use actual font metrics and plot width", {
     expect_equal(geometry$at, initial$at)
     expect_equal(selected$at, initial$at[geometry$keep])
     expect_equal(selected$label, initial$label[geometry$keep])
-    expect_equal(selected$range, initial$range)
+    expect_equal(selected$range, geometry$xlim)
     expect_lt(length(selected$at), length(initial$at))
     expect_axis_ticks_fit(selected$at, widths[geometry$keep], 25,
                           geometry$xlim)
@@ -170,7 +246,8 @@ test_that("a wide automatic axis retains the usual ticks and labels", {
   observed <- capture_axis_ticks(ma, xlim = c(0, 1), plotwidth = "200mm")
   expect_length(observed$resolved, 1L)
   expect_length(observed$drawn, 1L)
-  expect_identical(observed$drawn[[1]], observed$resolved[[1]])
+  expect_identical(observed$drawn[[1]],
+                   c(observed$resolved[[1]], list(range = c(0, 1))))
 })
 
 test_that("drawing uses the resolved native axis and original baseline span", {
@@ -207,7 +284,8 @@ test_that("explicit ticks and custom labels are never automatically thinned", {
       plotwidth = "5mm", fs.axis = 20)
     expect_length(observed$resolved, 1L)
     expect_length(observed$thinned, 0L)
-    expect_identical(observed$drawn[[1]], observed$resolved[[1]])
+    expect_identical(observed$drawn[[1]],
+                     c(observed$resolved[[1]], list(range = c(0, 1))))
     expect_equal(observed$drawn[[1]]$at, at)
     if (!is.logical(labels))
       expect_identical(observed$drawn[[1]]$label, labels)
@@ -228,7 +306,7 @@ test_that("logarithmic axes thin and draw in native log coordinates only once", 
   expect_equal(geometry$at, initial$at)
   expect_equal(selected$at, initial$at[geometry$keep])
   expect_true(all(is.finite(selected$at)))
-  expect_equal(selected$range, initial$range)
+  expect_equal(selected$range, geometry$xlim)
   expect_lt(length(selected$at), length(initial$at))
   expect_axis_ticks_fit(selected$at, geometry$widths[geometry$keep],
                         geometry$plotwidth, geometry$xlim)
@@ -247,14 +325,16 @@ test_that("saved autosized plots resolve once and pass each selection unchanged 
   withr::defer(unlink(file))
   observed <- capture_axis_ticks(
     ma, xlim = c(0.1234, 0.1239), plotwidth = "20mm", fs.axis = 18,
-    filename = file, device = "pdf")
+    cap = "both", filename = file, device = "pdf")
   expect_true(file.exists(file))
   expect_gt(file.info(file)$size, 0)
   expect_length(observed$resolved, 1L)
   expect_length(observed$drawn, 1L)
   expect_length(observed$thinned, length(observed$drawn))
-  for (axis in observed$drawn)
+  for (axis in observed$drawn) {
     expect_identical(axis, observed$drawn[[1]])
+    expect_equal(axis$range, range(axis$at))
+  }
   expect_lt(length(observed$drawn[[1]]$at),
             length(observed$resolved[[1]]$at))
 })
@@ -332,7 +412,7 @@ test_that("leave-one-out proportion forest axes have nonoverlapping labels", {
   expect_equal(selected$at, geometry$at[geometry$keep])
   expect_equal(selected$label,
                observed$resolved[[1]]$label[geometry$keep])
-  expect_equal(selected$range, observed$resolved[[1]]$range)
+  expect_equal(selected$range, geometry$xlim)
   expect_axis_ticks_fit(selected$at, geometry$widths[geometry$keep],
                         geometry$plotwidth, geometry$xlim)
 })

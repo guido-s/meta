@@ -118,7 +118,8 @@ RevMan 5 settings, in detail:
 \code{CIbracket}, \tab "[" \tab \cr
 \code{CIseparator} \tab ", " \tab print confidence intervals as
   "\code{[., .]}" \cr
-\code{header.line}, \tab TRUE \tab print header line
+\code{header.line}, \tab TRUE \tab print header line \cr
+\code{cap}, \tab "none" \tab draw x-axis line across full plotting range
 }
 
 BMJ settings:
@@ -149,7 +150,8 @@ BMJ settings:
 \code{CIseparator} \tab " to " \tab print confidence intervals as
   "\code{(. to .)}" \cr
 \code{hetlab}, \tab \tab "Test for heterogeneity: " \cr
-\code{header.line}, \tab TRUE \tab print header line
+\code{header.line}, \tab TRUE \tab print header line \cr
+\code{cap}, \tab "none" \tab draw x-axis line across full plotting range
 }
 
 JAMA settings:
@@ -189,7 +191,8 @@ JAMA settings:
 \code{JAMA.pval}, \tab TRUE \tab round p-values to three digits
   (for 0.001 < p \eqn{\le} 0.01) \cr
   \tab \tab or two digits (p > 0.01) \cr
-\code{header.line}, \tab TRUE \tab print header line
+\code{header.line}, \tab TRUE \tab print header line \cr
+\code{cap}, \tab "none" \tab draw x-axis line across full plotting range
 }
 
 IQWiG, General Methods 5 settings:
@@ -238,12 +241,13 @@ Settings for \bold{meta}, version 4 or below:
   \tab \tab difference (White and Thomas, 2005) \cr
 \code{text.common} \tab "Fixed effect model" \tab \cr
 \code{text.w.common} \tab "fixed" \tab \cr
+\code{cap}, \tab "both" \tab restrict x-axis line to smallest and largest tick-mark \cr
 \code{warn.deprecated} \tab FALSE \tab Do not print warnings for deprecated
   \cr
   \tab \tab arguments
 }
 
-Settings for \bold{meta}, version 7.0-0 or below:
+Settings for \bold{meta}, version 5.0-0 to 8.5-0:
 \tabular{lll}{
 \bold{Argument} \tab \bold{Value} \tab \bold{Comment} \cr
 \code{method.tau} \tab "REML" \tab REML estimator \cr
@@ -255,6 +259,7 @@ Settings for \bold{meta}, version 7.0-0 or below:
   \tab \tab difference (White and Thomas, 2005) \cr
 \code{text.common} \tab "Common effect model" \tab \cr
 \code{text.w.common} \tab "common" \tab \cr
+\code{cap}, \tab "both" \tab restrict x-axis line to smallest and largest tick-mark \cr
 \code{warn.deprecated} \tab FALSE \tab Do not print warnings for deprecated
   \cr
   \tab \tab arguments

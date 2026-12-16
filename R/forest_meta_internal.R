@@ -118,7 +118,7 @@ forest_meta_internal <- function(
     print.label, grob.label.left, grob.label.right,
     y.bottom.lr, fs.lr, ff.lr,
     #
-    yS, axis.row, axis.label.row, axis, fs.axis, ff.axis,
+    yS, axis.row, axis.label.row, axis, cap, fs.axis, ff.axis,
     #
     newline.TE, newline.ci, newline.cluster, newline.cor,
     newline.cycles, newline.effect,newline.effect.ci,
@@ -390,6 +390,22 @@ forest_meta_internal <- function(
     axis$at <- axis$at[keep]
     axis$label <- axis$label[keep]
   }
+  #
+  # Length of the x-axis line
+  #
+  if (length(axis$at) > 0) {
+    if (cap == "none")
+      axis$range <- xlim
+    else if (cap == "lower")
+      axis$range <- c(min(axis$at), max(xlim))
+    else if (cap == "upper")
+      axis$range <- c(min(xlim), max(axis$at))
+    else
+      axis$range <- range(axis$at)
+  }
+  else
+    axis$range <- numeric(0)
+  #
   axis$widths <- NULL
   #
   draw.axis(col.forest, j, axis.row, axis.label.row, axis,

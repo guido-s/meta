@@ -110,7 +110,8 @@
 #' \code{CIbracket}, \tab "[" \tab \cr
 #' \code{CIseparator} \tab ", " \tab print confidence intervals as
 #'   "\code{[., .]}" \cr
-#' \code{header.line}, \tab TRUE \tab print header line
+#' \code{header.line}, \tab TRUE \tab print header line \cr
+#' \code{cap}, \tab "none" \tab draw x-axis line across full plotting range
 #' }
 #' 
 #' BMJ settings:
@@ -141,7 +142,8 @@
 #' \code{CIseparator} \tab " to " \tab print confidence intervals as
 #'   "\code{(. to .)}" \cr
 #' \code{hetlab}, \tab \tab "Test for heterogeneity: " \cr
-#' \code{header.line}, \tab TRUE \tab print header line
+#' \code{header.line}, \tab TRUE \tab print header line \cr
+#' \code{cap}, \tab "none" \tab draw x-axis line across full plotting range
 #' }
 #'
 #' JAMA settings:
@@ -181,7 +183,8 @@
 #' \code{JAMA.pval}, \tab TRUE \tab round p-values to three digits
 #'   (for 0.001 < p \eqn{\le} 0.01) \cr
 #'   \tab \tab or two digits (p > 0.01) \cr
-#' \code{header.line}, \tab TRUE \tab print header line
+#' \code{header.line}, \tab TRUE \tab print header line \cr
+#' \code{cap}, \tab "none" \tab draw x-axis line across full plotting range
 #' }
 #' 
 #' IQWiG, General Methods 5 settings:
@@ -230,12 +233,13 @@
 #'   \tab \tab difference (White and Thomas, 2005) \cr
 #' \code{text.common} \tab "Fixed effect model" \tab \cr
 #' \code{text.w.common} \tab "fixed" \tab \cr
+#' \code{cap}, \tab "both" \tab restrict x-axis line to smallest and largest tick-mark \cr
 #' \code{warn.deprecated} \tab FALSE \tab Do not print warnings for deprecated
 #'   \cr
 #'   \tab \tab arguments
 #' }
 #' 
-#' Settings for \bold{meta}, version 7.0-0 or below:
+#' Settings for \bold{meta}, version 5.0-0 to 8.5-0:
 #' \tabular{lll}{
 #' \bold{Argument} \tab \bold{Value} \tab \bold{Comment} \cr
 #' \code{method.tau} \tab "REML" \tab REML estimator \cr
@@ -247,6 +251,7 @@
 #'   \tab \tab difference (White and Thomas, 2005) \cr
 #' \code{text.common} \tab "Common effect model" \tab \cr
 #' \code{text.w.common} \tab "common" \tab \cr
+#' \code{cap}, \tab "both" \tab restrict x-axis line to smallest and largest tick-mark \cr
 #' \code{warn.deprecated} \tab FALSE \tab Do not print warnings for deprecated
 #'   \cr
 #'   \tab \tab arguments
@@ -775,6 +780,8 @@ settings.meta <- function(..., quietly = TRUE) {
     setOption("forest.Rb", FALSE)
     setOption("forest.Rb.ci", FALSE)
     #
+    setOption("cap", "none")
+    #
     setOption("label.n", "Total")
     setOption("label.events", "Events")
     setOption("label.mean", "Mean")
@@ -887,7 +894,7 @@ settings.meta <- function(..., quietly = TRUE) {
                  #
                  "zero.pval", "JAMA.pval",
                  #
-                 "hetlab", "header.line"),
+                 "hetlab", "header.line", "cap"),
         new = list("BMJ",
                    #
                    replaceNULL(args[["test.overall"]], TRUE),
@@ -923,7 +930,8 @@ settings.meta <- function(..., quietly = TRUE) {
                    replaceNULL(args[["JAMA.pval"]], TRUE),
                    #
                    replaceNULL(args[["hetlab"]], "Test for heterogeneity: "),
-                   replaceNULL(args[["header.line"]], TRUE)),
+                   replaceNULL(args[["header.line"]], TRUE),
+                   replaceNULL(args[["cap"]], "none")),
         setting = "BMJ settings",
         quietly = quietly)
     }
@@ -940,7 +948,7 @@ settings.meta <- function(..., quietly = TRUE) {
                  "digits.I2", "digits.pval",
                  "CIbracket", "CIseparator",
                  "zero.pval", "JAMA.pval",
-                 "hetlab", "header.line"),
+                 "hetlab", "header.line", "cap"),
         new = list("JAMA",
                    #
                    replaceNULL(args[["test.overall"]], TRUE),
@@ -961,7 +969,8 @@ settings.meta <- function(..., quietly = TRUE) {
                    replaceNULL(args[["zero.pval"]], FALSE),
                    replaceNULL(args[["JAMA.pval"]], TRUE),
                    replaceNULL(args[["hetlab"]], "Heterogeneity: "),
-                   replaceNULL(args[["header.line"]], TRUE)),
+                   replaceNULL(args[["header.line"]], TRUE),
+                   replaceNULL(args[["cap"]], "none")),
         setting = "JAMA settings",
         quietly = quietly)
     }
@@ -985,7 +994,7 @@ settings.meta <- function(..., quietly = TRUE) {
                  "CIbracket", "CIseparator",
                  "zero.pval", "JAMA.pval",
                  "text.common", "text.w.common",
-                 "hetlab", "header.line"),
+                 "hetlab", "header.line", "cap"),
         new = list("RevMan5",
                    #
                    replaceNULL(args[["method.random.ci"]], "classic"),
@@ -1020,8 +1029,9 @@ settings.meta <- function(..., quietly = TRUE) {
                    replaceNULL(args[["text.common"]], "Fixed effect model"),
                    replaceNULL(args[["text.w.common"]], "fixed"),
                    replaceNULL(args[["hetlab"]], "Heterogeneity: "),
-                   replaceNULL(args[["header.line"]], TRUE)
-                   ),
+                   replaceNULL(args[["header.line"]], TRUE),
+                   replaceNULL(args[["cap"]], "none")
+        ),
         setting = "RevMan 5 settings",
         quietly = quietly)
     }
@@ -1057,7 +1067,7 @@ settings.meta <- function(..., quietly = TRUE) {
                                 #
                                 "text.common", "text.w.common",
                                 #
-                                "header.line",
+                                "header.line", "cap",
                                 #
                                 "warn.deprecated"),
                        new = list("meta8",
@@ -1078,6 +1088,8 @@ settings.meta <- function(..., quietly = TRUE) {
                                   #
                                   replaceNULL(args[["header.line"]], FALSE),
                                   #
+                                  replaceNULL(args[["cap"]], "both"),
+                                  #
                                   replaceNULL(args[["warn.deprecated"]],
                                               FALSE)),
                        setting = "settings from meta, version 4 or below",
@@ -1094,7 +1106,7 @@ settings.meta <- function(..., quietly = TRUE) {
                                 "method.common.ci",
                                 #
                                 "text.common", "text.w.common",
-                                "header.line",
+                                "header.line", "cap",
                                 "warn.deprecated"),
                        new = list("meta8",
                                   #
@@ -1111,7 +1123,11 @@ settings.meta <- function(..., quietly = TRUE) {
                                               "Common effect model"),
                                   replaceNULL(args[["text.w.common"]],
                                               "common"),
+                                  #
                                   replaceNULL(args[["header.line"]], FALSE),
+                                  #
+                                  replaceNULL(args[["cap"]], "both"),
+                                  #
                                   replaceNULL(args[["warn.deprecated"]],
                                               FALSE)),
                        setting = "settings from meta, versions 5 to 8",
@@ -1371,6 +1387,8 @@ settings.meta <- function(..., quietly = TRUE) {
     catarg("forest.pval.Q          ")
     catarg("forest.Rb              ")
     catarg("forest.Rb.ci           ")
+    #
+    catarg("cap                    ")
     #
     catarg("label.n                ")
     catarg("label.events           ")
@@ -1720,6 +1738,8 @@ settings.meta <- function(..., quietly = TRUE) {
     setlogical("forest.pval.Q", args, TRUE)
     setlogical("forest.Rb", args)
     setlogical("forest.Rb.ci", args)
+    #
+    setcharacter("cap", args, gs("vals4cap"), logical.ok = TRUE)
     #
     setcharacter("label.n", args)
     setcharacter("label.events", args)

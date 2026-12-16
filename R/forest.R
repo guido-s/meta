@@ -161,6 +161,15 @@
 #'   string "symmetric" to produce symmetric forest plots.
 #' @param at The points at which tick-marks are to be drawn, see
 #'   \code{grid.xaxis}. If \code{NULL}, ticks are selected automatically.
+#' @param cap A character string specifying whether to shorten the axis
+#'   line at its lower or upper end. Either \code{"none"} (default) to
+#'   draw the line across the full plotting range, \code{"lower"} to
+#'   shorten its lower end to the smallest tick-mark, \code{"upper"} to
+#'   shorten its upper end to the largest tick-mark, or \code{"both"} to
+#'   draw the line only between the smallest and largest tick-mark.
+#'   \code{TRUE} and \code{FALSE} are shorthand for \code{"both"} and
+#'   \code{"none"}, respectively. Lower and upper refer to numerical axis
+#'   values, irrespective of whether the axis direction is reversed.
 #' @param bottom.lr A logical indicating whether labels on right and
 #'   left side should be printed at bottom or top of forest plot.
 #' @param details A logical specifying whether details on statistical
@@ -1118,6 +1127,8 @@ forest.meta <- function(x,
                         smlab = NULL, smlab.pos, xlim,
                         #
                         at = NULL,
+                        cap = gs("cap"),
+                        #
                         bottom.lr = gs("bottom.lr"),
                         #
                         details = gs("forest.details"),
@@ -2770,6 +2781,17 @@ forest.meta <- function(x,
   }
   #
   chklogical(cid[["pooled.only"]], name = "cid.pooled.only")
+  #
+  if (is.logical(cap)) {
+    chklogical(cap)
+    #
+    if (cap)
+      cap <- "both"
+    else
+      cap <- "none"
+  }
+  #
+  cap <- setchar(cap, gs("vals4cap"), length = 1)
   #
   chklogical(bottom.lr)
   #
@@ -9804,8 +9826,10 @@ forest.meta <- function(x,
         "col.event.time.n.e", "col.event.time.n.c")
     else
       NULL)
+  #
   pooled.common.cols <- character(0)
   pooled.random.cols <- character(0)
+  #
   if (jama) {
     pooled.common.cols <- c(pooled.common.cols, "col.effect.ci")
     pooled.random.cols <- c(pooled.random.cols, "col.effect.ci")
@@ -9820,10 +9844,12 @@ forest.meta <- function(x,
     pooled.common.cols <- c(pooled.common.cols, pooled.datap.cols)
     pooled.random.cols <- c(pooled.random.cols, pooled.datap.cols)
   }
+  #
   pooled.common.in.row <-
     ((pooled[["totals"]] | pooled[["events"]] | pooled[["times"]]) &&
        any(leftcols %in% pooled.data.cols)) ||
     any(leftcols %in% pooled.common.cols)
+  #
   pooled.random.in.row <-
     ((pooled[["totals"]] | pooled[["events"]] | pooled[["times"]]) &&
        any(leftcols %in% pooled.data.cols)) ||
@@ -9897,8 +9923,6 @@ forest.meta <- function(x,
   nd <- 1 + n.com + n.ran + n.prd + 2 + 4 + 2 +
     details * length(text.details) +
     RoB.legend * length(text.rob.legend)
-  #
-  #nd <- n.com + n.ran + n.prd + 2 + 4 + 2
   #
   if (by) {
     subgroup.lines <- nd + seq_len(n.by)
@@ -10032,18 +10056,23 @@ forest.meta <- function(x,
       #
       del.lines <- unique(del.lines)
     }
+    #
     width.left <- NULL
     width.left.cols <- vector("list", length(leftcols))
+    #
     width.calcwidth <- unit(0, "mm")
     extra.calcwidth <- unit(0, "mm")
-    if (!is.null(calcwidth.lines))
+    #
+    if (!is.null(calcwidth.lines)) {
       width.calcwidth <-
-      wcalc(cols[["col.studlab"]]$labels[calcwidth.lines])
-    if (!is.null(calcwidth.details.line))
+        wcalc(cols[["col.studlab"]]$labels[calcwidth.lines])
+    }
+    if (!is.null(calcwidth.details.line)) {
       width.calcwidth <-
-      unit.pmax(
-        width.calcwidth,
-        wcalc(cols[["col.studlab"]]$labels[calcwidth.details.line]))
+        unit.pmax(
+          width.calcwidth,
+          wcalc(cols[["col.studlab"]]$labels[calcwidth.details.line]))
+    }
     #
     for (i in seq_along(leftcols)) {
       width.i <-
@@ -10077,6 +10106,7 @@ forest.meta <- function(x,
                    colgap[["left"]],
                  width.left.cols[[i]])
     }
+    #
     extra.calcwidth.pooled <-
       unit.pmax(
         calc_pooled_prefix_extra(
@@ -10509,7 +10539,7 @@ forest.meta <- function(x,
     grob.label.right = grob.label.right,
     y.bottom.lr = y.bottom.lr, fs.lr = fs[["lr"]], ff.lr = ff[["lr"]],
     #
-    yS = yS, axis = axis,
+    yS = yS, axis = axis, cap = cap,
     axis.row = nrow.body,
     axis.label.row = bottom.axis.row,
     fs.axis = fs[["axis"]], ff.axis = ff[["axis"]],
