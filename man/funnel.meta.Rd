@@ -44,6 +44,9 @@
   col.ref = "black",
   lty.ref.triangle = 5,
   backtransf = x$backtransf,
+  pscale = x$pscale,
+  irscale = x$irscale,
+  irunit = x$irunit,
   warn.deprecated = gs("warn.deprecated"),
   ...
 )
@@ -56,7 +59,9 @@ setvals(x, vals = seq_along(unique(x)))
 \item{type}{A character string indicating type of funnel plot. Either
 \code{"standard"} or \code{"contour"}, can be abbreviated.}
 
-\item{xlim}{The x limits (min,max) of the plot.}
+\item{xlim}{The x limits (min, max) of the plot. If
+\code{backtransf = TRUE}, values are on the original scale,
+including scaling by \code{pscale} or \code{irscale}.}
 
 \item{ylim}{The y limits (min,max) of the plot.}
 
@@ -73,7 +78,9 @@ estimate should be plotted.}
 \item{axes}{A logical indicating whether axes should be drawn on
 the plot.}
 
-\item{at}{Points at which tick-marks are to be drawn on the x-axis.}
+\item{at}{Points at which tick-marks are to be drawn on the x-axis.
+If \code{backtransf = TRUE}, values are on the original scale,
+including scaling by \code{pscale} or \code{irscale}.}
 
 \item{pch}{The plotting symbol(s) used for individual studies.}
 
@@ -152,12 +159,25 @@ TRUE and \code{level} is not \code{NULL}).}
 \item{lty.ref.triangle}{Line type (confidence intervals of
 reference value).}
 
-\item{backtransf}{A logical indicating whether results should be back
-transformed in funnel plots. If \code{backtransf = TRUE}, results for
-\code{sm = "OR"} are printed as odds ratios rather than log odds ratios,
-for example. For transformed proportions, rates, means, and correlations,
-funnel plots are drawn on the analysis scale with back-transformed tick
-marks on the x-axis.}
+\item{backtransf}{A logical indicating whether results should be
+back-transformed on the x-axis. For example, odds ratios rather than
+log odds ratios are shown if \code{backtransf = TRUE}. For transformed
+proportions, rates, means, and correlations, plots retain the
+transformed coordinates and show back-transformed x-axis tick labels.}
+
+\item{pscale}{A numeric scaling factor for x-axis tick labels and the
+default axis label when \code{backtransf = TRUE}. Used for proportions
+and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
+\code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
+
+\item{irscale}{A numeric scaling factor for x-axis tick labels and the
+default axis label when \code{backtransf = TRUE}. Used for incidence
+rates and incidence rate differences, i.e., \code{sm = "IR"},
+\code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
+
+\item{irunit}{A character specifying the time unit used to calculate
+rates, e.g., \code{"person-years"}. Used in the default x-axis label
+when \code{backtransf = TRUE}; does not convert the underlying times.}
 
 \item{warn.deprecated}{A logical indicating whether warnings should
 be printed if deprecated arguments are used.}

@@ -437,21 +437,26 @@ backtransf_xlim <- function(xlim, sm, x) {
 
 axes_ticks1 <- function(xlim, sm, x, at = NULL,
                         VE.backtransf = FALSE,
-                        axis.only.backtransf = FALSE) {
+                        axis.only.backtransf = FALSE,
+                        scale = 1) {
   if (VE.backtransf) {
     xs <- if (is.null(at)) pretty(xlim) else at
     axis(1, at = xs, labels = round(logVR2VE(-xs)))
   }
   else if (axis.only.backtransf) {
     if (is.null(at)) {
-      xlim.orig <- backtransf_xlim(xlim, sm, x)
-      xs <- pretty(xlim.orig)
+      xlim.orig <- scale * backtransf_xlim(xlim, sm, x)
+      if (sm %in% c("IRLN", "PLN", "MLN") &&
+          all(is.finite(xlim.orig) & xlim.orig > 0))
+        xs <- grDevices::axisTicks(log10(range(xlim.orig)), log = TRUE)
+      else
+        xs <- pretty(xlim.orig)
       xs <- xs[xs >= min(xlim.orig) & xs <= max(xlim.orig)]
     }
     else
       xs <- at
     #
-    at <- transf_xvals(xs, sm, x)
+    at <- transf_xvals(xs / scale, sm, x)
     sel <- is.finite(at) & at >= min(xlim) & at <= max(xlim)
     axis(1, at = at[sel], labels = xs[sel])
   }

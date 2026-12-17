@@ -10,7 +10,9 @@
 #' @param x An object of class \code{meta}.
 #' @param type A character string indicating type of funnel plot. Either
 #'   \code{"standard"} or \code{"contour"}, can be abbreviated.
-#' @param xlim The x limits (min,max) of the plot.
+#' @param xlim The x limits (min, max) of the plot. If
+#'   \code{backtransf = TRUE}, values are on the original scale,
+#'   including scaling by \code{pscale} or \code{irscale}.
 #' @param ylim The y limits (min,max) of the plot.
 #' @param xlab A label for the x-axis.
 #' @param ylab A label for the y-axis.
@@ -21,6 +23,8 @@
 #' @param axes A logical indicating whether axes should be drawn on
 #'   the plot.
 #' @param at Points at which tick-marks are to be drawn on the x-axis.
+#'   If \code{backtransf = TRUE}, values are on the original scale,
+#'   including scaling by \code{pscale} or \code{irscale}.
 #' @param pch The plotting symbol(s) used for individual studies.
 #' @param text A character vector specifying the text to be used
 #'   instead of plotting symbol.
@@ -72,12 +76,22 @@
 #' @param col.ref Colour of line representing reference value.
 #' @param lty.ref.triangle Line type (confidence intervals of
 #'   reference value).
-#' @param backtransf A logical indicating whether results should be back
-#'   transformed in funnel plots. If \code{backtransf = TRUE}, results for
-#'   \code{sm = "OR"} are printed as odds ratios rather than log odds ratios,
-#'   for example. For transformed proportions, rates, means, and correlations,
-#'   funnel plots are drawn on the analysis scale with back-transformed tick
-#'   marks on the x-axis.
+#' @param backtransf A logical indicating whether results should be
+#'   back-transformed on the x-axis. For example, odds ratios rather than
+#'   log odds ratios are shown if \code{backtransf = TRUE}. For transformed
+#'   proportions, rates, means, and correlations, plots retain the
+#'   transformed coordinates and show back-transformed x-axis tick labels.
+#' @param pscale A numeric scaling factor for x-axis tick labels and the
+#'   default axis label when \code{backtransf = TRUE}. Used for proportions
+#'   and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
+#'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
+#' @param irscale A numeric scaling factor for x-axis tick labels and the
+#'   default axis label when \code{backtransf = TRUE}. Used for incidence
+#'   rates and incidence rate differences, i.e., \code{sm = "IR"},
+#'   \code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
+#' @param irunit A character specifying the time unit used to calculate
+#'   rates, e.g., \code{"person-years"}. Used in the default x-axis label
+#'   when \code{backtransf = TRUE}; does not convert the underlying times.
 #' @param warn.deprecated A logical indicating whether warnings should
 #'   be printed if deprecated arguments are used.
 #' @param vals Vector with values used in \code{setvals} (see Examples).
@@ -226,6 +240,10 @@ funnel.meta <- function(x,
                         lty.ref.triangle = 5,
                         #
                         backtransf = x$backtransf,
+                        pscale = x$pscale,
+                        irscale = x$irscale,
+                        irunit = x$irunit,
+                        #
                         warn.deprecated = gs("warn.deprecated"),
                         ...) {
   
@@ -345,15 +363,37 @@ funnel.meta <- function(x,
   #
   if (!is.null(contour.levels))
     chklevel(contour.levels, length = 0, ci = FALSE)
+  #
   chklogical(backtransf)
+  #
+  pscale <- replaceNULL(pscale, 1)
+  chknumeric_strict(pscale, length = 1)
+  #
+  irscale <- replaceNULL(irscale, 1)
+  chknumeric_strict(irscale, length = 1)
+  #
+  irunit <- replaceNA(irunit, "")
+  if (!is.null(irunit))
+    chkchar(irunit, length = 1)
+  #
+  scale <- 1
+  if (backtransf) {
+    if (is_prop(sm) || sm == "RD")
+      scale <- pscale
+    else if (is_rate(sm) || sm == "IRD")
+      scale <- irscale
+  }
   #
   x.backtransf <- is_relative_effect(sm) & backtransf
   VE.backtransf <- sm == "VE" & backtransf
+  #
   axis.only.backtransf <-
-    backtransf && sm %in% c("ZCOR",
-                            "PLOGIT", "PLN", "PAS", "PFT",
-                            "IRLN", "IRS", "IRFT",
-                            "MLN")
+    backtransf &&
+    (sm %in% c("ZCOR",
+               "PLOGIT", "PLN", "PAS", "PFT",
+               "IRLN", "IRS", "IRFT",
+               "MLN") ||
+       (scale != 1 && sm %in% c("PRAW", "IR", "RD", "IRD")))
   #
   miss.ref <- missing(ref)
   if (miss.ref) {
@@ -594,7 +634,8 @@ funnel.meta <- function(x,
   #
   if (is.null(xlab)) {
     if (backtransf) {
-      xlab <- xlab_meta(sm, backtransf)
+      xlab <- xlab_meta(sm, backtransf, pscale = scale,
+                        irscale = scale, irunit = irunit)
       #
       if (xlab == "") {
         if (is_prop(sm))
@@ -610,7 +651,8 @@ funnel.meta <- function(x,
   }
   #
   if (axis.only.backtransf & !is.null(xlim)) {
-    xlim.transf <- transf_xvals(xlim, sm, x)
+    xlim.transf <- transf_xvals(xlim / scale, sm, x)
+    #
     xlim.fallback <-
       if (!is.null(level) &
           (yaxis == "se" |
@@ -619,15 +661,14 @@ funnel.meta <- function(x,
         TE.xlim
     else
       range(TE, na.rm = TRUE)
+    #
     xlim.transf[!is.finite(xlim.transf)] <-
       xlim.fallback[!is.finite(xlim.transf)]
+    #
     xlim <- xlim.transf
   }
   #
-  if (is.null(xlim) & !is.null(level) &
-      (yaxis == "se" |
-       yaxis == "invse" |
-       yaxis == "invvar"))
+  if (is.null(xlim) & !is.null(level) & yaxis %in% c("se", "invse", "invvar"))
     xlim <- TE.xlim
   else if (is.null(xlim))
     xlim <- range(TE, na.rm = TRUE)
@@ -679,7 +720,7 @@ funnel.meta <- function(x,
   do.call("plot", args)
   #
   if (axes)
-    axes_ticks1(xlim, sm, x, at, VE.backtransf, axis.only.backtransf)
+    axes_ticks1(xlim, sm, x, at, VE.backtransf, axis.only.backtransf, scale)
   #
   # Add contour shades (enhanced funnel plots)
   #

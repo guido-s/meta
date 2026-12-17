@@ -61,13 +61,9 @@
 #' @param bg Background colour of legend (see \code{\link{legend}}).
 #' @param bty Type of the box around the legend; either \code{"o"} or
 #'   \code{"n"} (see \code{\link{legend}}).
-#' @param backtransf A logical indicating whether results should be
-#'   back transformed on the x-axis. For example, if \code{backtransf
-#'   = FALSE}, log odds ratios instead of odds ratios are shown on the
-#'   x-axis. For transformed proportions, rates, means, and correlations,
-#'   drapery plots are drawn on the analysis scale with back-transformed tick
-#'   marks on the x-axis.
-#' @param xlim The x limits (min, max) of the plot.
+#' @param xlim The x limits (min, max) of the plot. If
+#'   \code{backtransf = TRUE}, values are on the original scale,
+#'   including scaling by \code{pscale} or \code{irscale}.
 #' @param ylim The y limits (min, max) of the plot (ignored if
 #'   \code{type = "pvalue"}).
 #' @param xlab A label for the x-axis.
@@ -83,10 +79,28 @@
 #' @param axes A logical indicating whether axes should be drawn on
 #'   the plot.
 #' @param at Points at which tick-marks are to be drawn on the x-axis.
+#'   If \code{backtransf = TRUE}, values are on the original scale,
+#'   including scaling by \code{pscale} or \code{irscale}.
 #' @param n.grid The number of grid points to calculate the p-value or
 #'   test statistic functions.
 #' @param mar Physical plot margin, see \code{\link{par}}.
 #' @param plot A logical indicating whether to generate a figure.
+#' @param backtransf A logical indicating whether results should be
+#'   back-transformed on the x-axis. For example, odds ratios rather than
+#'   log odds ratios are shown if \code{backtransf = TRUE}. For transformed
+#'   proportions, rates, means, and correlations, plots retain the
+#'   transformed coordinates and show back-transformed x-axis tick labels.
+#' @param pscale A numeric scaling factor for x-axis tick labels and the
+#'   default axis label when \code{backtransf = TRUE}. Used for proportions
+#'   and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
+#'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
+#' @param irscale A numeric scaling factor for x-axis tick labels and the
+#'   default axis label when \code{backtransf = TRUE}. Used for incidence
+#'   rates and incidence rate differences, i.e., \code{sm = "IR"},
+#'   \code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
+#' @param irunit A character specifying the time unit used to calculate
+#'   rates, e.g., \code{"person-years"}. Used in the default x-axis label
+#'   when \code{backtransf = TRUE}; does not convert the underlying times.
 #' @param warn.deprecated A logical indicating whether warnings should
 #'   be printed if deprecated arguments are used.
 #' @param fixed Deprecated argument (replaced by 'common').
@@ -225,7 +239,6 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
                     legend = TRUE, pos.legend = "topleft",
                     bg = "white", bty = "o",
                     #
-                    backtransf = x$backtransf,
                     xlim = NULL, ylim = NULL, xlab = NULL, ylab = NULL,
                     ylab.right = NULL,
                     lwd.max = 2.5,
@@ -235,6 +248,11 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
                     n.grid = if (type == "zvalue") 10000 else 1000,
                     mar = c(5.1, 4.1, 4.1, 4.1),
                     plot = TRUE,
+                    #
+                    backtransf = x$backtransf,
+                    pscale = x$pscale,
+                    irscale = x$irscale,
+                    irunit = x$irunit,
                     #
                     warn.deprecated = gs("warn.deprecated"),
                     fixed, lwd.fixed, lty.fixed, col.fixed,
@@ -411,12 +429,32 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   #
   chklogical(legend)
   bty <- setchar(bty, c("o", "n"))
-  chklogical(backtransf)
   #
   sm <- x$sm
   #
+  chklogical(backtransf)
+  #
+  pscale <- replaceNULL(pscale, 1)
+  chknumeric_strict(pscale, length = 1)
+  #
+  irscale <- replaceNULL(irscale, 1)
+  chknumeric_strict(irscale, length = 1)
+  #
+  irunit <- replaceNA(irunit, "")
+  if (!is.null(irunit))
+    chkchar(irunit, length = 1)
+  #
+  scale <- 1
+  if (backtransf) {
+    if (is_prop(sm) || sm == "RD")
+      scale <- pscale
+    else if (is_rate(sm) || sm == "IRD")
+      scale <- irscale
+  }
+  #
   if (is.null(xlab)) {
-    xlab <- xlab_meta(sm, backtransf = backtransf)
+    xlab <- xlab_meta(sm, backtransf, pscale = scale,
+                      irscale = scale, irunit = irunit)
     #
     if (xlab == "") {
       if (sm == "PRAW" | (backtransf & is_prop(sm)))
@@ -470,11 +508,15 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   #
   x.backtransf <- is_relative_effect(sm) & backtransf
   VE.backtransf <- sm == "VE" & backtransf
+  #
   axis.only.backtransf <-
-    backtransf && sm %in% c("ZCOR",
-                            "PLOGIT", "PLN", "PAS", "PFT",
-                            "IRLN", "IRS", "IRFT",
-                            "MLN")
+    backtransf &&
+    (sm %in% c("ZCOR",
+               "PLOGIT", "PLN", "PAS", "PFT",
+               "IRLN", "IRS", "IRFT",
+               "MLN") ||
+       (scale != 1 && sm %in% c("PRAW", "IR", "RD", "IRD")))
+  #
   missing.xlim <- is.null(xlim)
   #
   if (missing.xlim) {
@@ -497,7 +539,7 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
     else if (VE.backtransf)
       xlim <- VE2logVR(xlim)
     else if (axis.only.backtransf)
-      xlim <- transf_xvals(xlim, sm, x)
+      xlim <- transf_xvals(xlim / scale, sm, x)
     #
     mn <- xlim[1]
     mx <- xlim[2]
@@ -641,7 +683,7 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
     do.call("plot", args)
     #
     if (axes)
-      axes_ticks1(xlim, sm, x, at, VE.backtransf, axis.only.backtransf)
+      axes_ticks1(xlim, sm, x, at, VE.backtransf, axis.only.backtransf, scale)
     #
     # Add prediction region
     #

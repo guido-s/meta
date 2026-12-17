@@ -41,7 +41,6 @@ drapery(
   pos.legend = "topleft",
   bg = "white",
   bty = "o",
-  backtransf = x$backtransf,
   xlim = NULL,
   ylim = NULL,
   xlab = NULL,
@@ -54,6 +53,10 @@ drapery(
   n.grid = if (type == "zvalue") 10000 else 1000,
   mar = c(5.1, 4.1, 4.1, 4.1),
   plot = TRUE,
+  backtransf = x$backtransf,
+  pscale = x$pscale,
+  irscale = x$irscale,
+  irunit = x$irunit,
   warn.deprecated = gs("warn.deprecated"),
   fixed,
   lwd.fixed,
@@ -154,14 +157,9 @@ printed.}
 \item{bty}{Type of the box around the legend; either \code{"o"} or
 \code{"n"} (see \code{\link{legend}}).}
 
-\item{backtransf}{A logical indicating whether results should be
-back transformed on the x-axis. For example, if \code{backtransf
-= FALSE}, log odds ratios instead of odds ratios are shown on the
-x-axis. For transformed proportions, rates, means, and correlations,
-drapery plots are drawn on the analysis scale with back-transformed tick
-marks on the x-axis.}
-
-\item{xlim}{The x limits (min, max) of the plot.}
+\item{xlim}{The x limits (min, max) of the plot. If
+\code{backtransf = TRUE}, values are on the original scale,
+including scaling by \code{pscale} or \code{irscale}.}
 
 \item{ylim}{The y limits (min, max) of the plot (ignored if
 \code{type = "pvalue"}).}
@@ -184,7 +182,9 @@ argument \code{layout} is equal to \code{"linewidth"}).}
 \item{axes}{A logical indicating whether axes should be drawn on
 the plot.}
 
-\item{at}{Points at which tick-marks are to be drawn on the x-axis.}
+\item{at}{Points at which tick-marks are to be drawn on the x-axis.
+If \code{backtransf = TRUE}, values are on the original scale,
+including scaling by \code{pscale} or \code{irscale}.}
 
 \item{n.grid}{The number of grid points to calculate the p-value or
 test statistic functions.}
@@ -192,6 +192,26 @@ test statistic functions.}
 \item{mar}{Physical plot margin, see \code{\link{par}}.}
 
 \item{plot}{A logical indicating whether to generate a figure.}
+
+\item{backtransf}{A logical indicating whether results should be
+back-transformed on the x-axis. For example, odds ratios rather than
+log odds ratios are shown if \code{backtransf = TRUE}. For transformed
+proportions, rates, means, and correlations, plots retain the
+transformed coordinates and show back-transformed x-axis tick labels.}
+
+\item{pscale}{A numeric scaling factor for x-axis tick labels and the
+default axis label when \code{backtransf = TRUE}. Used for proportions
+and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
+\code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
+
+\item{irscale}{A numeric scaling factor for x-axis tick labels and the
+default axis label when \code{backtransf = TRUE}. Used for incidence
+rates and incidence rate differences, i.e., \code{sm = "IR"},
+\code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
+
+\item{irunit}{A character specifying the time unit used to calculate
+rates, e.g., \code{"person-years"}. Used in the default x-axis label
+when \code{backtransf = TRUE}; does not convert the underlying times.}
 
 \item{warn.deprecated}{A logical indicating whether warnings should
 be printed if deprecated arguments are used.}

@@ -98,6 +98,16 @@
   Allow additional columns from the original dataset in arguments `leftcols`
   and `rightcols`.
 
+* `funnel()`, `drapery()`: new arguments `pscale`, `irscale`, and `irunit`
+  control x-axis tick labels and default axis labels when
+  `backtransf = TRUE`. Supplied `at` and `xlim` values are on the
+  original scale, including scaling by `pscale` or `irscale`.
+
+  Improve automatic tick placement for log-transformed rates,
+  proportions, and means to avoid crowding ticks at the upper end
+  of the x-axis
+  (issue [#127](https://github.com/guido-s/meta/issues/127)).
+
 * `metacont()`: explicitly supplying a non-`NA` value for `exact.smd` now
   produces a warning when `method.smd = "Glass"`, for which the argument
   is not applicable. Inherited settings in `update.meta()` are handled without
