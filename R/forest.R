@@ -4573,13 +4573,16 @@ forest.meta <- function(x,
   #
   # Label of test for overall effect
   #
-  pvals.overall <- formatPT(c(x$pval.common, x$pval.random),
+  # Each test refers to the first result of its own model type.
+  pvals.overall <- formatPT(c(replaceNULL(x$pval.common)[1],
+                              replaceNULL(x$pval.random)[1]),
                             lab = TRUE, labval = "",
                             digits = digits[["pval"]],
                             zero = zero.pval, JAMA = JAMA.pval,
                             scientific = scientific.pval,
                             lab.NA = "NA")
-  statistics.overall <- formatN(c(x$statistic.common, x$statistic.random),
+  statistics.overall <- formatN(c(replaceNULL(x$statistic.common)[1],
+                                  replaceNULL(x$statistic.random)[1]),
                                 digits[["stat"]], "NA", big.mark = big.mark)
   #
   # Remove superfluous spaces
@@ -4708,7 +4711,7 @@ forest.meta <- function(x,
                             hetseparator = hetseparator,
                             tt = statistics.overall[2],
                             tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
+                            df = round(x$df.random[1], 1)))
         else if (revman5)
           text.overall.random <-
             substitute(paste(tl,
@@ -4718,7 +4721,7 @@ forest.meta <- function(x,
                             hetseparator = hetseparator,
                             tt = statistics.overall[2],
                             tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
+                            df = round(x$df.random[1], 1)))
         else if (jama)
           text.overall.random <-
             substitute(paste(tl,
@@ -4728,7 +4731,7 @@ forest.meta <- function(x,
                             hetseparator = hetseparator,
                             tt = statistics.overall[2],
                             tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
+                            df = round(x$df.random[1], 1)))
         else
           text.overall.random <-
             substitute(paste(tl,
@@ -4738,7 +4741,7 @@ forest.meta <- function(x,
                             hetseparator = hetseparator,
                             tt = statistics.overall[2],
                             tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
+                            df = round(x$df.random[1], 1)))
       }
     }
     else {

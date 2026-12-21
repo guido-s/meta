@@ -123,6 +123,11 @@
 
 ### Bug fixes
 
+* `metaadd()` now adds the results of `data` when it is a meta-analysis and
+  no individual results are supplied. `forest.meta()` reports the correct
+  overall tests after adding further pooled results (issue
+  [#130](https://github.com/guido-s/meta/issues/130)).
+
 * `metabias()`: correct the weights for the Macaskill test to implement the
   documented FPV method rather than inverse-variance weighting (FIV method).
   The test is now restricted to `metabin()` and `metaprop()` objects and no
