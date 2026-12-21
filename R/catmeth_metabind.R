@@ -90,9 +90,12 @@ catmeth_metabind <- function(x,
   print$tau <- print[["tau"]] && random
   print$tau.ci <- print[["tau.ci"]] && print[["tau"]]
   #
-  predict <- if (prediction) x$predict else NULL
-  if (prediction)
+  predict <- NULL
+  if (prediction) {
+    subgroup.only <- metabind_unmatched_predictions(x$subgroup$predict, x$predict)
+    predict <- bind_rows(x$predict, subgroup.only)
     predict$interval.slot <- NULL
+  }
   #
   het.cols <- c("Q", "df.Q", "pval.Q",
                  "tau2", "lower.tau2", "upper.tau2", "se.tau2",

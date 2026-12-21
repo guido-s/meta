@@ -35,6 +35,8 @@
 #'   Repeated uses of the same method have different interval numbers.
 #'   Together, \code{id} and \code{interval.slot} link each subgroup result
 #'   to the corresponding overall result.
+#'   Selected overall prediction intervals without a corresponding subgroup
+#'   interval are returned as separate rows.
 #' 
 #' @author Guido Schwarzer \email{guido.schwarzer@@uniklinik-freiburg.de}
 #' 
@@ -67,7 +69,7 @@ as.data.frame.metabind <- function(x, row.names = NULL, optional = FALSE,
                                     ...) {
   # Get rid of warning 'no visible binding for global variable'
   type <- method.interval <- id <- seTE <- method <- TE <- adhoc.hakn <-
-    df <- df.hakn <- df.kero <- name <- NULL
+    lower <- upper <- df <- name <- NULL
   
   chkclass(x, "metabind")
   x <- updateversion(x)
@@ -77,6 +79,9 @@ as.data.frame.metabind <- function(x, row.names = NULL, optional = FALSE,
   chklogical(prediction)
   chklogical(subgroup)
   chklogical(drop_all_NA)
+  #
+  prediction.subgroup <- !is.null(x$subgroup$predict) &&
+    (missing(prediction) || prediction)
   #
   common <- common && !is.null(x$common)
   random <- random && !is.null(x$random)
@@ -103,27 +108,50 @@ as.data.frame.metabind <- function(x, row.names = NULL, optional = FALSE,
                   by = c("id", "interval.slot"),
                   suffix = c(".w", ""))
     #
-    if (prediction)
-      full.predict <-
-        left_join(select(x$subgroup$predict, -method.interval, -adhoc.hakn), x$predict,
-                  by = c("id", "interval.slot"),
-                  suffix = c(".w", ""))
-    #
-    full.results <- bind_rows(full.common, full.random, full.predict) %>%
+    if (prediction.subgroup) {
+      full.predict <- rename(x$subgroup$predict, lower.w = lower,
+                             upper.w = upper, df.w = df)
       #
-      relocate(type, method.interval, .after = id) %>%
+      if (prediction)
+        full.predict <-
+          left_join(full.predict,
+                    select(x$predict, -method.interval, -adhoc.hakn),
+                    by = c("id", "interval.slot"))
       #
-      relocate(seTE:text, .after = method.interval)
-    #
-    if (common || random) {
-      full.results %<>%
-        relocate(method, .after = type) %>%
-        relocate(TE, .before = seTE)
+      n.predict <- nrow(full.predict)
+      full.predict$type <- rep("Prediction interval", n.predict)
+      full.predict$method <- replaceNULL(full.predict$method,
+                                        rep(NA_character_, n.predict))
+      full.predict$seTE <- replaceNULL(full.predict$seTE, rep(NA_real_, n.predict))
+      full.predict$text <- replaceNA(
+        replaceNULL(full.predict$text, rep("Prediction interval", n.predict)),
+        "Prediction interval")
     }
     #
-    if (random || prediction) {
+    full.results <- bind_rows(full.common, full.random, full.predict)
+    #
+    if (ncol(full.results)) {
       full.results %<>%
-        relocate(adhoc.hakn, df, df.hakn, df.kero, .after = method.interval)
+        relocate(type, method.interval, .after = id) %>%
+        relocate(seTE:text, .after = method.interval)
+      #
+      if (common || random) {
+        full.results %<>%
+          relocate(method, .after = type) %>%
+          relocate(TE, .before = seTE)
+      }
+      #
+      if (random || prediction.subgroup)
+        full.results %<>%
+          relocate(any_of(c("adhoc.hakn", "df", "df.hakn", "df.kero")),
+                   .after = method.interval)
+    }
+    #
+    if (prediction) {
+      pooled.only <- metabind_unmatched_predictions(x$predict, x$subgroup$predict)
+      if (nrow(pooled.only))
+        full.results <- if (ncol(full.results))
+          bind_rows(full.results, pooled.only) else pooled.only
     }
   }
   else {
@@ -132,6 +160,10 @@ as.data.frame.metabind <- function(x, row.names = NULL, optional = FALSE,
       if (random) x$random,
       if (prediction) x$predict)
   }
+  #
+  if (!ncol(full.results))
+    full.results <- data.frame(id = integer(), type = character(),
+                               interval.slot = integer(), text = character())
   #
   if (subgroup)
     res <- left_join(full.results, x$overall, by = "id", suffix = c(".w", ""))

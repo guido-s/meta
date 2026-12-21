@@ -47,7 +47,7 @@ should be printed.}
 \item{overall}{A logical indicating whether overall summaries
 should be printed. This argument is useful in a meta-analysis
 with subgroups if summaries should only be printed on group
-level.}
+level. If omitted, use the default from \code{\link{print.metabind}}.}
 
 \item{print}{A named list specifying which information to print; see
 \code{\link{meta-formatting}}.}

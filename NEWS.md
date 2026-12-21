@@ -223,6 +223,11 @@
   scale with `backtransf = FALSE`
   (issue [#122](https://github.com/guido-s/meta/issues/122)).
 
+* `metabind()`: respect the input settings for overall and subgroup
+  prediction intervals. Put mixed z and t statistics in one column and
+  use the same overall-result defaults in print and summary output
+  ([#131](https://github.com/guido-s/meta/issues/131)).
+
 * `metabind()`: fix errors when printing method details for combined
   meta-analyses without Rb heterogeneity statistics, including proportion
   meta-analyses. The fix also applies to summaries and forest plots.

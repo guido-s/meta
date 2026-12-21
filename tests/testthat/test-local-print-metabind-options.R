@@ -49,7 +49,8 @@ test_that("shared pooled results use one interval column for selected CI and PI 
   for (level in c(0.95, 0.90)) {
     ma <- metagen(TE, seTE, data = dat, subgroup = first, sm = "MD",
                     level.ma = 0.95, level.predict = level,
-                    prediction = TRUE, method.predict = "V", method.tau = "DL")
+                    prediction = TRUE, prediction.subgroup = TRUE,
+                    method.predict = "V", method.tau = "DL")
     mb <- metabind(ma, update(ma, subgroup = second))
     output <- capture.output(print(mb, details.methods = FALSE))
     overall <- output[seq_len(match("Subgroup meta-analysis results", output) - 1)]
@@ -165,7 +166,8 @@ test_that("print sharing uses only selected model methods and interval levels", 
                     first = rep(c("A", "B"), each = 3),
                     second = rep(c("C", "D"), 3))
   ma <- metagen(TE, seTE, data = dat, subgroup = first, sm = "MD",
-                  method.tau = "DL", prediction = TRUE, method.predict = "V")
+                  method.tau = "DL", prediction = TRUE,
+                  prediction.subgroup = TRUE, method.predict = "V")
   for (difference in c("random CI", "prediction level")) {
     other <- if (difference == "random CI")
       update(ma, subgroup = second, method.random.ci = "HK")
@@ -196,7 +198,8 @@ test_that("subgroup analysis names print by default and respect explicit overrid
                     age = rep(c(55, 65), each = 3),
                     region = rep(c("Europe", "Asia"), 3))
   ma <- metagen(TE, seTE, data = dat, subgroup = age, subgroup.name = "Age group",
-                  sm = "MD", prediction = TRUE, method.predict = "V")
+                  sm = "MD", prediction = TRUE, prediction.subgroup = TRUE,
+                  method.predict = "V")
   mb <- metabind(ma, update(ma, subgroup = region, subgroup.name = "Region"))
   default <- capture.output(print(mb, details.methods = FALSE))
   expect_equal(sum(grepl("1. Age group", default, fixed = TRUE)), 3)
