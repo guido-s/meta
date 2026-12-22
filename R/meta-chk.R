@@ -37,8 +37,17 @@ chkchar <- function(x, length = 0, name = NULL, nchar = NULL, NULL.ok = FALSE) {
            call. = FALSE)
   }
   #
-  if (!is.character(x) & !is.numeric(x))
-    stop("Argument '", name, "' must be a character vector.")
+  if (!is.character(x) & !is.numeric(x)) {
+    if (length == 0)
+      stop("Argument '", name, "' must be a character vector.")
+    else if (length == 1)
+      stop("Argument '", name, "' must be a character string.",
+           call. = FALSE)
+    else
+      stop("Argument '", name, "' must be a character vector of length ",
+           length, ".",
+           call. = FALSE)
+  }
   else {
     if (!is.null(nchar) & any(!(nchar(x) %in% nchar)))
       if (length(nchar) == 1 && nchar == 1)
