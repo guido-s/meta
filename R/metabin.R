@@ -20,7 +20,8 @@
 #'   in diagnostic study.
 #' @param n.c Number of observations in control group or number of
 #'   healthy participants in diagnostic study.
-#' @param studlab An optional vector with study labels.
+#' @param studlab An optional vector with study labels. Use
+#'   \code{studlab = rownames()} to use the row names of \code{data}.
 #' @param data An optional data frame containing the study
 #'   information, i.e., event.e, n.e, event.c, and n.c.
 #' @param subset An optional vector specifying a subset of studies to
@@ -1189,7 +1190,7 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
     event.c <- catch(enquo(event.c), data)
     n.c <- catch(enquo(n.c), data)
     #
-    studlab <- catch(enquo(studlab), data)
+    studlab <- catch_studlab(enquo(studlab), data)
     #
     if (!missing.incr)
       incr <- catch(enquo(incr), data)

@@ -103,7 +103,8 @@ in diagnostic study.}
 \item{n.c}{Number of observations in control group or number of
 healthy participants in diagnostic study.}
 
-\item{studlab}{An optional vector with study labels.}
+\item{studlab}{An optional vector with study labels. Use
+\code{studlab = rownames()} to use the row names of \code{data}.}
 
 \item{data}{An optional data frame containing the study
 information, i.e., event.e, n.e, event.c, and n.c.}

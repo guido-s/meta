@@ -9,7 +9,8 @@
 #'
 #' @param event Number of events.
 #' @param n Number of observations.
-#' @param studlab An optional vector with study labels.
+#' @param studlab An optional vector with study labels. Use
+#'   \code{studlab = rownames()} to use the row names of \code{data}.
 #' @param data An optional data frame containing the study
 #'   information, i.e., event and n.
 #' @param subset An optional vector specifying a subset of studies to
@@ -911,7 +912,7 @@ metaprop <- function(event, n, studlab,
   # Catch 'studlab', 'subgroup', 'subset', 'exclude' and 'cluster'
   # from data:
   #
-  studlab <- catch(enquo(studlab), data)
+  studlab <- catch_studlab(enquo(studlab), data)
   studlab <- setstudlab(studlab, k.All)
   #
   subgroup <- catch(subgroup.expr, data)

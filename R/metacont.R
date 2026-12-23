@@ -12,7 +12,8 @@
 #' @param n.c Number of observations in control group.
 #' @param mean.c Estimated mean in control group.
 #' @param sd.c Standard deviation in control group.
-#' @param studlab An optional vector with study labels.
+#' @param studlab An optional vector with study labels. Use
+#'   \code{studlab = rownames()} to use the row names of \code{data}.
 #' @param data An optional data frame containing the study
 #'   information.
 #' @param subset An optional vector specifying a subset of studies to
@@ -1033,7 +1034,7 @@ metacont <- function(n.e, mean.e, sd.e, n.c, mean.c, sd.c, studlab,
     mean.c <- catch(enquo(mean.c), data)
     sd.c <- catch(enquo(sd.c), data)
     #
-    studlab <- catch(enquo(studlab), data)
+    studlab <- catch_studlab(enquo(studlab), data)
     #
   }
   #

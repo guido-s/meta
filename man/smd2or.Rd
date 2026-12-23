@@ -24,7 +24,8 @@ object.}
 \code{smd} is a meta-analysis object).}
 
 \item{studlab}{An optional vector with study labels (ignored if
-argument \code{smd} is a meta-analysis object).}
+argument \code{smd} is a meta-analysis object). Use
+\code{studlab = rownames()} to use the row names of \code{data}.}
 
 \item{data}{An optional data frame containing the study information
 (ignored if argument \code{smd} is a meta-analysis object).}

@@ -6,7 +6,8 @@
 #' @param object An object of class \code{meta}.
 #' @param data Dataset.
 #' @param subset Subset.
-#' @param studlab Study label.
+#' @param studlab Study label. Use \code{studlab = rownames()} to use
+#'   the row names of \code{data}.
 #' @param exclude An optional vector specifying studies to exclude
 #'   from meta-analysis, however, to include in printouts and forest
 #'   plots.
@@ -1034,7 +1035,7 @@ update.meta <- function(object,
   # Catch argument 'studlab'
   #
   if (!missing(studlab))
-    studlab <- catch(enquo(studlab), data)
+    studlab <- catch_studlab(enquo(studlab), data)
   else
     studlab <- catch2(object, "studlab")
   #

@@ -13,7 +13,8 @@
 #'   risk difference or an R object created with \code{\link{pairwise}}.
 #' @param seTE Standard error of treatment estimate or standard deviation of
 #'   n-of-1 trials.
-#' @param studlab An optional vector with study labels.
+#' @param studlab An optional vector with study labels. Use
+#'   \code{studlab = rownames()} to use the row names of \code{data}.
 #' @param data An optional data frame containing the study
 #'   information.
 #' @param subset An optional vector specifying a subset of studies to
@@ -1231,7 +1232,7 @@ metagen <- function(TE, seTE, studlab,
     #
     seTE <- catch(enquo(seTE), data)
     #
-    studlab <- catch(enquo(studlab), data)
+    studlab <- catch_studlab(enquo(studlab), data)
     #
     if (!missing(n.e))
       n.e <- catch(enquo(n.e), data)

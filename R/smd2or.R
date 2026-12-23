@@ -9,7 +9,8 @@
 #' @param se.smd Standard error(s) of SMD (ignored if argument
 #'   \code{smd} is a meta-analysis object).
 #' @param studlab An optional vector with study labels (ignored if
-#'   argument \code{smd} is a meta-analysis object).
+#'   argument \code{smd} is a meta-analysis object). Use
+#'   \code{studlab = rownames()} to use the row names of \code{data}.
 #' @param data An optional data frame containing the study information
 #'   (ignored if argument \code{smd} is a meta-analysis object).
 #' @param subset An optional vector specifying a subset of studies to
@@ -124,7 +125,7 @@ smd2or <- function(smd, se.smd, studlab,
     #
     # Catch 'studlab', 'subset', and 'exclude' from data:
     #
-    studlab <- catch(enquo(studlab), data)
+    studlab <- catch_studlab(enquo(studlab), data)
     studlab <- setstudlab(studlab, k.All)
     #
     missing.subset <- missing(subset)

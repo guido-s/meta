@@ -38,6 +38,13 @@ catch <- function(x, data = NULL) {
   eval_tidy(x, data = data)
 }
 
+catch_studlab <- function(x, data = NULL) {
+  if (!is.null(data) && identical(quo_get_expr(x), quote(rownames())))
+    rownames(data)
+  else
+    catch(x, data)
+}
+
 catch2 <- function(x, varname, return = NULL, fromobject = FALSE) {
   if (!is.null(x[[varname]]) & fromobject)
     return(x[[varname]])

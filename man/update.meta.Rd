@@ -118,7 +118,8 @@
 
 \item{subset}{Subset.}
 
-\item{studlab}{Study label.}
+\item{studlab}{Study label. Use \code{studlab = rownames()} to use
+the row names of \code{data}.}
 
 \item{exclude}{An optional vector specifying studies to exclude
 from meta-analysis, however, to include in printouts and forest

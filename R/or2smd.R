@@ -8,7 +8,8 @@
 #' @param selnOR Standard error(s) of log odds ratio(s) (ignored if
 #'   argument \code{lnOR} is a meta-analysis object).
 #' @param studlab An optional vector with study labels (ignored if
-#'   argument \code{lnOR} is a meta-analysis object).
+#'   argument \code{lnOR} is a meta-analysis object). Use
+#'   \code{studlab = rownames()} to use the row names of \code{data}.
 #' @param data An optional data frame containing the study information
 #'   (ignored if argument \code{lnOR} is a meta-analysis object).
 #' @param subset An optional vector specifying a subset of studies to
@@ -120,7 +121,7 @@ or2smd <- function(lnOR, selnOR, studlab,
     #
     # Catch 'studlab', 'subset', and 'exclude' from data:
     #
-    studlab <- catch(enquo(studlab), data)
+    studlab <- catch_studlab(enquo(studlab), data)
     studlab <- setstudlab(studlab, k.All)
     print(studlab)
     #

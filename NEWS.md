@@ -108,6 +108,11 @@
   of the x-axis
   (issue [#127](https://github.com/guido-s/meta/issues/127)).
 
+* `metabin()`, `metacont()`, `metacor()`, `metagen()`, `metainc()`,
+  `metamean()`, `metaprop()`, `metarate()`, `or2smd()`, `smd2or()`,
+  `update.meta()`: `studlab = rownames()` can be used to select the
+  row names of `data` as study labels.
+
 * `metacont()`: explicitly supplying a non-`NA` value for `exact.smd` now
   produces a warning when `method.smd = "Glass"`, for which the argument
   is not applicable. Inherited settings in `update.meta()` are handled without

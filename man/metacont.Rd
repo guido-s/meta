@@ -112,7 +112,8 @@ created with \code{\link{pairwise}}.}
 
 \item{sd.c}{Standard deviation in control group.}
 
-\item{studlab}{An optional vector with study labels.}
+\item{studlab}{An optional vector with study labels. Use
+\code{studlab = rownames()} to use the row names of \code{data}.}
 
 \item{data}{An optional data frame containing the study
 information.}

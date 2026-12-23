@@ -108,7 +108,8 @@ risk difference or an R object created with \code{\link{pairwise}}.}
 \item{seTE}{Standard error of treatment estimate or standard deviation of
 n-of-1 trials.}
 
-\item{studlab}{An optional vector with study labels.}
+\item{studlab}{An optional vector with study labels. Use
+\code{studlab = rownames()} to use the row names of \code{data}.}
 
 \item{data}{An optional data frame containing the study
 information.}

@@ -14,7 +14,8 @@
 #' @param time.e Person time at risk in experimental group.
 #' @param event.c Number of events in control group.
 #' @param time.c Person time at risk in control group.
-#' @param studlab An optional vector with study labels.
+#' @param studlab An optional vector with study labels. Use
+#'   \code{studlab = rownames()} to use the row names of \code{data}.
 #' @param data An optional data frame containing the study
 #'   information, i.e., event.e, time.e, event.c, and time.c.
 #' @param subset An optional vector specifying a subset of studies to
@@ -901,7 +902,7 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
     time.c <- catch(enquo(time.c), data)
     n.c <- catch(enquo(n.c), data)
     #
-    studlab <- catch(enquo(studlab), data)
+    studlab <- catch_studlab(enquo(studlab), data)
     #
     if (!missing.incr)
       incr <- catch(enquo(incr), data)
