@@ -32,7 +32,9 @@ effect model should be considered.}
 effects model should be considered.}
 
 \item{prediction}{A logical vector indicating whether results of
-prediction intervals should be considered.}
+prediction intervals should be considered. If supplied, it controls both
+overall and subgroup intervals. Otherwise, each input meta-analysis's
+overall and subgroup prediction settings are used separately.}
 
 \item{backtransf}{A logical indicating whether results should be
 back transformed in printouts and plots. If \code{backtransf = TRUE}

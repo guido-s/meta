@@ -163,6 +163,7 @@ interval_slot_fixture <- function(labels = FALSE, shared = TRUE) {
                  subgroup = rep(c("A", "B"), each = 4),
                  method.tau = "DL", method.random.ci = c("HK", "HK"),
                  adhoc.hakn.ci = "se", prediction = TRUE,
+                 prediction.subgroup = TRUE,
                  method.predict = c("V", "V"))
   if (labels) {
     ma$text.random <- c("First CI", "Second CI")
@@ -192,7 +193,7 @@ metabind_subgroup_fixture <- function() {
            subgroup = rep(c("A", "B", "C"), each = 3),
            method.random.ci = rep("HK", 3),
            adhoc.hakn.ci = c("", "se", "ci"),
-           prediction = TRUE,
+           prediction = TRUE, prediction.subgroup = TRUE,
            method.predict = c("V", "HK", "HK", "HK-PR"),
            adhoc.hakn.pi = c("", "", "se", "se"))
 }
@@ -201,7 +202,8 @@ metabind_repeated_interval_fixture <- function(labels = TRUE) {
   ma <- metabin(1:9, 101:109, 2:10, 201:209,
                   subgroup = rep(c("A", "B", "C"), each = 3),
                   method.random.ci = c("HK", "HK"), adhoc.hakn.ci = "se",
-                  prediction = TRUE, method.predict = c("V", "V"),
+                  prediction = TRUE, prediction.subgroup = TRUE,
+                  method.predict = c("V", "V"),
                   adhoc.hakn.pi = "")
   if (labels) {
     ma$text.random <- c("First HK", "Second HK")

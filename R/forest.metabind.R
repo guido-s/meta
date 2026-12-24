@@ -301,12 +301,19 @@ forest.metabind <- function(x,
   #
   chklogical(backtransf)
   #
+  prediction.subgroup <- !is.null(x$subgroup$predict) &&
+    (missing(prediction) || prediction)
+  #
+  if (with.subgroups && !prediction.subgroup)
+    x$subgroup$predict <- NULL
+  #
   selections <- list(common = common, random = random, predict = prediction)
   supplied <- c(common = !missing(common), random = !missing(random),
                 predict = !missing(prediction))
   for (i in names(selections)) {
     if (is.null(x[[i]])) {
-      if (supplied[[i]] && selections[[i]])
+      if (supplied[[i]] && selections[[i]] &&
+          !(i == "predict" && prediction.subgroup))
         warning("Argument '", if (i == "predict") "prediction" else i,
                 "' set to FALSE as no corresponding results are available.",
                 call. = FALSE)
@@ -319,14 +326,30 @@ forest.metabind <- function(x,
   random <- selections$random
   prediction <- selections$predict
   #
-  if (!(common || random || prediction)) {
+  if (!(common || random || prediction || prediction.subgroup)) {
     warning("Nothing to show in forest plot.", call. = FALSE)
     return(invisible(NULL))
   }
   #
   chklogical(overall)
   #
-  if (!with.subgroups) {
+  if (with.subgroups && !missing(subgroup))
+    stop("Argument 'subgroup' is unavailable for subgroup meta-analyses.",
+         call. = FALSE)
+  #
+  if (with.subgroups && !common && !random && !prediction.subgroup) {
+    if (!overall) {
+      warning("Nothing to show in forest plot.", call. = FALSE)
+      return(invisible(NULL))
+    }
+    #
+    if (missing(details))
+      details <- TRUE
+    #
+    args$sort.subgroup <- NULL
+    with.subgroups <- FALSE
+  }
+  else if (!with.subgroups) {
     if (!missing.overall.hetstat && !is.null(overall.hetstat))
       warning("Input to argument 'overall.hetstat' ignored for meta-analyses ",
               "without subgroups.",
@@ -544,7 +567,8 @@ forest.metabind <- function(x,
   #
   #
   
-  ids <- unique(c(x$common$id, x$random$id, x$predict$id))
+  ids <- unique(c(x$common$id, x$random$id, x$predict$id,
+                  x$subgroup$predict$id))
   meta <- x$overall[x$overall$id %in% ids, , drop = FALSE]
   sm <- unique(meta$sm)
   same.sm <- length(sm) == 1
@@ -593,12 +617,9 @@ forest.metabind <- function(x,
   #
   
   dat <- as.data.frame(x, subgroup = FALSE, drop_all_NA = FALSE)
+  pooled.only <- integer()
   #
   if (with.subgroups) {
-    if (!missing(subgroup))
-      stop("Argument 'subgroup' is unavailable for subgroup meta-analyses.",
-           call. = FALSE)
-    #
     prepared <- prepare_metabind_subgroups(x)
     #
     dat <- prepared$dat %>%
@@ -615,6 +636,16 @@ forest.metabind <- function(x,
     for (i in c("tau2", "lower.tau2", "upper.tau2", "se.tau2",
                 "tau", "lower.tau", "upper.tau"))
       subdat[[i]] <- rep(list(NA_real_), nrow(subdat))
+    #
+    if (overall && !prepared$shared.overall) {
+      # Draw pooled results for analyses that have no selected subgroup rows.
+      pooled.only <- setdiff(dat$id, subdat$id)
+      if (length(pooled.only)) {
+        rows <- dat$id %in% pooled.only
+        subdat <- bind_rows(subdat, dat[rows, , drop = FALSE])
+        dat <- dat[!rows, , drop = FALSE]
+      }
+    }
     #
     plotdat <- subdat
     #
@@ -660,7 +691,7 @@ forest.metabind <- function(x,
     subgroup <- catch(enquo(subgroup), plotdat)
   #
   if (is.null(studlab)) {
-    if (with.subgroups && sum(c(common, random, prediction)) > 1)
+    if (with.subgroups && sum(c(common, random, prediction.subgroup)) > 1)
       studlab <- paste0(plotdat$subgroup.levels, " (",
                         c("common", "random", "prediction")[
                           match(plotdat$type,
@@ -670,6 +701,11 @@ forest.metabind <- function(x,
       studlab <- as.character(plotdat$subgroup.levels)
     else
       studlab <- plotdat$name
+    #
+    if (length(pooled.only)) {
+      rows <- plotdat$id %in% pooled.only
+      studlab[rows] <- plotdat$text[rows]
+    }
   }
   else if (length(studlab) == 1)
     studlab <- rep(studlab, nrow(plotdat))
@@ -1525,7 +1561,7 @@ forest.metabind <- function(x,
     forest_args$x$.text.details.methods <-
       catmeth_metabind(x,
                        #
-                       common, random, prediction,
+                       common, random, prediction || prediction.subgroup,
                        #
                        backtransf, details.print, digits,
                        #

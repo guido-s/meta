@@ -57,6 +57,8 @@ A data frame is returned by the function \code{as.data.frame}.
   Repeated uses of the same method have different interval numbers.
   Together, \code{id} and \code{interval.slot} link each subgroup result
   to the corresponding overall result.
+Selected overall prediction intervals without a corresponding subgroup
+interval are returned as separate rows.
 }
 \description{
 The \code{as.data.frame} method returns a data frame containing

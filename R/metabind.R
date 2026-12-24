@@ -18,7 +18,9 @@
 #' @param random A logical vector indicating whether results of random
 #'   effects model should be considered.
 #' @param prediction A logical vector indicating whether results of
-#'   prediction intervals should be considered.
+#'   prediction intervals should be considered. If supplied, it controls both
+#'   overall and subgroup intervals. Otherwise, each input meta-analysis's
+#'   overall and subgroup prediction settings are used separately.
 #' @param backtransf A logical indicating whether results should be
 #'   back transformed in printouts and plots. If \code{backtransf = TRUE}
 #'   (default), results for \code{sm = "OR"} are printed as odds ratios rather
@@ -346,7 +348,8 @@ metabind <- function(...,
       random <- c(random, replaceNULL(args[[i]]$random, FALSE))
   }
   #
-  if (!missing(prediction)) {
+  missing.prediction <- missing(prediction)
+  if (!missing.prediction) {
     if (length(prediction) == 1)
       prediction <- rep_len(prediction, n.meta)
     #
@@ -360,7 +363,7 @@ metabind <- function(...,
   }
   else {
     for (i in seq.meta)
-      prediction <- c(prediction, replaceNULL(args[[i]]$prediction, FALSE))
+      prediction <- c(prediction, replaceNULL(args[[i]][["prediction"]], FALSE))
   }
   #
   for (i in seq.meta) {
@@ -594,7 +597,12 @@ metabind <- function(...,
     }
     #
     for (i in seq.meta) {
-      if (args[[i]]$prediction) {
+      prediction.subgroup <- if (missing.prediction)
+        replaceNULL(args[[i]]$prediction.subgroup, args[[i]]$prediction)
+      else
+        args[[i]]$prediction
+      #
+      if (prediction.subgroup) {
         res.subgroup.predict <-
           bind_rows(res.subgroup.predict, extrSub(i, args, "prediction"))
       }

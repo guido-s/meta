@@ -4,8 +4,10 @@ metabind_empty_sm_fixture <- function(subgroup = FALSE, shared = TRUE) {
   args <- list(TE = dat$TE, seTE = dat$seTE, data = dat,
                common = TRUE, random = TRUE, prediction = TRUE,
                tau.common = FALSE, method.tau = "DL", method.predict = "V")
-  if (subgroup)
+  if (subgroup) {
     args$subgroup <- dat$group
+    args$prediction.subgroup <- TRUE
+  }
   ma <- do.call(metagen, args)
   other <- if (shared) ma else update(ma, level.ma = 0.90)
   metabind(ma, other, name = c("First", "Second"), keepmeta = TRUE)
