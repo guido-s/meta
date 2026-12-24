@@ -811,6 +811,29 @@ differences are printed if the corresponding models or subgroup analyses
 are available. Tests can be suppressed with the relevant arguments.
 R function \code{\link{settings.meta}} can be used to change this default
 for the entire R session.
+
+If several common or random effects estimates are displayed, a separate
+overall-effect test is printed for each estimate. The same applies to
+enabled tests for effects within subgroups. Each test uses the statistic,
+p-value, and, for t-tests, degrees of freedom of the corresponding estimate.
+Default test labels are numbered within each model type when there is more
+than one estimate. Tests for subgroup differences and heterogeneity rows
+are unchanged.
+
+In the named list \code{label}, elements \code{test.overall.common},
+\code{test.overall.random}, \code{test.effect.subgroup.common}, and
+\code{test.effect.subgroup.random} specify the complete text preceding
+the test results. A single character label is numbered if there is more
+than one estimate of the corresponding model type, with the number
+inserted before a trailing colon, if present. A vector must contain one
+label per estimate, in displayed order, and is preserved unchanged,
+even if its labels are identical. Subgroup test labels are repeated
+in each subgroup.
+
+Identical character labels for pooled estimates inherited from the
+meta-analysis object are also numbered within each model type. Distinct
+labels, expression labels, and labels explicitly supplied in the
+\code{forest.meta} call are not changed.
 }
 
 \subsection{Highlight regions corresponding to minimal clinically important

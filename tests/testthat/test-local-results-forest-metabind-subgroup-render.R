@@ -393,21 +393,27 @@ test_that("stored overall-effect tests appear for shared and component summaries
     labels <- Filter(function(z) is.call(z) &&
                        grepl("Test for overall effect", as.character(z[[2]]), fixed = TRUE),
                      drawn$labels)
-    expect_length(labels, if (grouped) 4 else 2)
+    expect_length(labels, if (grouped) 6 else 3)
     expect_identical(drawn$args$test$overall, !grouped)
     expect_identical(drawn$args$test$effect.subgroup, grouped)
     expect_false(drawn$args$test$subgroup)
     expect_false(any(c("statistic", "pval", "df") %in% drawn$result$leftcols))
-    for (i in seq_along(labels)) {
-      family <- if (grepl("random", labels[[i]][[2]])) "random" else "common"
-      id <- if (grouped) ceiling(i / 2) else 1
-      row <- which(x[[family]]$id == id)[1]
-      expect_equal(unname(labels[[i]][[5]]),
-                   unname(meta:::formatN(x[[family]]$statistic[row], 3, "NA")))
-      expect_equal(trimws(unname(labels[[i]][[8]])),
-                   trimws(unname(meta:::formatPT(x[[family]]$pval[row], digits = 4,
-                     lab = TRUE, labval = "", zero = TRUE, JAMA = FALSE,
-                     scientific = FALSE, lab.NA = "NA"))))
+    for (family in c("common", "random")) {
+      model.labels <- Filter(function(z) grepl(family, z[[2]], fixed = TRUE), labels)
+      if (grouped)
+        rows <- seq_len(nrow(x[[family]]))
+      else
+        rows <- which(x[[family]]$id == x[[family]]$id[1])
+      expect_length(model.labels, length(rows))
+      for (i in seq_along(rows)) {
+        row <- rows[i]
+        expect_equal(unname(model.labels[[i]][[5]]),
+                     unname(meta:::formatN(x[[family]]$statistic[row], 3, "NA")))
+        expect_equal(trimws(unname(model.labels[[i]][[8]])),
+                     trimws(unname(meta:::formatPT(x[[family]]$pval[row], digits = 4,
+                       lab = TRUE, labval = "", zero = TRUE, JAMA = FALSE,
+                       scientific = FALSE, lab.NA = "NA"))))
+      }
     }
   }
 })

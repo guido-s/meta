@@ -202,6 +202,15 @@
 #' \code{cluster}, \code{cycles} \tab Corresponding \code{gs("label.*")} setting \cr
 #' All \code{test.*} elements \tab \code{NULL} (test-specific labels)
 #' }
+#'
+#' In \code{\link{forest.meta}}, \code{test.overall.common},
+#' \code{test.overall.random}, \code{test.effect.subgroup.common}, and
+#' \code{test.effect.subgroup.random} accept a single label or one label per
+#' estimate of the corresponding model type. They specify the complete text
+#' preceding the test results. Single character labels are numbered when there
+#' is more than one estimate, before a trailing colon if present. Label vectors
+#' are preserved unchanged, even if their labels are identical. Subgroup-effect
+#' labels are repeated in each subgroup.
 #' }
 #'
 #' \subsection{Risk-of-bias settings (rob.*)}{

@@ -1115,7 +1115,8 @@ gh <- function(type.gr, rows.gr,
                addrow.subgroups, addrows.below.overall,
                #
                cols, labs,
-               text.w.common, text.w.random) {
+               text.w.common, text.w.random,
+               n.effect.tests.subgroup = 0) {
   
   #
   # (1) Determine height per row
@@ -1255,7 +1256,7 @@ gh <- function(type.gr, rows.gr,
       n.subgr + # Labels
       addrow.subgroups * (n.subgr - 1) +
       rows_subgroups_common + rows_subgroups_random + 
-      rows_subgroups_predict + rows_subgroups_hetstat
+      rows_subgroups_predict + rows_subgroups_hetstat + n.effect.tests.subgroup
   }
   
   #
@@ -1340,6 +1341,46 @@ select_subgroup_results <- function(x, sel, n.pooled) {
     x[sel]
   else
     as.vector(matrix(x, nrow = n.pooled)[, sel])
+}
+
+format_effect_test <- function(label, statistic, pval, use_t = FALSE,
+                               df = NA_real_, print.stat = TRUE,
+                               bmj = FALSE, jama = FALSE, revman5 = FALSE,
+                               hetseparator = " = ") {
+  values <- list(tl = unname(label), tt = unname(statistic), tp = unname(pval),
+                 hetseparator = hetseparator)
+  if (!print.stat) {
+    if (bmj || revman5)
+      return(substitute(paste(tl, " P", tp), values))
+    if (jama)
+      return(substitute(paste(tl, " ", italic(P), tp), values))
+    return(substitute(paste(tl, " ", italic(p), tp), values))
+  }
+
+  if (bmj || revman5) {
+    if (use_t)
+      stat <- substitute(t[df], list(df = round(df, 1)))
+    else
+      stat <- quote(Z)
+  }
+  else {
+    if (use_t)
+      stat <- substitute(italic(t)[df], list(df = round(df, 1)))
+    else
+      stat <- quote(italic(z))
+  }
+  values$stat <- stat
+
+  if (bmj)
+    substitute(paste(tl, stat, hetseparator, tt, ", P", tp), values)
+  else if (revman5)
+    substitute(paste(tl, stat, hetseparator, tt, " (P", tp, ")"), values)
+  else if (jama)
+    substitute(paste(tl, stat, hetseparator, tt, " (", italic(P), tp, ")"),
+               values)
+  else
+    substitute(paste(tl, stat, hetseparator, tt, " (", italic(p), tp, ")"),
+               values)
 }
 
 add_hetstat_part <- function(parts, part) {

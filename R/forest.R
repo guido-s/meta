@@ -595,6 +595,29 @@
 #' are available. Tests can be suppressed with the relevant arguments.
 #' R function \code{\link{settings.meta}} can be used to change this default
 #' for the entire R session.
+#'
+#' If several common or random effects estimates are displayed, a separate
+#' overall-effect test is printed for each estimate. The same applies to
+#' enabled tests for effects within subgroups. Each test uses the statistic,
+#' p-value, and, for t-tests, degrees of freedom of the corresponding estimate.
+#' Default test labels are numbered within each model type when there is more
+#' than one estimate. Tests for subgroup differences and heterogeneity rows
+#' are unchanged.
+#'
+#' In the named list \code{label}, elements \code{test.overall.common},
+#' \code{test.overall.random}, \code{test.effect.subgroup.common}, and
+#' \code{test.effect.subgroup.random} specify the complete text preceding
+#' the test results. A single character label is numbered if there is more
+#' than one estimate of the corresponding model type, with the number
+#' inserted before a trailing colon, if present. A vector must contain one
+#' label per estimate, in displayed order, and is preserved unchanged,
+#' even if its labels are identical. Subgroup test labels are repeated
+#' in each subgroup.
+#'
+#' Identical character labels for pooled estimates inherited from the
+#' meta-analysis object are also numbered within each model type. Distinct
+#' labels, expression labels, and labels explicitly supplied in the
+#' \code{forest.meta} call are not changed.
 #' }
 #' 
 #' \subsection{Highlight regions corresponding to minimal clinically important
@@ -1225,6 +1248,8 @@ forest.meta <- function(x,
   n.com <- max(length(x$TE.common), 1)
   n.ran <- max(length(x$lower.random), 1)
   n.prd <- max(length(x$lower.predict), 1)
+  n.overall.tests <- n.com + n.ran
+  n.footer <- n.overall.tests + 6L
     
   #
   #
@@ -1469,6 +1494,31 @@ forest.meta <- function(x,
           x[[field]] <- subgroup_result_matrix(x[[field]], reference)
         }
       }
+      # Results added only overall have no corresponding subgroup estimates
+      #
+      reference <- x[[paste0("lower.", model, ".w")]]
+      count <- switch(model, common = n.com, random = n.ran, predict = n.prd)
+      #
+      if (!is.null(reference)) {
+        if (is.matrix(reference))
+          available <- ncol(reference)
+        else
+          available <- 1L
+        if (available < count) {
+          for (field in c("lower", "upper",
+                          if (model != "predict") c("TE", "statistic", "pval"),
+                          if (model == "random") "df")) {
+            field <- paste0(field, ".", model, ".w")
+            values <- subgroup_result_matrix(x[[field]], reference)
+            expanded <- matrix(NA_real_, nrow = n.by, ncol = count,
+                                 dimnames = list(rownames(values), NULL))
+            if (is.null(rownames(expanded)))
+              rownames(expanded) <- x$subgroup.levels
+            expanded[, seq_len(available)] <- values
+            x[[field]] <- expanded
+          }
+        }
+      }
     }
     #
     TE.common.w <- collapsemat(x$TE.common.w)
@@ -1492,6 +1542,14 @@ forest.meta <- function(x,
     upper.random.w <- collapsemat(x$upper.random.w)
     statistic.random.w <- collapsemat(x$statistic.random.w)
     pval.random.w <- collapsemat(x$pval.random.w)
+    df.random.w <-
+      collapsemat(subgroup_result_matrix(x$df.random.w, x$lower.random.w))
+    #
+    if (is.null(df.random.w))
+      df.random.w <- setNames(rep(NA_real_, n.by * n.ran),
+                              rep(x$subgroup.levels, each = n.ran))
+    else if (is.null(names(df.random.w)))
+      names(df.random.w) <- rep(x$subgroup.levels, each = n.ran)
     #
     lower.predict.w <- collapsemat(x$lower.predict.w)
     upper.predict.w <- collapsemat(x$upper.predict.w)
@@ -2060,14 +2118,18 @@ forest.meta <- function(x,
   if (miss.label[["test.overall.common"]]) {
     label$test.overall.common <-
       paste0("Test for overall effect",
-             if (common.random) paste0(" (", gs("text.w.common"), " effect)"),
+             if (common.random || n.com > 1)
+               paste0(" (", gs("text.w.common"), " effect",
+                      if (n.com > 1) paste0(" [", seq_len(n.com), "]"), ")"),
              ": ")
   }
   #
   if (miss.label[["test.overall.random"]]) {
     label$test.overall.random <-
       paste0("Test for overall effect",
-             if (common.random) paste0(" (", gs("text.w.random"), " effects)"),
+             if (common.random || n.ran > 1)
+               paste0(" (", gs("text.w.random"), " effects",
+                      if (n.ran > 1) paste0(" [", seq_len(n.ran), "]"), ")"),
              ": ")
   }
   #
@@ -2089,7 +2151,9 @@ forest.meta <- function(x,
     label$test.effect.subgroup.common <-
       paste0(if (bmj.revman5.jama.meta9) "Test for overall effect"
              else "Test for effect in subgroup",
-             if (common.random) paste0(" (", gs("text.w.common"), " effect)"),
+             if (common.random || n.com > 1)
+               paste0(" (", gs("text.w.common"), " effect",
+                      if (n.com > 1) paste0(" [", seq_len(n.com), "]"), ")"),
              ": ")
   }
   #
@@ -2097,8 +2161,35 @@ forest.meta <- function(x,
     label$test.effect.subgroup.random <-
       paste0(if (bmj.revman5.jama.meta9) "Test for overall effect"
              else "Test for effect in subgroup",
-             if (common.random) paste0(" (", gs("text.w.random"), " effects)"),
+             if (common.random || n.ran > 1)
+               paste0(" (", gs("text.w.random"), " effects",
+                      if (n.ran > 1) paste0(" [", seq_len(n.ran), "]"), ")"),
              ": ")
+  }
+  #
+  for (i in c("test.overall.common", "test.overall.random",
+              "test.effect.subgroup.common", "test.effect.subgroup.random")) {
+    if (grepl("common$", i))
+      n.label <- n.com
+    else
+      n.label <- n.ran
+    #
+    if (!(length(label[[i]]) %in% c(1L, n.label)))
+      stop("Length of argument 'label.", i, "' must be one or ",
+           n.label, ".", call. = FALSE)
+    #
+    if (length(label[[i]]) == 1L && is.character(label[[i]]) && n.label > 1L) {
+      base <- label[[i]]
+      suffix <- regmatches(base, regexpr(":[[:space:]]*$|[[:space:]]+$", base))
+      #
+      if (length(suffix))
+        base <- substr(base, 1, nchar(base) - nchar(suffix))
+      else
+        suffix <- ""
+      label[[i]] <- paste0(base, " [", seq_len(n.label), "]", suffix)
+    }
+    else if (length(label[[i]]) == 1L)
+      label[[i]] <- rep(label[[i]], n.label)
   }
   #
   # Type
@@ -3074,8 +3165,23 @@ forest.meta <- function(x,
     }
   }
   #
+  if (length(text[["common"]]) == 1 & n.com > 1)
+    text$common <- rep(text[["common"]], n.com)
+  #
   if (length(text[["random"]]) == 1 & n.ran > 1)
     text$random <- rep(text[["random"]], n.ran)
+  #
+  for (model in c("common", "random")) {
+    if (model == "common")
+      count <- n.com
+    else
+      count <- n.ran
+    #
+    if (miss.text[[model]] && count > 1 && is.character(text[[model]]) &&
+        length(unique(text[[model]])) == 1)
+      text[[model]] <- paste0(rep_len(text[[model]], count),
+                              " [", seq_len(count), "]")
+  }
   #
   if (miss.text[["predict"]] || is.null(text[["predict"]])) {
     if (is.null(text[["predict"]]))
@@ -4591,181 +4697,32 @@ forest.meta <- function(x,
   while(any(grepl("  ", statistics.overall)))
     statistics.overall <- gsub("  ", " ", statistics.overall)
   #
-  if (test[["overall.common"]]) {
-    if (print[["stat"]]) {
-      if (bmj)
-        text.overall.common <-
-          substitute(paste(tl,
-                           Z, hetseparator, tt,
-                           ", P", tp),
-                     list(tl = label[["test.overall.common"]],
-                          hetseparator = hetseparator,
-                          tt = statistics.overall[1],
-                          tp = pvals.overall[1]))
-      else if (revman5)
-        text.overall.common <-
-          substitute(paste(tl,
-                           Z, hetseparator, tt,
-                           " (P", tp, ")"),
-                     list(tl = label[["test.overall.common"]],
-                          hetseparator = hetseparator,
-                          tt = statistics.overall[1],
-                          tp = pvals.overall[1]))
-      else if (jama)
-        text.overall.common <-
-          substitute(paste(tl,
-                           italic(z), hetseparator, tt,
-                           " (", italic(P), tp, ")"),
-                     list(tl = label[["test.overall.common"]],
-                          hetseparator = hetseparator,
-                          tt = statistics.overall[1],
-                          tp = pvals.overall[1]))
-      else
-        text.overall.common <-
-          substitute(paste(tl,
-                           italic(z), hetseparator, tt,
-                           " (", italic(p), tp, ")"),
-                     list(tl = label[["test.overall.common"]],
-                          hetseparator = hetseparator,
-                          tt = statistics.overall[1],
-                          tp = pvals.overall[1]))
-    }
-    else {
-      if (bmj)
-        text.overall.common <-
-          substitute(paste(tl, " P", tp),
-                     list(tl = label[["test.overall.common"]],
-                          tp = pvals.overall[1]))
-      else if (revman5)
-        text.overall.common <-
-          substitute(paste(tl, " P", tp),
-                     list(tl = label[["test.overall.common"]],
-                          tp = pvals.overall[1]))
-      else if (jama)
-        text.overall.common <-
-          substitute(paste(tl, " ", italic(P), tp),
-                     list(tl = label[["test.overall.common"]],
-                          tp = pvals.overall[1]))
-      else
-        text.overall.common <-
-          substitute(paste(tl, " ", italic(p), tp),
-                     list(tl = label[["test.overall.common"]],
-                          tp = pvals.overall[1]))     
-    }
-  }
-  else
-    text.overall.common <- ""
+  text.overall.common <- as.expression(rep("", n.com))
   #
-  use_t <- x$method.random.ci[1] %in% c("HK", "KR", "CR0", "CR1", "CR2")
+  if (test[["overall.common"]])
+    for (i in seq_len(n.com))
+      text.overall.common[[i]] <-
+        format_effect_test(label[["test.overall.common"]][i],
+                           statistics.overall[i], pvals.overall[i],
+                           print.stat = print[["stat"]],
+                           bmj = bmj, jama = jama, revman5 = revman5,
+                           hetseparator = hetseparator)
   #
-  if (test[["overall.random"]]) {
-    if (print[["stat"]]) {
-      if (!use_t) {
-        if (bmj)
-          text.overall.random <-
-            substitute(paste(tl,
-                             Z, hetseparator, tt,
-                             ", P", tp),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2]))
-        else if (revman5)
-          text.overall.random <-
-            substitute(paste(tl,
-                             Z, hetseparator, tt,
-                             " (P", tp, ")"),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2]))
-        else if (jama)
-          text.overall.random <-
-            substitute(paste(tl,
-                             italic(z), hetseparator, tt,
-                             " (", italic(P), tp, ")"),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2]))
-        else
-          text.overall.random <-
-            substitute(paste(tl,
-                             italic(z), hetseparator, tt,
-                             " (", italic(p), tp, ")"),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2]))
-      }
-      else {
-        if (bmj)
-          text.overall.random <-
-            substitute(paste(tl,
-                             t[df], hetseparator, tt,
-                             ", P", tp),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
-        else if (revman5)
-          text.overall.random <-
-            substitute(paste(tl,
-                             t[df], hetseparator, tt,
-                             " (P", tp, ")"),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
-        else if (jama)
-          text.overall.random <-
-            substitute(paste(tl,
-                             italic(t)[df], hetseparator, tt,
-                             " (", italic(P), tp, ")"),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
-        else
-          text.overall.random <-
-            substitute(paste(tl,
-                             italic(t)[df], hetseparator, tt,
-                             " (", italic(p), tp, ")"),
-                       list(tl = label[["test.overall.random"]],
-                            hetseparator = hetseparator,
-                            tt = statistics.overall[2],
-                            tp = pvals.overall[2],
-                            df = round(x$df.random, 1)))
-      }
-    }
-    else {
-      if (bmj)
-        text.overall.random <-
-          substitute(paste(tl, " P", tp),
-                     list(tl = label[["test.overall.random"]],
-                          tp = pvals.overall[2]))
-      else if (revman5)
-        text.overall.random <-
-          substitute(paste(tl, " P", tp),
-                     list(tl = label[["test.overall.random"]],
-                          tp = pvals.overall[2]))
-      else if (jama)
-        text.overall.random <-
-          substitute(paste(tl, " ", italic(P), tp),
-                     list(tl = label[["test.overall.random"]],
-                          tp = pvals.overall[2]))
-      else
-        text.overall.random <-
-          substitute(paste(tl, " ", italic(p), tp),
-                     list(tl = label[["test.overall.random"]],
-                          tp = pvals.overall[2]))
-    }
-  }
-  else
-    text.overall.random <- ""
+  method.effect <- rep_len(x$method.random.ci, n.ran)
+  df.effect <- rep_len(replaceNULL(x$df.random, NA_real_), n.ran)
+  text.overall.random <- as.expression(rep("", n.ran))
+  #
+  if (test[["overall.random"]])
+    for (i in seq_len(n.ran))
+      text.overall.random[[i]] <-
+        format_effect_test(label[["test.overall.random"]][i],
+                           statistics.overall[n.com + i],
+                           pvals.overall[n.com + i],
+                           use_t = method.effect[i] %in%
+                             c("HK", "KR", "CR0", "CR1", "CR2"),
+                           df = df.effect[i], print.stat = print[["stat"]],
+                           bmj = bmj, jama = jama, revman5 = revman5,
+                           hetseparator = hetseparator)
   #
   #
   # Label of test for subgroup differences
@@ -5060,8 +5017,6 @@ forest.meta <- function(x,
     #
     o.w <- order(factor(x$subgroup.levels, levels = subgroup.levels))
     k.w.hetstat <- k.w.hetstat[o.w]
-    if (use_t)
-      df.random.w <- x$df.random.w[o.w]
     #
     TE.common.w <- ordermat(TE.common.w, subgroup.levels)
     lower.common.w <- ordermat(lower.common.w, subgroup.levels)
@@ -5080,12 +5035,14 @@ forest.meta <- function(x,
     upper.random.w <- ordermat(upper.random.w, subgroup.levels)
     statistic.random.w <- ordermat(statistic.random.w, subgroup.levels)
     pval.random.w <- ordermat(pval.random.w, subgroup.levels)
+    df.random.w <- ordermat(df.random.w, subgroup.levels)
     #
     TE.random.w <- list2vec(TE.random.w)
     lower.random.w <- list2vec(lower.random.w)
     upper.random.w <- list2vec(upper.random.w)
     statistic.random.w <- list2vec(statistic.random.w)
     pval.random.w <- list2vec(pval.random.w)
+    df.random.w <- list2vec(df.random.w)
     #
     lower.predict.w <- ordermat(lower.predict.w, subgroup.levels)
     upper.predict.w <- ordermat(upper.predict.w, subgroup.levels)
@@ -5157,6 +5114,11 @@ forest.meta <- function(x,
     subgroup.logical <- subgroup.logical[o.w]
     subgroup.hetstat.logical <- subgroup.hetstat.logical[o.w]
     #
+    test.effect.subgroup.common.logical <-
+      test.effect.subgroup.common.logical[o.w]
+    test.effect.subgroup.random.logical <-
+      test.effect.subgroup.random.logical[o.w]
+    #
     common.subgroup.logical <- common.subgroup.logical[o.w]
     random.subgroup.logical <-
       order_subgroup_results(random.subgroup.logical, o.w, n.ran)
@@ -5173,8 +5135,6 @@ forest.meta <- function(x,
     else
       sel.w <- k.w.hetstat > 0
     #
-    if (use_t)
-      df.random.w <- df.random.w[sel.w]
     #
     TE.common.w <- TE.common.w[repl(sel.w, n.com, n.by)]
     lower.common.w <- lower.common.w[repl(sel.w, n.com, n.by)]
@@ -5187,6 +5147,7 @@ forest.meta <- function(x,
     upper.random.w <- upper.random.w[repl(sel.w, n.ran, n.by)]
     statistic.random.w <- statistic.random.w[repl(sel.w, n.ran, n.by)]
     pval.random.w <- pval.random.w[repl(sel.w, n.ran, n.by)]
+    df.random.w <- df.random.w[repl(sel.w, n.ran, n.by)]
     #
     lower.predict.w <- lower.predict.w[repl(sel.w, n.prd, n.by)]
     upper.predict.w <- upper.predict.w[repl(sel.w, n.prd, n.by)]
@@ -5230,6 +5191,11 @@ forest.meta <- function(x,
     subgroup.logical <- subgroup.logical[sel.w]
     subgroup.hetstat.logical <- subgroup.hetstat.logical[sel.w]
     #
+    test.effect.subgroup.common.logical <-
+      test.effect.subgroup.common.logical[sel.w]
+    test.effect.subgroup.random.logical <-
+      test.effect.subgroup.random.logical[sel.w]
+    #
     common.subgroup.logical <- common.subgroup.logical[sel.w]
     random.subgroup.logical <-
       select_subgroup_results(random.subgroup.logical, sel.w, n.ran)
@@ -5256,7 +5222,7 @@ forest.meta <- function(x,
     n.com.w <- n.com * n.by
     n.ran.w <- n.ran * n.by
     n.prd.w <- n.prd * n.by
-    n.stat.w <- 3 * n.by
+    n.stat.w <- n.com.w + n.ran.w + n.by
     #
     NAs.by <- rep(NA, n.by)
     NAs.com.w <- rep(NA, n.com.w)
@@ -5317,12 +5283,12 @@ forest.meta <- function(x,
       c(all.prd, first.prd.w,
         n.com + n.ran + n.prd + n.com.w + n.ran.w + seq_len(n.prd.w))
     #
-    all.het.w <- n.com + n.ran + n.prd + n.com.w + n.ran.w + n.prd.w +
-      seq_len(n.by)
     all.efc.w <- n.com + n.ran + n.prd + n.com.w + n.ran.w + n.prd.w +
-      n.by + seq_len(n.by)
+      seq_len(n.com.w)
     all.efr.w <- n.com + n.ran + n.prd + n.com.w + n.ran.w + n.prd.w +
-      2 * n.by + seq_len(n.by)
+      n.com.w + seq_len(n.ran.w)
+    all.het.w <- n.com + n.ran + n.prd + n.com.w + n.ran.w + n.prd.w +
+      n.com.w + n.ran.w + seq_len(n.by)
     #
     all.stat.w <- c(all.het.w, all.efc.w, all.efr.w)
     #
@@ -5508,35 +5474,15 @@ forest.meta <- function(x,
     #
     # Label of test for effect in subgroups
     #
-    # Each subgroup has only one random-effects test row.
-    random.effect.w <- rep(NA_integer_, n.by)
-    for (i in seq_len(n.by)) {
-      slots <- (i - 1) * n.ran + seq_len(n.ran)
-      slots <- slots[random.subgroup.logical[slots] &
-                       !is.na(pval.random.w[slots])]
-      if (length(slots))
-        random.effect.w[i] <- slots[1]
-    }
-    method.effect.w <- (random.effect.w - 1) %% n.ran + 1
-    if (is.matrix(x$df.random.w))
-      df.effect.w <- as.vector(t(x$df.random.w[
-        match(subgroup.levels, rownames(x$df.random.w)), , drop = FALSE]))[
-          random.effect.w]
-    else if (length(x$df.random.w))
-      df.effect.w <- x$df.random.w[
-        match(subgroup.levels, x$subgroup.levels)][random.effect.w]
-    else
-      df.effect.w <- rep(NA_real_, n.by)
-    #
     pvals.effect.w <-
-      formatPT(c(pval.common.w, pval.random.w[random.effect.w]),
+      formatPT(c(pval.common.w, pval.random.w),
                lab = TRUE, labval = "",
                digits = digits[["pval"]],
                zero = zero.pval, JAMA = JAMA.pval,
                scientific = scientific.pval,
                lab.NA = "NA")
     statistics.effect.w <-
-      formatN(c(statistic.common.w, statistic.random.w[random.effect.w]),
+      formatN(c(statistic.common.w, statistic.random.w),
               digits[["stat"]], "NA", big.mark = big.mark)
     #
     # Remove superfluous spaces
@@ -5548,211 +5494,36 @@ forest.meta <- function(x,
     while(any(grepl("  ", statistics.effect.w)))
       statistics.effect.w <- gsub("  ", " ", statistics.effect.w)
     #
-    if (any(test.effect.subgroup.common.logical)) {
-      text.effect.subgroup.common <- vector("list", n.by)
-      for (i in seq_len(n.by)) {
-        if (print[["stat"]]) {
-          if (bmj)
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               Z, hetseparator, tt,
-                               ", P", tp),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              hetseparator = hetseparator,
-                              tt = statistics.effect.w[i],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-          else if (revman5)
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               Z, hetseparator, tt,
-                               " (P", tp, ")"),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              hetseparator = hetseparator,
-                              tt = statistics.effect.w[i],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-          else if (jama)
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               italic(z), hetseparator, tt,
-                               " (", italic(P), tp, ")"),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              hetseparator = hetseparator,
-                              tt = statistics.effect.w[i],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-          else
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               italic(z), hetseparator, tt,
-                               " (", italic(p), tp, ")"),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              hetseparator = hetseparator,
-                              tt = statistics.effect.w[i],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-        }
-        else {
-          if (bmj)
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               " P", tp),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-          else if (revman5)
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               " P", tp),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-          else if (jama)
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               " ", italic(P), tp),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-          else
-            text.effect.subgroup.common[[i]] <-
-              substitute(paste(tl,
-                               " ", italic(p), tp),
-                         list(tl = label[["test.effect.subgroup.common"]],
-                              tp = rmSpace(pvals.effect.w[i], end = TRUE)))
-        }
+    text.effect.subgroup.common <- rep(list(""), n.com.w)
+    #
+    if (test[["effect.subgroup.common"]]) {
+      for (i in seq_len(n.com.w)) {
+        method.i <- (i - 1L) %% n.com + 1L
+        text.effect.subgroup.common[[i]] <-
+          format_effect_test(label[["test.effect.subgroup.common"]][method.i],
+                             statistics.effect.w[i], pvals.effect.w[i],
+                             print.stat = print[["stat"]],
+                             bmj = bmj, jama = jama, revman5 = revman5,
+                             hetseparator = hetseparator)
       }
-    }
-    else {
-      text.effect.subgroup.common <- vector("list", n.by)
-      for (i in seq_len(n.by))
-        text.effect.subgroup.common[[i]] <- ""
     }
     #
-    if (any(test.effect.subgroup.random.logical)) {
-      text.effect.subgroup.random <- vector("list", n.by)
-      for (i in seq_len(n.by)) {
-        if (print[["stat"]]) {
-          if (!(x$method.random.ci[method.effect.w[i]] %in%
-                c("HK", "KR", "CR0", "CR1", "CR2"))) {
-            if (bmj)
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 Z, hetseparator, tt,
-                                 ", P", tp),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE)))
-            else if (revman5)
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 Z, hetseparator, tt,
-                                 " (P", tp, ")"),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE)))
-            else if (jama)
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 italic(z), hetseparator, tt,
-                                 " (", italic(P), tp, ")"),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE)))
-            else
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 italic(z), hetseparator, tt,
-                                 " (", italic(p), tp, ")"),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE)))
-          }
-          else {
-            if (bmj)
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 t[df], hetseparator, tt,
-                                 ", P", tp),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE),
-                                df = df.effect.w[i]))
-            else if (revman5)
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 t[df], hetseparator, tt,
-                                 " (P", tp, ")"),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE),
-                                df = df.effect.w[i]))
-            else if (jama)
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 italic(t)[df], hetseparator, tt,
-                                 " (", italic(P), tp, ")"),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE),
-                                df = df.effect.w[i]))
-            else
-              text.effect.subgroup.random[[i]] <-
-                substitute(paste(tl,
-                                 italic(t)[df], hetseparator, tt,
-                                 " (", italic(p), tp, ")"),
-                           list(tl = label[["test.effect.subgroup.random"]],
-                                hetseparator = hetseparator,
-                                tt = statistics.effect.w[n.by + i],
-                                tp = rmSpace(pvals.effect.w[n.by + i],
-                                             end = TRUE),
-                                df = df.effect.w[i]))
-          }
-        }
-        else {
-          if (bmj)
-            text.effect.subgroup.random[[i]] <-
-              substitute(paste(tl,
-                               " P", tp),
-                         list(tl = label[["test.effect.subgroup.random"]],
-                              tp = rmSpace(pvals.effect.w[n.by + i],
-                                           end = TRUE)))
-          else if (revman5)
-            text.effect.subgroup.random[[i]] <-
-              substitute(paste(tl,
-                               " P", tp),
-                         list(tl = label[["test.effect.subgroup.random"]],
-                              tp = rmSpace(pvals.effect.w[n.by + i],
-                                           end = TRUE)))
-          else if (jama)
-            text.effect.subgroup.random[[i]] <-
-              substitute(paste(tl,
-                               " ", italic(P), tp),
-                         list(tl = label[["test.effect.subgroup.random"]],
-                              tp = rmSpace(pvals.effect.w[n.by + i],
-                                           end = TRUE)))
-          else
-            text.effect.subgroup.random[[i]] <-
-              substitute(paste(tl,
-                               " ", italic(p), tp),
-                         list(tl = label[["test.effect.subgroup.random"]],
-                              tp = rmSpace(pvals.effect.w[n.by + i],
-                                           end = TRUE)))
-        }
+    method.effect.w <- rep_len(x$method.random.ci, n.ran.w)
+    text.effect.subgroup.random <- rep(list(""), n.ran.w)
+    #
+    if (test[["effect.subgroup.random"]]) {
+      for (i in seq_len(n.ran.w)) {
+        method.i <- (i - 1L) %% n.ran + 1L
+        text.effect.subgroup.random[[i]] <-
+          format_effect_test(label[["test.effect.subgroup.random"]][method.i],
+                             statistics.effect.w[n.com.w + i],
+                             pvals.effect.w[n.com.w + i],
+                             use_t = method.effect.w[i] %in%
+                               c("HK", "KR", "CR0", "CR1", "CR2"),
+                             df = df.random.w[i], print.stat = print[["stat"]],
+                             bmj = bmj, jama = jama, revman5 = revman5,
+                             hetseparator = hetseparator)
       }
-    }
-    else {
-      text.effect.subgroup.random <- vector("list", n.by)
-      for (i in seq_len(n.by))
-        text.effect.subgroup.random[[i]] <- ""
     }
   }
   #
@@ -7045,7 +6816,26 @@ forest.meta <- function(x,
              paste0(" or of length\n  -", n.by, " (number of subgroups) or",
                     " \n  -", n.prd, " (number of prediction intervals)")
            else
-             ".")
+              ".")
+    #
+    for (model in c("common", "random")) {
+      if (model == "common")
+        count <- n.com
+      else
+        count <- n.ran
+      #
+      field <- paste0(model, ".w")
+      #
+      if (miss.text[[model]] && miss.text[[field]] && count > 1 &&
+          is.character(text[[field]])) {
+        for (i in seq_len(n.by)) {
+          slots <- (i - 1L) * count + seq_len(count)
+          if (length(unique(text[[field]][slots])) == 1)
+            text[[field]][slots] <-
+              paste0(text[[field]][slots], " [", seq_len(count), "]")
+        }
+      }
+    }
     #
     if (hetstat.pooled == "common") {
       text$common <- as.expression(hetstat.overall)
@@ -7068,24 +6858,24 @@ forest.meta <- function(x,
                    if (details) text.details else NULL,
                    if (RoB.legend) text.rob.legend else NULL,
                    subgroup.name, text[["common.w"]], text[["random.w"]], text[["predict.w"]],
-                   hetstat.w,
-                   unlist(text.effect.subgroup.common),
-                   unlist(text.effect.subgroup.random),
+                    unlist(text.effect.subgroup.common),
+                    unlist(text.effect.subgroup.random),
+                    hetstat.w,
                    studlab)
       
     }
     else {
       modlabs <- c(text[["common"]], text[["random"]], text[["predict"]],
-                   hetstat.overall, hetstat.resid,
-                   text.overall.common, text.overall.random,
+                    text.overall.common, text.overall.random,
+                    hetstat.overall, hetstat.resid,
                    text.subgroup.common, text.subgroup.random,
                    text[["addline1"]], text[["addline2"]],
                    if (details) text.details else NULL,
                    if (RoB.legend) text.rob.legend else NULL,
                    subgroup.name, text[["common.w"]], text[["random.w"]], text[["predict.w"]],
-                   hetstat.w,
-                   unlist(text.effect.subgroup.common),
-                   unlist(text.effect.subgroup.random),
+                    unlist(text.effect.subgroup.common),
+                    unlist(text.effect.subgroup.random),
+                    hetstat.w,
                    studlab)
     }
     #
@@ -7229,8 +7019,8 @@ forest.meta <- function(x,
                    studlab)
     else
       modlabs <- c(text[["common"]], text[["random"]], text[["predict"]],
-                   hetstat.overall, hetstat.resid,
                    text.overall.common, text.overall.random,
+                   hetstat.overall, hetstat.resid,
                    text.subgroup.common, text.subgroup.random,
                    text[["addline1"]], text[["addline2"]],
                    if (details) text.details else NULL,
@@ -7562,9 +7352,9 @@ forest.meta <- function(x,
                                paste0("C.w", seq_len(n.com.w)),
                                paste0("R.w", seq_len(n.ran.w)),
                                paste0("P.w", seq_len(n.prd.w)),
+                               paste0("efc.w", seq_len(n.com.w)),
+                               paste0("efr.w", seq_len(n.ran.w)),
                                paste0("het.w", seq_len(n.by)),
-                               paste0("efc.w", seq_len(n.by)),
-                               paste0("efr.w", seq_len(n.by)),
                                paste0("TE", seq_len(k.all))),
                        Ne, notfirst))
   }
@@ -7759,8 +7549,8 @@ forest.meta <- function(x,
     Se.format[all.res] <- Sc.format[all.res] <- ""
   #
   if (by) {
-    Me.format[sel.w] <- Mc.format[sel.w] <- ""
-    Se.format[sel.w] <- Sc.format[sel.w] <- ""
+    Me.format[seq_along(NAs.all)] <- Mc.format[seq_along(NAs.all)] <- ""
+    Se.format[seq_along(NAs.all)] <- Sc.format[seq_along(NAs.all)] <- ""
   }
   #
   if (ev.n.bin) {
@@ -8003,7 +7793,7 @@ forest.meta <- function(x,
   cor.format[all.res] <- ""
   #
   if (by)
-    cor.format[sel.w] <- ""
+    cor.format[seq_along(NAs.all)] <- ""
   #
   # P-value of effect
   #
@@ -8103,7 +7893,7 @@ forest.meta <- function(x,
   cluster.format[all.res] <- ""
   #
   if (by)
-    cluster.format[sel.w] <- ""
+    cluster.format[seq_along(NAs.all)] <- ""
   #
   # N-of-1 variable
   #
@@ -8117,7 +7907,7 @@ forest.meta <- function(x,
   cycles.format[all.res] <- ""
   #
   if (by)
-    cycles.format[sel.w] <- ""
+    cycles.format[seq_along(NAs.all)] <- ""
   #
   #
   # y-axis:
@@ -8179,8 +7969,8 @@ forest.meta <- function(x,
     yTE.random.w <- rep(yBylab, n.ran)
     yTE.predict.w <- rep(yBylab, n.prd)
     yTE.hetstat.w <- yBylab
-    yTE.effect.common.w <- yBylab
-    yTE.effect.random.w <- yBylab
+    yTE.effect.common.w <- rep(NA_real_, n.com.w)
+    yTE.effect.random.w <- rep(NA_real_, n.ran.w)
     #
     seq.com.w <- seq_len(n.com)
     seq.ran.w <- seq_len(n.ran)
@@ -8266,21 +8056,22 @@ forest.meta <- function(x,
       #
       # Test for effect in subgroup (common effect)
       #
-      if (test.effect.subgroup.common.logical[i]) {
-        yTE.effect.common.w[i] <- j
-        j <- j + 1
+      if (test.effect.subgroup.common.logical[i] &&
+          common.subgroup.logical[i] && subgroup.logical[i]) {
+        yTE.effect.common.w[n.by.i * n.com + seq.com.w] <-
+          j + seq.com.w - 1
+        j <- j + n.com
       }
-      else
-        yTE.effect.common.w[i] <- NA
       #
       # Test for effect in subgroup (random effects)
       #
-      if (test.effect.subgroup.random.logical[i]) {
-        yTE.effect.random.w[i] <- j
-        j <- j + 1
+      if (test.effect.subgroup.random.logical[i] &&
+          any(random.subgroup.logical.i) && subgroup.logical[i]) {
+        sel.ran.w <- seq.ran.w[random.subgroup.logical.i]
+        yTE.effect.random.w[n.by.i * n.ran + sel.ran.w] <-
+          j + seq_along(sel.ran.w) - 1
+        j <- j + length(sel.ran.w)
       }
-      else
-        yTE.effect.random.w[i] <- NA
       #
       # Heterogeneity statistics
       #
@@ -8291,10 +8082,11 @@ forest.meta <- function(x,
       else
         yTE.hetstat.w[i] <- NA
       #
-      y.w.i <- c(yTE.common.w[i], yTE.random.w[n.by.i * n.ran + seq.ran.w],
+      y.w.i <- c(yTE.common.w[n.by.i * n.com + seq.com.w],
+                 yTE.random.w[n.by.i * n.ran + seq.ran.w],
                  yTE.predict.w[n.by.i * n.prd + seq.prd.w],
-                 yTE.effect.common.w[i],
-                 yTE.effect.random.w[i],
+                 yTE.effect.common.w[n.by.i * n.com + seq.com.w],
+                 yTE.effect.random.w[n.by.i * n.ran + seq.ran.w],
                  yTE.hetstat.w[i])
       #
       if (!study.results & !any(!is.na(y.w.i))) {
@@ -8411,8 +8203,8 @@ forest.meta <- function(x,
   yPredict <- rep(NA, n.prd)
   yHetstat <- NA
   yResidHetstat <- NA
-  yOverall.common  <- NA
-  yOverall.random <- NA
+  yOverall.common <- rep(NA_real_, n.com)
+  yOverall.random <- rep(NA_real_, n.ran)
   ySubgroup.common  <- NA
   ySubgroup.random <- NA
   yText.addline1 <- NA
@@ -8477,24 +8269,24 @@ forest.meta <- function(x,
     }
     #
     if (test[["overall.common"]]) {
-      yOverall.common <- yNext
-      yNext <- yNext + 1
+      yOverall.common <- yNext + seq.com
+      yNext <- yNext + n.com
     }
     #
     if (test[["overall.random"]]) {
-      yOverall.random <- yNext
-      yNext <- yNext + 1
+      yOverall.random <- yNext + seq.ran
+      yNext <- yNext + n.ran
     }
   }
   else {
     if (test[["overall.common"]]) {
-      yOverall.common <- yNext
-      yNext <- yNext + 1
+      yOverall.common <- yNext + seq.com
+      yNext <- yNext + n.com
     }
     #
     if (test[["overall.random"]]) {
-      yOverall.random <- yNext
-      yNext <- yNext + 1
+      yOverall.random <- yNext + seq.ran
+      yNext <- yNext + n.ran
     }
     #
     if (overall.hetstat) {
@@ -8670,47 +8462,45 @@ forest.meta <- function(x,
     # Statistic for residual heterogeneity:
     col.studlab$labels[[strt + 2]] <-
       tg(hetstat.resid, xpos.s, just[["studlab"]], fs[["hetstat"]], ff[["hetstat"]], fontfamily)
-    # Test for overall effect (common effect model):
-    col.studlab$labels[[strt + 3]] <-
-      tg(text.overall.common, xpos.s, just[["studlab"]], fs[["test.overall"]], ff[["test.overall"]],
-         fontfamily)
-    # Test for overall effect (random effects model):
-    col.studlab$labels[[strt + 4]] <-
-      tg(text.overall.random, xpos.s, just[["studlab"]], fs[["test.overall"]], ff[["test.overall"]],
-         fontfamily)
+    strt <- strt + 2
   }
-  else {
-    # Test for overall effect (common effect model):
-    col.studlab$labels[[strt + 1]] <-
-      tg(text.overall.common, xpos.s, just[["studlab"]], fs[["test.overall"]], ff[["test.overall"]],
+  # Tests for overall effect:
+  for (i in seq_len(n.com))
+    col.studlab$labels[[strt + i]] <-
+      tg(text.overall.common[[i]], xpos.s, just[["studlab"]], fs[["test.overall"]], ff[["test.overall"]],
          fontfamily)
-    # Test for overall effect (random effects model):
-    col.studlab$labels[[strt + 2]] <-
-      tg(text.overall.random, xpos.s, just[["studlab"]], fs[["test.overall"]], ff[["test.overall"]],
+  strt <- strt + n.com
+  for (i in seq_len(n.ran))
+    col.studlab$labels[[strt + i]] <-
+      tg(text.overall.random[[i]], xpos.s, just[["studlab"]], fs[["test.overall"]], ff[["test.overall"]],
          fontfamily)
+  strt <- strt + n.ran
+  #
+  if (!revman5) {
     # Heterogeneity statistics:
-    col.studlab$labels[[strt + 3]] <-
+    col.studlab$labels[[strt + 1]] <-
       tg(hetstat.overall, xpos.s, just[["studlab"]], fs[["hetstat"]], ff[["hetstat"]], fontfamily)
     # Statistic for residual heterogeneity:
-    col.studlab$labels[[strt + 4]] <-
+    col.studlab$labels[[strt + 2]] <-
       tg(hetstat.resid, xpos.s, just[["studlab"]], fs[["hetstat"]], ff[["hetstat"]], fontfamily)
+    strt <- strt + 2
   }
   # Test for subgroup differences (common effect model):
-  col.studlab$labels[[strt + 5]] <-
+  col.studlab$labels[[strt + 1]] <-
     tg(text.subgroup.common, xpos.s, just[["studlab"]], fs[["test.subgroup"]], ff[["test.subgroup"]],
        fontfamily)
   # Test for subgroup differences (random effects model):
-  col.studlab$labels[[strt + 6]] <-
+  col.studlab$labels[[strt + 2]] <-
     tg(text.subgroup.random, xpos.s, just[["studlab"]], fs[["test.subgroup"]], ff[["test.subgroup"]],
        fontfamily)
   # First additional line:
-  col.studlab$labels[[strt + 7]] <-
+  col.studlab$labels[[strt + 3]] <-
     tg(text[["addline1"]], xpos.s, just[["studlab"]], fs[["addline"]], ff[["addline"]], fontfamily)
   # Second additional line:
-  col.studlab$labels[[strt + 8]] <-
+  col.studlab$labels[[strt + 4]] <-
     tg(text[["addline2"]], xpos.s, just[["studlab"]], fs[["addline"]], ff[["addline"]], fontfamily)
   # Details on meta-analysis methods:
-  strt <- strt + 8
+  strt <- strt + 4
   i <- 0
   if (details) {
     for (i in seq_len(length(text.details))) {
@@ -8765,7 +8555,7 @@ forest.meta <- function(x,
     }
     # Test for effect in subgroup (common effect model):
     strt <- strt + i
-    for (i in seq_len(n.by)) {
+    for (i in seq_len(n.com.w)) {
       col.studlab$labels[[strt + i]] <-
         tg(text.effect.subgroup.common[[i]], xpos.s, just[["studlab"]],
            fs[["test.effect.subgroup"]], ff[["test.effect.subgroup"]],
@@ -8773,7 +8563,7 @@ forest.meta <- function(x,
     }
     # Test for effect in subgroup (random effects model):
     strt <- strt + i
-    for (i in seq_len(n.by)) {
+    for (i in seq_len(n.ran.w)) {
       col.studlab$labels[[strt + i]] <-
         tg(text.effect.subgroup.random[[i]], xpos.s, just[["studlab"]],
            fs[["test.effect.subgroup"]], ff[["test.effect.subgroup"]],
@@ -9877,12 +9667,12 @@ forest.meta <- function(x,
     calcwidth.text.lines <- c(calcwidth.text.lines, predict.lines)
   #
   if (revman5) {
-    overall.tests.lines <- 1 + n.com + n.ran + n.prd + 2 + seq(2)
+    overall.tests.lines <- 1 + n.com + n.ran + n.prd + 2 + seq_len(n.overall.tests)
     hetstat.lines <- 1 + n.com + n.ran + n.prd + seq(2)
   }
   else {
-    overall.tests.lines <- 1 + n.com + n.ran + n.prd + seq(2)
-    hetstat.lines <- 1 + n.com + n.ran + n.prd + 2 + seq(2)
+    overall.tests.lines <- 1 + n.com + n.ran + n.prd + seq_len(n.overall.tests)
+    hetstat.lines <- 1 + n.com + n.ran + n.prd + n.overall.tests + seq(2)
   }
   #
   del.lines <- c(del.lines, hetstat.lines)
@@ -9890,14 +9680,15 @@ forest.meta <- function(x,
   if (calcwidth[["hetstat"]])
     calcwidth.lines <- c(calcwidth.lines, hetstat.lines)
   #
-  tests.lines <- c(overall.tests.lines, 1 + n.com + n.ran + n.prd + 4 + seq(2))
+  tests.lines <- c(overall.tests.lines,
+                   1 + n.com + n.ran + n.prd + n.overall.tests + 2 + seq(2))
   #
   del.lines <- c(del.lines, tests.lines)
   #
   if (calcwidth[["tests"]])
     calcwidth.lines <- c(calcwidth.lines, tests.lines)
   #
-  addline.lines <- 1 + n.com + n.ran + n.prd + 2 + 4 + seq(2)
+  addline.lines <- 1 + n.com + n.ran + n.prd + n.overall.tests + 4 + seq(2)
   #
   del.lines <- c(del.lines, addline.lines)
   #
@@ -9906,7 +9697,7 @@ forest.meta <- function(x,
   #
   if (details) {
     details.lines <-
-      1 + n.com + n.ran + n.prd + 2 + 4 + 2 + seq_along(text.details)
+      1 + n.com + n.ran + n.prd + n.footer + seq_along(text.details)
     #
     del.lines <- c(del.lines, details.lines)
     #
@@ -9917,10 +9708,10 @@ forest.meta <- function(x,
   if (RoB.legend)
     del.lines <-
     c(del.lines,
-      1 + n.com + n.ran + n.prd + 2 + 4 + 2 + length(text.details) +
+      1 + n.com + n.ran + n.prd + n.footer + details * length(text.details) +
         seq_along(text.rob.legend))
   #
-  nd <- 1 + n.com + n.ran + n.prd + 2 + 4 + 2 +
+  nd <- 1 + n.com + n.ran + n.prd + n.footer +
     details * length(text.details) +
     RoB.legend * length(text.rob.legend)
   #
@@ -9958,7 +9749,7 @@ forest.meta <- function(x,
     #
     tests.lines.common.w <-
       nd + n.by + n.by * n.com + n.by * n.ran + n.by * n.prd +
-      seq_len(n.by)
+      seq_len(n.com.w)
     #
     del.lines <- c(del.lines, tests.lines.common.w)
     #
@@ -9966,7 +9757,7 @@ forest.meta <- function(x,
     #
     tests.lines.random.w <-
       nd + n.by + n.by * n.com + n.by * n.ran + n.by * n.prd +
-      n.by + seq_len(n.by)
+      n.com.w + seq_len(n.ran.w)
     #
     if (FALSE) {
       cat("common.lines.w\n")
@@ -9996,7 +9787,7 @@ forest.meta <- function(x,
     #
     hetstat.lines.w <-
       nd + n.by + n.by * n.com + n.by * n.ran + n.by * n.prd +
-      n.by + n.by + seq_len(n.by)
+      n.com.w + n.ran.w + seq_len(n.by)
     hetstat.lines <- c(hetstat.lines, hetstat.lines.w)
     del.lines <- c(del.lines, hetstat.lines.w)
     if (calcwidth[["hetstat"]])
@@ -10022,9 +9813,7 @@ forest.meta <- function(x,
   if (lsel) {
     effect.lines <- integer()
     if (by) {
-      effect.lines <- yHead + addrow[["addrow"]] +
-        c(yTE.effect.common.w[!is.na(yTE.effect.common.w)],
-          yTE.effect.random.w[!is.na(yTE.effect.random.w)])
+      effect.lines <- c(tests.lines.common.w, tests.lines.random.w)
       #
       effect.lines <- unique(effect.lines)
       #
@@ -10033,26 +9822,7 @@ forest.meta <- function(x,
       #
       for (line.i in effect.lines)
         cols.calc[["col.studlab"]]$labels[[line.i]]$label <- ""
-      calcwidth.lines <- setdiff(calcwidth.lines, effect.lines)
-      calcwidth.text.lines <- setdiff(calcwidth.text.lines, effect.lines)
-      #
-      del.lines <- c(
-        del.lines,
-        yOverall.common[!is.na(yOverall.common)],
-        yOverall.random[!is.na(yOverall.random)],
-        yHetstat[!is.na(yHetstat)],
-        yResidHetstat[!is.na(yResidHetstat)],
-        ySubgroup.common[!is.na(ySubgroup.common)],
-        ySubgroup.random[!is.na(ySubgroup.random)],
-        yBylab[!is.na(yBylab)],
-        yTE.common.w[!is.na(yTE.common.w)],
-        yTE.random.w[!is.na(yTE.random.w)],
-        yTE.predict.w[!is.na(yTE.predict.w)],
-        yHead + addrow[["addrow"]] +
-          c(yTE.effect.common.w[!is.na(yTE.effect.common.w)],
-            yTE.effect.random.w[!is.na(yTE.effect.random.w)],
-            yTE.hetstat.w[!is.na(yTE.hetstat.w)])
-      )
+      # Width-controlled test labels are measured from col.studlab below.
       #
       del.lines <- unique(del.lines)
     }
@@ -10705,7 +10475,7 @@ forest.meta <- function(x,
                       xlab, smlab, label[["right"]], label[["left"]], bottom.lr,
                       #
                       prediction.subgroup, subgroup.hetstat,
-                      test[["overall.common"]], test[["overall.random"]],
+                      sum(!is.na(yOverall.common)), sum(!is.na(yOverall.random)),
                       test[["subgroup.common"]], test[["subgroup.random"]],
                       #
                       text[["addline1"]], text[["addline2"]],
@@ -10716,7 +10486,11 @@ forest.meta <- function(x,
                       addrows.below.overall,
                       #
                       c(leftcols, rightcols), labs,
-                      text[["w.common"]], text[["w.random"]])
+                      text[["w.common"]], text[["w.random"]],
+                      n.effect.tests.subgroup =
+                        if (by)
+                          sum(!is.na(c(yTE.effect.common.w, yTE.effect.random.w)))
+                        else 0)
       #
       height <- figheight$height
       figheight$height <- NULL

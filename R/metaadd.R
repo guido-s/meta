@@ -128,7 +128,8 @@ metaadd <- function(x, type = NULL,
   missing.method <- missing(method)
   missing.method.ci <- missing(method.ci)
   #
-  if (missing.type & missing.TE & missing.lower & missing.upper &
+  if (!inherits(data, "meta") &
+      missing.type & missing.TE & missing.lower & missing.upper &
       missing.statistic & missing.pval & missing.df & missing.se)
     return(x)
   #

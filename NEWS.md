@@ -181,6 +181,14 @@
   model in the JAMA layout when the test statistic is not printed
   (issue [#114](https://github.com/guido-s/meta/issues/114)).
 
+  Print a separate overall-effect or within-subgroup effect test for each
+  displayed common or random effects estimate, using the corresponding
+  statistic, p-value, and degrees of freedom.
+  Default test labels are numbered when multiple estimates are present.
+  Custom test labels can be supplied as a single label, numbered when
+  multiple estimates are present, or a vector with one label per estimate
+  (issue [#130](https://github.com/guido-s/meta/issues/130)).
+
 * `forest.metacum()`, `forest.metainf()`: place heterogeneity confidence
   interval columns on the right side, rather than the left, when using
   `layout = "meta8"`
@@ -235,6 +243,10 @@
 * `metamerge()`: compare essential study data consistently, regardless of
   argument order. For `metagen()` objects, differences in optional sample-size
   information no longer prevent merging analyses.
+
+* `metaadd()`: fix a bug that caused meta-analysis objects supplied to
+  argument `data` to be ignored (introduced in **meta**, version 8.2-1)
+  (issue [#130](https://github.com/guido-s/meta/issues/130)).
 
 * `metacr()`: allow risk-of-bias assessments to be added when
   `keepdata = FALSE`.
