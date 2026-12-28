@@ -12,7 +12,7 @@ test_that("estimable requires finite effects and positive finite standard errors
   expect_false(anyNA(meta:::estimable(x, warn = FALSE)))
   x$exclude[] <- TRUE
   expect_error(meta:::estimable(x),
-               "No estimable studies available", fixed = TRUE)
+               "No studies with estimable effect available.", fixed = TRUE)
 })
 
 test_that("estimable selects correlation studies without changing user exclusions", {
@@ -30,17 +30,17 @@ test_that("estimable selects correlation studies without changing user exclusion
   expect_identical(x, original)
 })
 
-test_that("estimable warns only about inestimable estimates not already excluded", {
+test_that("estimable warns only about non-estimable effects not already excluded", {
   x <- list(TE = c(0.1, Inf, NA_real_, 0.2), seTE = c(0.1, 0.2, 0.3, 0))
   expected <- c(TRUE, FALSE, FALSE, FALSE)
   expect_warning(selected <- meta:::estimable(x),
-                 "3 inestimable estimates omitted", fixed = TRUE)
+                 "3 studies with a non-estimable effect omitted.", fixed = TRUE)
   expect_identical(selected, expected)
 
   x$exclude <- c(FALSE, TRUE, FALSE, FALSE)
   original <- x
   expect_warning(selected <- meta:::estimable(x),
-                 "2 inestimable estimates omitted", fixed = TRUE)
+                 "2 studies with a non-estimable effect omitted.", fixed = TRUE)
   expect_identical(selected, expected)
   expect_identical(x, original)
   expect_no_condition(selected <- meta:::estimable(x, warn = FALSE))
@@ -48,7 +48,7 @@ test_that("estimable warns only about inestimable estimates not already excluded
 
   x$exclude <- c(FALSE, TRUE, FALSE, TRUE)
   expect_warning(meta:::estimable(x, prefix = "Funnel plot: "),
-                 "Funnel plot: 1 inestimable estimate omitted",
+                 "Funnel plot: 1 study with a non-estimable effect omitted.",
                  fixed = TRUE)
 
   x$exclude <- c(FALSE, TRUE, TRUE, TRUE)
@@ -63,15 +63,15 @@ test_that("estimable warns only about inestimable estimates not already excluded
 test_that("estimable rejects empty study selections with an informative message", {
   x <- list(TE = numeric(0), seTE = numeric(0))
   expect_error(meta:::estimable(x),
-               "No estimable studies available", fixed = TRUE)
+               "No studies with estimable effect available.", fixed = TRUE)
   x$exclude <- logical(0)
   expect_error(meta:::estimable(x),
-               "No estimable studies available", fixed = TRUE)
+               "No studies with estimable effect available.", fixed = TRUE)
   expect_error(meta:::estimable(x, prefix = "Funnel plot: "),
-               "Funnel plot: no estimable studies available",
+               "Funnel plot: no studies with estimable effect available.",
                fixed = TRUE)
 
   x <- list(TE = c(Inf, NA_real_), seTE = c(0.1, 0.2))
   expect_error(meta:::estimable(x),
-               "No estimable studies available", fixed = TRUE)
+               "No studies with estimable effect available.", fixed = TRUE)
 })

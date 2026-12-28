@@ -36,7 +36,7 @@ test_that("funnel axes and plotting vectors use the same estimable studies", {
     expect_warning(observed <- capture_estimable_plot(
       x, funnel, yaxis = yaxis, pch = pch, col = col, bg = rev(col),
       cex = cex, studlab = TRUE),
-      "Funnel plot: 1 inestimable estimate omitted", fixed = TRUE)
+      "Funnel plot: 1 study with a non-estimable effect omitted.", fixed = TRUE)
     weight <- switch(yaxis,
       se = x$seTE,
       invse = 1 / x$seTE,
@@ -71,7 +71,7 @@ test_that("Baujat labels and styles stay aligned without changing label controls
   expect_warning(observed <- capture_estimable_plot(
     x, baujat, pch = pch, cex = cex, col = col, bg = rev(col),
     pos.studlab = pos),
-    "Baujat plot: 1 inestimable estimate omitted", fixed = TRUE)
+    "Baujat plot: 1 study with a non-estimable effect omitted.", fixed = TRUE)
   expect_identical(observed$result$studlab, x$studlab[selected])
   expect_identical(observed$points[[1]]$pch, pch[selected])
   expect_identical(observed$points[[1]]$col, col[selected])
@@ -82,7 +82,7 @@ test_that("Baujat labels and styles stay aligned without changing label controls
   expect_equal(observed$text[[1]]$pos, pos[selected])
 
   expect_warning(threshold <- capture_estimable_plot(x, baujat, studlab = 1e6),
-                 "Baujat plot: 1 inestimable estimate omitted", fixed = TRUE)
+                 "Baujat plot: 1 study with a non-estimable effect omitted.", fixed = TRUE)
   expect_true(all(threshold$text[[1]]$labels == ""))
   expect_identical(threshold$result$studlab, x$studlab[selected])
 
@@ -108,7 +108,7 @@ test_that("radial plot points and text retain their study-specific styles", {
   cex <- c(0.7, 1.1)
   expect_warning(observed <- capture_estimable_plot(
     x, radial, pch = 1:6, cex = cex, col = col),
-    "Radial plot: 1 inestimable estimate omitted", fixed = TRUE)
+    "Radial plot: 1 study with a non-estimable effect omitted.", fixed = TRUE)
   expect_equal(observed$points[[1]]$x, 1 / x$seTE[selected])
   expect_equal(observed$points[[1]]$y, x$TE[selected] / x$seTE[selected])
   expect_identical(observed$points[[1]]$pch, (1:6)[selected])
@@ -117,7 +117,7 @@ test_that("radial plot points and text retain their study-specific styles", {
 
   expect_warning(observed <- capture_estimable_plot(
     x, radial, text = x$studlab, cex = cex, col = col),
-    "Radial plot: 1 inestimable estimate omitted", fixed = TRUE)
+    "Radial plot: 1 study with a non-estimable effect omitted.", fixed = TRUE)
   expect_identical(observed$text[[1]]$labels, x$studlab[selected])
   expect_identical(observed$text[[1]]$col, col[selected])
   expect_equal(observed$text[[1]]$cex, rep(cex, 3)[selected])
@@ -128,7 +128,7 @@ test_that("diagnostic plots reject wholly inestimable input before drawing", {
   x <- metagen(c(0.1, 0.2, 0.3), rep(0.1, 3))
   x$TE[] <- Inf
   for (draw in list(funnel, baujat, radial))
-    expect_error(capture_estimable_plot(x, draw), "no estimable studies available",
+    expect_error(capture_estimable_plot(x, draw), "no studies with estimable effect available.",
                  fixed = TRUE)
 })
 
@@ -251,7 +251,7 @@ test_that("drapery uses the same studies for limits, curves, and returned data",
       x, type = type, n.grid = 100, labels = "id", subset.labels = c(2, 4, 5),
       col.study = study_colour, lty.study = 1:6, lwd.study = 1:6,
       col.labels = rev(study_colour), cex.labels = label_size, srt.labels = 1:6),
-      "Drapery plot: 1 inestimable estimate omitted", fixed = TRUE)
+      "Drapery plot: 1 study with a non-estimable effect omitted.", fixed = TRUE)
     expect_identical(res$ID, keep)
     expect_identical(res$studlab, x$studlab[keep])
     expect_identical(res$col.study, dat$study_colour[keep])
@@ -286,5 +286,5 @@ test_that("drapery derives finite limits even when retained CI bounds are infini
 test_that("drapery reports when no estimable studies are available", {
   x <- metacor(c(1, -1), c(20, 30))
   expect_error(drapery(x, plot = FALSE),
-               "Drapery plot: no estimable studies available", fixed = TRUE)
+               "Drapery plot: no studies with estimable effect available.", fixed = TRUE)
 })

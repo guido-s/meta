@@ -206,7 +206,9 @@ trim-and-fill method leads to excessively conservative inference in
 practice. The Copas selection model is available in R package
 \bold{metasens}.
 
-The function \code{\link{metagen}} is called internally.
+The function \code{\link{metagen}} is called internally. Inestimable study
+results are omitted from the calculation but retained in the returned object
+and shown in the printout.
 }
 \examples{
 data(Fleiss1993bin)

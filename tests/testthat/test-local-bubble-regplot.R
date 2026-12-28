@@ -360,7 +360,7 @@ test_that("bubble aligns labels after meta and backend study selection", {
   expect_warning(
     expect_warning(mr <- metareg(ma, ~ bubble_dose + bubble_region,
                                   subset = backend.subset),
-                   "Meta-regression: 1 inestimable estimate omitted", fixed = TRUE),
+                   "Meta-regression: 1 study with a non-estimable effect omitted.", fixed = TRUE),
     "NAs omitted from model fitting", fixed = TRUE)
   expect_identical(mr$data$.studlab, dat$study[selected.rows])
   captured <- local_bubble_regplot_capture(draw = TRUE)

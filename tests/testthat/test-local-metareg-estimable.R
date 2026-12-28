@@ -19,7 +19,7 @@ test_that("metareg omits infinite correlations but does not count user exclusion
                                mods = ~ moderator, data = dat[rows, ],
                                method = x$method.tau)
   expect_warning(fit <- metareg(x, ~ moderator),
-                 "Meta-regression: 1 inestimable estimate omitted", fixed = TRUE)
+                 "Meta-regression: 1 study with a non-estimable effect omitted.", fixed = TRUE)
   expect_metareg_reference(fit, reference, dat$id[rows], original)
   expect_identical(x, original)
 })
@@ -38,7 +38,7 @@ test_that("metareg aligns invalid standard errors after reordered and logical su
     reference <- metafor::rma.uni(yi = yi, sei = sei, mods = ~ moderator,
                                  data = selected, method = x$method.tau)
     expect_warning(fit <- metareg(x, ~ moderator),
-                   "Meta-regression: 3 inestimable estimates omitted", fixed = TRUE)
+                    "Meta-regression: 3 studies with a non-estimable effect omitted.", fixed = TRUE)
     expect_metareg_reference(fit, reference, selected$id, original)
     expect_identical(x, original)
   }
@@ -48,7 +48,7 @@ test_that("metareg rejects all-invalid studies without mutating its input", {
   x <- metacor(c(1, -1), c(30, 40))
   original <- x
   expect_error(metareg(x, ~ 1),
-               "Meta-regression: no estimable studies available", fixed = TRUE)
+               "Meta-regression: no studies with estimable effect available.", fixed = TRUE)
   expect_identical(x, original)
 })
 
@@ -75,7 +75,7 @@ test_that("three-level metareg rebuilds indices and selects covariance and robus
       metafor::robust(reference, cluster = selected$district,
                       adjust = TRUE, clubSandwich = FALSE)
     expect_warning(fit <- metareg(x, ~ moderator, method.random.ci = ci),
-                   "Meta-regression: 2 inestimable estimates omitted", fixed = TRUE)
+                    "Meta-regression: 2 studies with a non-estimable effect omitted.", fixed = TRUE)
     expect_metareg_reference(fit, expected, selected$id, original)
     expect_identical(fit$data$.idx, seq_len(nrow(selected)))
     expect_equal(fit$data$.cluster, selected$district)

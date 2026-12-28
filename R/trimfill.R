@@ -118,7 +118,9 @@
 #' practice. The Copas selection model is available in R package
 #' \bold{metasens}.
 #' 
-#' The function \code{\link{metagen}} is called internally.
+#' The function \code{\link{metagen}} is called internally. Inestimable study
+#' results are omitted from the calculation but retained in the returned object
+#' and shown in the printout.
 #' 
 #' @return
 #' An object of class \code{c("trimfill", "metagen", "meta")} with
@@ -363,10 +365,10 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
   
   if (ma.common)
     TE.sum <-
-      metagen(TE, seTE, method.tau = "DL", method.tau.ci = "")$TE.common
+    metagen(TE, seTE, method.tau = "DL", method.tau.ci = "")$TE.common
   else
     TE.sum <-
-      metagen(TE, seTE, method.tau = x$method.tau, method.tau.ci = "")$TE.random
+    metagen(TE, seTE, method.tau = x$method.tau, method.tau.ci = "")$TE.random
   
   if (k == 1) {
     n.iter <- 0
@@ -541,9 +543,9 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
   #
   k0 <- sum(trimfill)
   
-  if (!is.null(exclude) && any(exclude)) {
-    exclude.na <- c(exclude, rep(NA, k0))
-    exclude <- c(exclude, rep(FALSE, k0))
+  if (!all(selected)) {
+    if (!is.null(exclude) && any(exclude))
+      exclude.na <- c(exclude, rep(NA, k0))
     #
     selected.all <- c(selected, rep(TRUE, k0))
     #
@@ -560,7 +562,7 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
     #
     if (!left)
       m <- metagen(-TE.all, seTE.all, studlab = studlab.all,
-                   exclude = exclude, level = x$level,
+                   exclude = !selected.all, level = x$level,
                    #
                    level.ma = x$level.ma,
                    method.common.ci = x$method.common.ci,
@@ -581,7 +583,7 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
                    null.effect = transf.null.effect)
     else
       m <- metagen(TE.all, seTE.all, studlab = studlab.all,
-                   exclude = exclude, level = x$level,
+                   exclude = !selected.all, level = x$level,
                    #
                    level.ma = x$level.ma,
                    method.common.ci = x$method.common.ci,
@@ -629,9 +631,9 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
               prediction = prediction,
               backtransf = backtransf,
               #
-               method = m$method,
-               method.random = m$method.random,
-               #
+              method = m$method,
+              method.random = m$method.random,
+              #
               w.common = m$w.common,
               TE.common = m$TE.common, seTE.common = m$seTE.common,
               statistic.common = m$statistic.common,
@@ -720,7 +722,7 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
               mirror = mirror,
               #
               class.x = class(x)[1]
-              )
+  )
   #
   res$pscale <- pscale
   res$irscale <- irscale
@@ -746,7 +748,7 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
   res$sd.e <- sd.e
   res$sd.c <- sd.c
   #
-  if (!is.null(exclude) && any(exclude)) {
+  if (!all(selected)) {
     for (nam.i in c("n.e", "n.c", "n",
                     "event.e", "event.c", "event",
                     "time.e", "time.c", "time",

@@ -81,18 +81,18 @@ test_that("Harbord counts only nonexcluded invalid scores as inestimable", {
       warnings <<- c(warnings, conditionMessage(w))
       invokeRestart("muffleWarning")
     })
-  expect_identical(warnings, "metabias(): 1 inestimable estimate omitted")
+  expect_identical(warnings, "metabias(): 1 study with a non-estimable effect omitted.")
   expect_metabias_score_fit(actual, x, c(1, 4:10))
   expect_identical(x, original)
   expect_warning(low <- metabias(x, method.bias = "Harbord"),
-                 "metabias(): 1 inestimable estimate omitted", fixed = TRUE)
+                 "metabias(): 1 study with a non-estimable effect omitted.", fixed = TRUE)
   expect_equal(low$k, 8)
   expect_equal(low$k.min, 10)
   expect_null(low$statistic)
 
   x$event.e[] <- x$event.c[] <- 0
   expect_error(metabias(x, method.bias = "Harbord"),
-               "metabias(): no estimable studies available", fixed = TRUE)
+               "metabias(): no studies with estimable effect available.", fixed = TRUE)
 })
 
 test_that("Harbord respects minimum study counts and method validation", {
@@ -116,7 +116,7 @@ test_that("Egger filters nonfinite estimates and preserves regression alignment"
   x$seTE[7] <- Inf
   original <- x
   expect_warning(actual <- metabias(x, method.bias = "Egger", k.min = 3),
-                 "metabias(): 5 inestimable estimates omitted", fixed = TRUE)
+                 "metabias(): 5 studies with a non-estimable effect omitted.", fixed = TRUE)
   included <- c(2, 8:10)
   reference <- meta:::linregcore(x$TE[included], x$seTE[included])
   expect_equal(actual$statistic, reference$statistic)
@@ -155,7 +155,7 @@ test_that("raw-weight regressions still require finite treatment effects", {
   total <- ne + nc
   for (method in c("Macaskill", "Peters", "Deeks")) {
     expect_warning(actual <- metabias(x, method.bias = method, k.min = 3),
-                   "metabias(): 1 inestimable estimate omitted", fixed = TRUE)
+                   "metabias(): 1 study with a non-estimable effect omitted.", fixed = TRUE)
     if (method == "Deeks") {
       se <- 1 / sqrt(4 * ne * nc / total)
       predictor <- se

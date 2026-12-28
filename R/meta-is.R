@@ -62,14 +62,14 @@ estimable <- function(x, prefix = "", warn = TRUE) {
   if (!any(res))
     stop(prefix,
          if (prefix == "") "No " else "no ",
-         "estimable studies available",
+         "studies with estimable effect available.",
          call. = FALSE)
   #
   n.omitted <- sum(omitted)
   #
   if (warn && n.omitted > 0)
-    warning(prefix, n.omitted, " inestimable estimate",
-            if (n.omitted > 1) "s", " omitted",
+    warning(prefix, n.omitted, " stud", if (n.omitted > 1) "ies" else "y",
+            " with a non-estimable effect omitted.",
             call. = FALSE)
   #
   res
