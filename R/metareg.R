@@ -29,6 +29,11 @@
 #' \code{\link[metafor]{rma.uni}}, \code{\link[metafor]{rma.glmm}}, and
 #' \code{\link[metafor]{rma.mv}}, for more details.
 #' 
+#' For inverse-variance meta-regression, inestimable study results are
+#' omitted before fitting. An additional \code{subset} argument passed
+#' through \code{...} refers to the rows passed to \pkg{metafor}, after
+#' applying the meta-analysis subset, exclusions, and estimability check.
+#'
 #' @param x An object of class \code{meta}.
 #' @param formula Either a character string or a formula object.
 #' @param method.tau A character string indicating which method is
@@ -59,6 +64,8 @@
 #' \item{x, formula, method.tau, method.random.ci, hakn, level.ma, intercept}{As
 #'   defined above.}
 #' \item{dots}{Information provided in argument '\dots{}'.}
+#' \item{selected}{Logical vector identifying the studies passed to the
+#' regression function, in the order stored in \code{x}.}
 #' \item{call}{Function call.}
 #' \item{version}{Version of R package \bold{meta} used to create
 #'   object.}
@@ -172,6 +179,15 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
   missing.method.random.ci <- missing(method.random.ci)
   #
   x <- updateversion(x)
+  #
+  if (x$method == "GLMM") {
+    selected <- rep(TRUE, length(x$TE))
+    #
+    if (!is.null(x$exclude))
+      selected <- selected & !x$exclude
+  }
+  else
+    selected <- estimable(x, "Meta-regression: ")
   
   
   #
@@ -340,12 +356,7 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
   #
   # Exclude studies from meta-regression
   #
-  if (!is.null(x$exclude)) {
-    exclude <- dataset$.exclude
-    dataset <- dataset[!dataset$.exclude, ]
-  }
-  else
-    exclude <- rep(FALSE, nrow(dataset))
+  dataset <- dataset[selected, , drop = FALSE]
 
 
   #
@@ -373,8 +384,8 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
       #
       res <-
         runNN(rma.mv,
-              list(yi = TE[!exclude],
-                   V = vcalc(vi = seTE[!exclude]^2,
+              list(yi = TE[selected],
+                   V = vcalc(vi = seTE[selected]^2,
                              cluster = dataset$.cluster, obs = dataset$.idx,
                              rho = replaceNULL(..x[["rho"]], 0)),
                    data = dataset,
@@ -393,7 +404,7 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
     else {
       res <-
         runNN(rma.uni,
-              list(yi = TE[!exclude], sei = seTE[!exclude],
+              list(yi = TE[selected], sei = seTE[selected],
                    data = dataset,
                    mods = formula, method = method.tau,
                    test = test, level = 100 * level.ma,
@@ -409,11 +420,11 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
   }
   else {
     if (metabin) {
-      if (sum(!exclude) > 2)
+      if (sum(selected) > 2)
         res <-
           runNN(rma.glmm,
-                list(ai = event.e[!exclude], n1i = n.e[!exclude],
-                     ci = event.c[!exclude], n2i = n.c[!exclude],
+                list(ai = event.e[selected], n1i = n.e[selected],
+                     ci = event.c[selected], n2i = n.c[selected],
                      data = dataset,
                      mods = formula, method = method.tau,
                      test = test, level = 100 * level.ma,
@@ -424,8 +435,8 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
           warning(warn.FE)
         res <-
           runNN(rma.glmm,
-                list(ai = event.e[!exclude], n1i = n.e[!exclude],
-                     ci = event.c[!exclude], n2i = n.c[!exclude],
+                list(ai = event.e[selected], n1i = n.e[selected],
+                     ci = event.c[selected], n2i = n.c[selected],
                      data = dataset,
                      mods = formula, method = "FE",
                      test = test, level = 100 * level.ma,
@@ -434,11 +445,11 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
       }
     }
     else if (metainc) {
-      if (sum(!exclude) > 2)
+      if (sum(selected) > 2)
         res <-
           runNN(rma.glmm,
-                list(x1i = event.e[!exclude], t1i = time.e[!exclude],
-                     x2i = event.c[!exclude], t2i = time.c[!exclude],
+                list(x1i = event.e[selected], t1i = time.e[selected],
+                     x2i = event.c[selected], t2i = time.c[selected],
                      data = dataset,
                      mods = formula, method = method.tau,
                      test = test, level = 100 * level.ma,
@@ -449,8 +460,8 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
           warning(warn.FE)
         res <-
           runNN(rma.glmm,
-                list(x1i = event.e[!exclude], t1i = time.e[!exclude],
-                     x2i = event.c[!exclude], t2i = time.c[!exclude],
+                list(x1i = event.e[selected], t1i = time.e[selected],
+                     x2i = event.c[selected], t2i = time.c[selected],
                      data = dataset,
                      mods = formula, method = "FE",
                      test = test, level = 100 * level.ma,
@@ -459,10 +470,10 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
       }
     }
     else if (metaprop) {
-      if (sum(!exclude) > 2)
+      if (sum(selected) > 2)
         res <-
           runNN(rma.glmm,
-                list(xi = event[!exclude], ni = n[!exclude],
+                list(xi = event[selected], ni = n[selected],
                       data = dataset,
                      mods = formula, method = method.tau,
                      test = test, level = 100 * level.ma,
@@ -473,7 +484,7 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
           warning(warn.FE)
         res <-
           runNN(rma.glmm,
-                 list(xi = event[!exclude], ni = n[!exclude],
+                 list(xi = event[selected], ni = n[selected],
                       data = dataset,
                       mods = formula, method = "FE",
                       test = test, level = 100 * level.ma,
@@ -482,10 +493,10 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
       }
     }
     else if (metarate) {
-      if (sum(!exclude) > 2)
+      if (sum(selected) > 2)
         res <-
           runNN(rma.glmm,
-                list(xi = event[!exclude], ti = time[!exclude],
+                list(xi = event[selected], ti = time[selected],
                      data = dataset,
                      mods = formula, method = method.tau,
                      test = test, level = 100 * level.ma,
@@ -496,7 +507,7 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
           warning(warn.FE)
         res <-
           runNN(rma.glmm,
-                list(xi = event[!exclude], ti = time[!exclude],
+                list(xi = event[selected], ti = time[selected],
                      data = dataset,
                      mods = formula, method = "FE",
                      test = test, level = 100 * level.ma,
@@ -508,6 +519,7 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
   
   
   res$.meta <- list(x = ..x,
+                    selected = selected,
                     formula = formula,
                     method.tau = method.tau,
                     method.random.ci = method.random.ci,

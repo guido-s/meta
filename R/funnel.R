@@ -258,6 +258,8 @@ funnel.meta <- function(x,
   #
   x.name <- deparse(substitute(x))
   x <- updateversion(x)
+  #
+  selected <- estimable(x, "Funnel plot: ")
   
   
   #
@@ -464,24 +466,26 @@ funnel.meta <- function(x,
   #
   # Exclude studies from funnel plot
   #
-  if (!is.null(x$exclude)) {
-    TE <- TE[!x$exclude]
-    seTE <- seTE[!x$exclude]
+  if (!all(selected)) {
+    TE <- TE[selected]
+    seTE <- seTE[selected]
     if (slab)
-      studlab <- studlab[!x$exclude]
+      studlab <- studlab[selected]
     #
     if (!is.null(pch))
-      pch <- pch[!x$exclude]
+      pch <- pch[selected]
     if (!is.null(text))
-      text <- text[!x$exclude]
+      text <- text[selected]
     if (!is.null(cex))
-      cex <- cex[!x$exclude]
+      cex <- cex[selected]
     if (!is.null(col))
-      col <- col[!x$exclude]
+      col <- col[selected]
     if (!is.null(bg))
-      bg <- bg[!x$exclude]
+      bg <- bg[selected]
     if (!is.null(cex.studlab))
-      cex.studlab <- cex.studlab[!x$exclude]
+      cex.studlab <- cex.studlab[selected]
+    if (length(pos.studlab) > 1L)
+      pos.studlab <- rep_len(pos.studlab, length(selected))[selected]
   }
   
   
@@ -626,6 +630,9 @@ funnel.meta <- function(x,
       stop("No information on sample size available in object '",
            x.name, "'.")
   }
+  #
+  if (yaxis %in% c("size", "invsqrtsize", "ess"))
+    weight <- weight[selected]
   #
   if (yaxis %in% c("invsqrtsize", "ess"))
     weight <- 1 / sqrt(weight)

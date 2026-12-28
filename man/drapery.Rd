@@ -269,7 +269,10 @@ By default, study labels are used (\code{labels = "studlab"}) if no
 label has more than three characters; otherwise IDs are used
 (\code{labels = "id"}). The connection between IDs and study labels
 (among other information) is part of a data frame which is
-invisibly returned (if argument \code{ study.results = TRUE}).
+invisibly returned (if argument \code{study.results = TRUE}). Both
+the plot and this data frame omit excluded studies and studies without
+a finite estimate and a positive, finite standard error. Study IDs
+are not renumbered.
 
 Argument \code{srt.labels} can be used to change the rotation of
 IDs or study labels. By default, study labels are rotated by +/- 45

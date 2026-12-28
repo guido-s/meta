@@ -319,6 +319,7 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   chksuitable(x, "Test for funnel plot asymmetry", "metamerge")
   #
   x <- updateversion(x)
+  #
   x.name <- deparse(substitute(x))
   
   
@@ -385,50 +386,52 @@ metabias.meta <- function(x, method.bias = x$method.bias,
     n <- x$n
   }
   
-  if(length(TE) != length(seTE))
+  if (length(TE) != length(seTE))
     stop("Length of argument TE and seTE must be equal.",
          call. = FALSE)
   #
+  if (inherits(x, "metabin") &&
+      method.bias %in% c("Harbord", "Schwarzer")) {
+    # These tests use cell counts, not individual inverse-variance estimates.
+    if (method.bias == "Harbord" && x$sm %in% c("RR", "VE")) {
+      Z <- (event.e * (n.e + n.c) - (event.e + event.c) * n.e) /
+        (n.e - event.e + n.c - event.c)
+      V <- (n.e + n.c) / 4 *
+        (event.e + event.c) / (n.e - event.e + n.c - event.c)
+    }
+    else {
+      Z <- event.e - (event.e + event.c) * n.e / (n.e + n.c)
+      V <- n.e * n.c * (event.e + event.c) *
+        (n.e - event.e + n.c - event.c) /
+        ((n.e + n.c)^2 * ((n.e + n.c) - 1))
+    }
+    TE <- Z / V
+    seTE <- 1 / sqrt(V)
+  }
+  #
+  selected <- estimable(list(TE = TE, seTE = seTE, exclude = x$exclude),
+                        "metabias(): ")
+  #
   # Exclude studies from meta-analysis
   #
-  if (!is.null(x$exclude)) {
-    TE <- TE[!x$exclude]
-    seTE <- seTE[!x$exclude]
+  if (!all(selected)) {
+    TE <- TE[selected]
+    seTE <- seTE[selected]
     #
     if (!is.null(n.e))
-      n.e <- n.e[!x$exclude]
+      n.e <- n.e[selected]
     if (!is.null(n.c))
-      n.c <- n.c[!x$exclude]
+      n.c <- n.c[selected]
     #
     if (inherits(x, "metabin")) {
-      event.e <- event.e[!x$exclude]
-      event.c <- event.c[!x$exclude]
+      event.e <- event.e[selected]
+      event.c <- event.c[selected]
     }
     #
     if (inherits(x, "metaprop")) {
-      n <- n[!x$exclude]
-      event <- event[!x$exclude]
+      n <- n[selected]
+      event <- event[selected]
     }
-  }
-  #
-  sel <- !is.na(TE) & !is.na(seTE)
-  if (length(TE) != sum(sel))
-    warning(paste(length(TE) - sum(sel),
-                  "observation(s) dropped due to missing values"))
-  #
-  TE <- TE[sel]
-  seTE <- seTE[sel]
-  #
-  if (inherits(x, "metabin")) {
-    n.e <- n.e[sel]
-    n.c <- n.c[sel]
-    #
-    event.e <- event.e[sel]
-    event.c <- event.c[sel]
-  }
-  else if (inherits(x, "metaprop")) {
-    n <- n[sel]
-    event <- event[sel]
   }
   #
   k <- length(TE)
@@ -475,7 +478,7 @@ metabias.meta <- function(x, method.bias = x$method.bias,
         # Schwarzer, Antes, Schumacher (2006), Stat Med
         #
         if (inherits(x, "metabin")) {
-          TE.MH <- metabin(x$event.e, x$n.e, x$event.c, x$n.c,
+          TE.MH <- metabin(event.e, n.e, event.c, n.c,
                            sm = "OR", method = "MH",
                            method.tau = "DL", method.tau.ci = "",
                            warn = FALSE)$TE.common
@@ -526,32 +529,12 @@ metabias.meta <- function(x, method.bias = x$method.bias,
       }
       else if (method.bias == "Harbord") {
         if (inherits(x, "metabin")) {
-          if (x$sm %in% c("RR", "VE")) {
-            #
-            # Harbord et al. (2009), The Stata Journal
-            #
-            Z <- (event.e * (n.e + n.c) - (event.e + event.c) * n.e) /
-              (n.e - event.e + n.c - event.c)
-            V <- n.e * n.c * (event.e + event.c) /  
-              ((n.e + n.c) * (n.e - event.e + n.c - event.c))
-            V <- (n.e + n.c) / 4 *
-              (event.e + event.c) / (n.e - event.e + n.c - event.c)
-          }
-          else {
-            if (!(x$sm %in% c("OR", "DOR")))
-              warning("Using odds ratio as effect measure in Harbord test.",
-                      call. = FALSE)
-            #
-            # Harbord et al. (2006), Statistics in Medicine
-            #
-            Z <- event.e - (event.e + event.c) * n.e / (n.e + n.c)
-            V <- n.e * n.c * (event.e + event.c) * 
-              (n.e - event.e + n.c - event.c) /
-              ((n.e + n.c)^2 * ((n.e + n.c) - 1))
-          }
+          if (!(x$sm %in% c("OR", "DOR", "RR", "VE")))
+            warning("Using odds ratio as effect measure in Harbord test.",
+                    call. = FALSE)
           #
-          TE.score <- Z / V
-          seTE.score <- 1 / sqrt(V)
+          TE.score <- TE
+          seTE.score <- seTE
           #
           lreg <- linregcore(TE.score, seTE.score, ...)
         }

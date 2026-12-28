@@ -355,13 +355,9 @@ cidprop.meta <- function(x,
   
   method.predict <- x$method.predict[1]
   #
-  TE.random <- x$TE.random[1]
-  lower.random <- x$lower.random[1]
-  upper.random <- x$upper.random[1]
-  lower.predict <- x$lower.predict[1]
-  upper.predict <- x$upper.predict[1]
-  seTE.predict <- x$seTE.predict[1]
-  df.predict <- x$df.predict[1]
+  TE.random <- replaceNULL(x[["TE.random"]][1L], NA_real_)
+  seTE.predict <- replaceNULL(x[["seTE.predict"]][1L], NA_real_)
+  df.predict <- replaceNULL(x[["df.predict"]][1L], NA_real_)
   
   
   #
@@ -370,26 +366,38 @@ cidprop.meta <- function(x,
   #
   #
   
-  prop.cid.below.null <-
-    pt((cid.below.null.transf - TE.random) / seTE.predict, df.predict)
+  prop.cid.below.null <- rep(NA_real_, length(cid.below.null.transf))
+  prop.cid.above.null <- rep(NA_real_, length(cid.above.null.transf))
   #
-  prop.cid.above.null <-
-    pt((cid.above.null.transf - TE.random) / seTE.predict, df.predict,
-       lower.tail = FALSE)
-  #
-  prop.within.cid <-
-    1 -
-    replaceNA(max(prop.cid.below.null), 0) -
-    replaceNA(max(prop.cid.above.null), 0)
-  #
-  if (is_zero(prop.within.cid))
-    prop.within.cid <- 0
+  if (is.finite(TE.random) &&
+      is.finite(seTE.predict) && seTE.predict > 0 &&
+      !is.na(df.predict) && df.predict > 0) {
+    prop.cid.below.null <-
+      pt((cid.below.null.transf - TE.random) / seTE.predict, df.predict)
+    #
+    prop.cid.above.null <-
+      pt((cid.above.null.transf - TE.random) / seTE.predict, df.predict,
+         lower.tail = FALSE)
+  }
   #
   if (is_VE) {
     prop.tmp <- prop.cid.below.null
     prop.cid.below.null <- prop.cid.above.null
     prop.cid.above.null <- prop.tmp
   }
+  #
+  prop.within.cid <- 1
+  #
+  if (avail.cid.below.null)
+    prop.within.cid <- prop.within.cid - max(prop.cid.below.null)
+  #
+  if (avail.cid.above.null)
+    prop.within.cid <- prop.within.cid - max(prop.cid.above.null)
+  #
+  if (is.na(prop.within.cid))
+    prop.within.cid <- NA_real_
+  else if (is_zero(prop.within.cid))
+    prop.within.cid <- 0
   
   
   #
@@ -555,13 +563,14 @@ print.cidprop <- function(x,
     #
     min.cid.above.null <- min(cid.above.null, na.rm = TRUE)
     #
-    if (avail.cid.below.null & prop.within.cid ==  0) {
+    if (avail.cid.below.null && !is.na(prop.within.cid) &&
+        prop.within.cid == 0) {
       dat.u %<>%
         mutate(sign = if_else(Threshold == min.cid.above.null, "> ", sign))
     }
   }
   #
-  if (prop.within.cid > 0) {
+  if (is.na(prop.within.cid) || prop.within.cid > 0) {
     dat.w <- data.frame(Threshold = NA,
                         prop = prop.within.cid,
                         label = "",
@@ -614,7 +623,7 @@ print.cidprop <- function(x,
   #
   dat.cid %<>%
     mutate(
-      prop = percent_label(prop, "", digits.percent, formatPT),
+      prop = percent_label(prop, "", digits.percent, formatPT, lab.NA = "NA"),
       category =
         if_else(label == "", category, paste(category, label)),
       category = paste0(category, " ")) %>%

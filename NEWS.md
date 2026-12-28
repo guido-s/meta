@@ -251,6 +251,18 @@
 * `metacr()`: allow risk-of-bias assessments to be added when
   `keepdata = FALSE`.
 
+* `baujat()`, `drapery()`, `funnel()`, `metabias()`, `metareg()`,
+  `radial()`, and `trimfill()`: omit inestimable study results where
+  required, without changing user-specified study exclusions
+  (issue [#134](https://github.com/guido-s/meta/issues/134)).
+
+* `labbe()`: omit points with non-finite plotting coordinates while
+  retaining valid boundary probabilities on the original scale.
+
+* `cidprop()`: report unavailable probabilities as `NA` rather than
+  reporting a within-threshold proportion of 1.
+
+* `nnt()`: handle infinite odds ratios.
 
 ## meta, version 9.0-0 (2026-11-13)
 

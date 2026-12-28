@@ -59,6 +59,8 @@ the following components:
 \item{x, formula, method.tau, method.random.ci, hakn, level.ma, intercept}{As
   defined above.}
 \item{dots}{Information provided in argument '\dots{}'.}
+\item{selected}{Logical vector identifying the studies passed to the
+regression function, in the order stored in \code{x}.}
 \item{call}{Function call.}
 \item{version}{Version of R package \bold{meta} used to create
   object.}
@@ -93,6 +95,11 @@ and \code{\link[metafor]{rma.mv}}. For example, argument
 iterative estimation algorithm. See help page of R functions
 \code{\link[metafor]{rma.uni}}, \code{\link[metafor]{rma.glmm}}, and
 \code{\link[metafor]{rma.mv}}, for more details.
+
+For inverse-variance meta-regression, inestimable study results are
+omitted before fitting. An additional \code{subset} argument passed
+through \code{...} refers to the rows passed to \pkg{metafor}, after
+applying the meta-analysis subset, exclusions, and estimability check.
 }
 \examples{
 data(Fleiss1993cont)

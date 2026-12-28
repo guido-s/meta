@@ -96,6 +96,8 @@ radial.meta <- function(x,
   #
   x <- updateversion(x)
   #
+  selected <- estimable(x, "Radial plot: ")
+  #
   TE <- x$TE
   seTE <- x$seTE
   
@@ -135,11 +137,18 @@ radial.meta <- function(x,
   # (3) Produce radial plot
   #
   #
-  if (!is.null(x$exclude)) {
-    TE <- TE[!x$exclude]
-    seTE <- seTE[!x$exclude]
+  if (!all(selected)) {
+    TE <- TE[selected]
+    seTE <- seTE[selected]
+    #
     if (!is.null(text))
-      text <- text[!x$exclude]
+      text <- text[selected]
+    if (length(pch) > 1)
+      pch <- rep_len(pch, length(selected))[selected]
+    if (length(cex) > 1)
+      cex <- rep_len(cex, length(selected))[selected]
+    if (length(col) > 1)
+      col <- rep_len(col, length(selected))[selected]
   }
   #
   zscore <- TE / seTE

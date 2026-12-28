@@ -48,18 +48,22 @@ forest_dims_internal <- function(
     }
   )
 
-  # Add margins, expanding vertically if header/xlab lines overhang the grid.
+  # Add margins, expanding vertically if header/xlab lines overhang the grid
+  #
   extra_width <- 0.3
   extra_height_default <- 0.3
   extra_height <- if (overhang == 0) {
     if (isTRUE(attr(forest.args, "details"))) 0 else extra_height_default
-  } else {
+  }
+  else {
     max(extra_height_default, measured$overhang)
   }
 
-  # Convert to requested units (round pixels up to avoid 1-px clipping).
+  # Convert to requested units (round pixels up to avoid 1-px clipping)
+  #
   width <- inches2units(measured$width + extra_width, units, dpi = dpi)
   height <- inches2units(measured$height + extra_height, units, dpi = dpi)
+  #
   if (units == "px") {
     width <- ceiling(width)
     height <- ceiling(height)

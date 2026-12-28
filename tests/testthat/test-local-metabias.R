@@ -76,7 +76,7 @@ test_that("Macaskill and Peters filter counts with missing study estimates", {
     included <- setdiff(2:12, c(4, 6, 9))
     for (method in c("Macaskill", "Peters")) {
       expect_warning(actual <- metabias(x, method.bias = method, k.min = 3),
-                     "2 observation(s) dropped due to missing values", fixed = TRUE)
+                      "metabias(): 2 inestimable estimates omitted", fixed = TRUE)
       expect_metabias_count_lm(actual, x$data[included, ], type, method)
     }
   }

@@ -11,9 +11,8 @@
 #' @param seTE Standard error of estimated treatment effect.
 #' @param left A logical indicating whether studies are supposed to be
 #'   missing on the left or right side of the funnel plot. If NULL,
-#'   the linear regression test for funnel plot symmetry (i.e.,
-#'   function \code{metabias(..., method="Egger")}) is used to
-#'   determine whether studies are missing on the left or right side.
+#'   the Egger test for funnel plot symmetry is used to determine whether
+#'   studies are missing on the left or right side.
 #' @param ma.common A logical indicating whether a common effect or
 #'   random effects model is used to estimate the number of missing
 #'   studies.
@@ -206,6 +205,8 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
   if (x$three.level)
     stop("Trim-and-fill method not implemented for three-level model.",
          call. = FALSE)
+  #
+  selected <- estimable(x, "Trim-and-fill: ")
   
   #
   #
@@ -289,48 +290,34 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
   #
   # Exclude studies from meta-analysis
   #
-  if (!is.null(x$exclude)) {
-    exclude <- x$exclude
-    nomiss <- !is.na(TE) & !is.na(seTE)
-    miss <- !nomiss & !exclude
+  exclude <- x$exclude
+  exclude.na <- NULL
+  #
+  if (!all(selected)) {
+    TE <- TE[selected]
+    seTE <- seTE[selected]
+    studlab <- studlab[selected]
     #
-    sel <- nomiss & !exclude
-  }
-  else {
-    exclude <- exclude.na <- NULL
-    nomiss <- !is.na(TE) & !is.na(seTE)
-    miss <- !nomiss
+    n.e <- n.e[selected]
+    n.c <- n.c[selected]
+    n <- n[selected]
     #
-    sel <- nomiss
+    event.e <- event.e[selected]
+    event.c <- event.c[selected]
+    event <- event[selected]
+    #
+    time.e <- time.e[selected]
+    time.c <- time.c[selected]
+    time <- time[selected]
+    #
+    cor <- cor[selected]
+    #
+    mean.e <- mean.e[selected]
+    mean.c <- mean.c[selected]
+    #
+    sd.e <- sd.e[selected]
+    sd.c <- sd.c[selected]
   }
-  #
-  if (any(miss))
-    warning(paste(sum(miss),
-                  "observation(s) dropped due to missing values"))
-  
-  TE <- TE[sel]
-  seTE <- seTE[sel]
-  studlab <- studlab[sel]
-  #
-  n.e <- n.e[sel]
-  n.c <- n.c[sel]
-  n <- n[sel]
-  #
-  event.e <- event.e[sel]
-  event.c <- event.c[sel]
-  event <- event[sel]
-  #
-  time.e <- time.e[sel]
-  time.c <- time.c[sel]
-  time <- time[sel]
-  #
-  cor <- cor[sel]
-  #
-  mean.e <- mean.e[sel]
-  mean.c <- mean.c[sel]
-  #
-  sd.e <- sd.e[sel]
-  sd.c <- sd.c[sel]
   #
   k <- length(TE)
   #
@@ -339,9 +326,13 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
     return(invisible(NULL))
   }
   
-  if (is.null(left))
-    left <- as.logical(sign(metabias(TE, seTE, method = "Egger",
-                                     k.min = 3)$estimate[1]) == 1)
+  if (is.null(left)) {
+    if (length(unique(seTE)) == 1)
+      stop("Provide the direction of expected small-study effects.",
+           call. = FALSE)
+    #
+    left <- as.logical(sign(linregcore(TE, seTE)$slope) == 1)
+  }
   #
   if (!left) TE <- -TE
   #
@@ -553,16 +544,19 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
   if (!is.null(exclude) && any(exclude)) {
     exclude.na <- c(exclude, rep(NA, k0))
     exclude <- c(exclude, rep(FALSE, k0))
-    TE.all <- seTE.all <- studlab.all <- rep(NA, length(exclude))
     #
-    TE.all[exclude] <- x$TE[exclude]
-    TE.all[!exclude] <- TE
+    selected.all <- c(selected, rep(TRUE, k0))
     #
-    seTE.all[exclude] <- x$seTE[exclude]
-    seTE.all[!exclude] <- seTE
+    TE.all <- c(x$TE, rep(NA_real_, k0))
+    seTE.all <- c(x$seTE, rep(NA_real_, k0))
+    studlab.all <- c(x$studlab, rep(NA_character_, k0))
     #
-    studlab.all[exclude] <- x$studlab[exclude]
-    studlab.all[!exclude] <- studlab
+    if (!left)
+      TE.all <- -TE.all
+    #
+    TE.all[selected.all] <- TE
+    seTE.all[selected.all] <- seTE
+    studlab.all[selected.all] <- studlab
     #
     if (!left)
       m <- metagen(-TE.all, seTE.all, studlab = studlab.all,
@@ -751,6 +745,26 @@ trimfill.meta <- function(x, left = NULL, ma.common = TRUE,
   #
   res$sd.e <- sd.e
   res$sd.c <- sd.c
+  #
+  if (!is.null(exclude) && any(exclude)) {
+    for (nam.i in c("n.e", "n.c", "n",
+                    "event.e", "event.c", "event",
+                    "time.e", "time.c", "time",
+                    "cor",
+                    "mean.e", "mean.c", "sd.e", "sd.c")) {
+      if (!is.null(res[[nam.i]])) {
+        val.i <- c(x[[nam.i]], rep(NA, k0))
+        val.i[selected.all] <- res[[nam.i]]
+        res[[nam.i]] <- val.i
+      }
+    }
+    #
+    res$trimfill <- c(rep(FALSE, length(x$TE)), rep(TRUE, k0))
+    #
+    mirror.all <- rep(TRUE, length(selected.all))
+    mirror.all[selected.all] <- res$mirror
+    res$mirror <- mirror.all
+  }
   #
   call <- match.call()
   res$version <- packageDescription("meta")$Version

@@ -811,8 +811,15 @@ print.nnt.default <- function(x,
 logRR2nnt <- function(x, p.c)
     1 / (p.c - exp(x) * p.c)
 #
-logOR2nnt <- function(x, p.c)
-  1 / (p.c - exp(x) * p.c / (1 - p.c + exp(x) * p.c))
+logOR2nnt <- function(x, p.c) {
+  z <- exp(-abs(x))
+  pos <- !is.na(x) & x > 0
+  #
+  num <- 1 - p.c + p.c * z
+  num[pos] <- (-(p.c + (1 - p.c) * z))[pos]
+  #
+  num / (p.c * (1 - p.c) * abs(expm1(-abs(x))))
+}
 #
 logHR2nnt <- function(x, Surv.c)
   1 / (Surv.c^exp(x) - Surv.c)

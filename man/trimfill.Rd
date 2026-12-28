@@ -62,9 +62,8 @@ effect in individual studies.}
 
 \item{left}{A logical indicating whether studies are supposed to be
 missing on the left or right side of the funnel plot. If NULL,
-the linear regression test for funnel plot symmetry (i.e.,
-function \code{metabias(..., method="Egger")}) is used to
-determine whether studies are missing on the left or right side.}
+the Egger test for funnel plot symmetry is used to determine whether
+studies are missing on the left or right side.}
 
 \item{ma.common}{A logical indicating whether a common effect or
 random effects model is used to estimate the number of missing

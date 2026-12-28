@@ -348,6 +348,10 @@ plot.cidprop <- function(x,
   prop.cid.above.null <- x$prop.cid.above.null
   prop.within.cid <- x$prop.within.cid
   #
+  if (!is.finite(prop.within.cid))
+    stop("Cannot draw CID plot: expected proportions are unavailable.",
+         call. = FALSE)
+  #
   method.predict <- x.meta$method.predict[1]
   #
   TE <- x.meta$TE

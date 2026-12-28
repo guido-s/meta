@@ -46,3 +46,31 @@ is_single <- function(x)
 
 is_null_empty <- function(x)
   length(x) == 0L
+
+is_estimable <- function(x)
+  is.finite(x$TE) & is.finite(x$seTE) & x$seTE > 0
+
+estimable <- function(x, prefix = "", warn = TRUE) {
+  res <- is_estimable(x)
+  omitted <- !res
+  #
+  if (!is.null(x$exclude)) {
+    omitted <- omitted & !x$exclude
+    res <- res & !x$exclude
+  }
+  #
+  if (!any(res))
+    stop(prefix,
+         if (prefix == "") "No " else "no ",
+         "estimable studies available",
+         call. = FALSE)
+  #
+  n.omitted <- sum(omitted)
+  #
+  if (warn && n.omitted > 0)
+    warning(prefix, n.omitted, " inestimable estimate",
+            if (n.omitted > 1) "s", " omitted",
+            call. = FALSE)
+  #
+  res
+}
