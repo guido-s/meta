@@ -315,6 +315,7 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   # (1) Check for meta object
   #
   #
+  
   chkclass(x, "meta")
   chksuitable(x, "Test for funnel plot asymmetry", "metamerge")
   #
@@ -322,12 +323,12 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   #
   x.name <- deparse(substitute(x))
   
-  
   #
   #
   # (2) Check / set other arguments
   #
   #
+  
   if (length(method.bias) == 0) {
     # Set default for method.bias (see Sterne et al., BMJ 2011;343:d4002):
     # - "Harbord" for OR as effect measure
@@ -353,12 +354,12 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   chklogical(correct)
   chknumeric(k.min, 1, length = 1)
   
-  
   #
   #
   # (3) Select studies for inclusion in test of funnel plot asymmetry
   #
   #
+  
   TE <- x$TE
   seTE <- x$seTE
   n.e <- x$n.e
@@ -392,7 +393,9 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   #
   if (inherits(x, "metabin") &&
       method.bias %in% c("Harbord", "Schwarzer")) {
-    # These tests use cell counts, not individual inverse-variance estimates.
+    #
+    # These tests use cell counts, not individual inverse-variance estimates
+    #
     if (method.bias == "Harbord" && x$sm %in% c("RR", "VE")) {
       Z <- (event.e * (n.e + n.c) - (event.e + event.c) * n.e) /
         (n.e - event.e + n.c - event.c)
@@ -405,6 +408,7 @@ metabias.meta <- function(x, method.bias = x$method.bias,
         (n.e - event.e + n.c - event.c) /
         ((n.e + n.c)^2 * ((n.e + n.c) - 1))
     }
+    #
     TE <- Z / V
     seTE <- 1 / sqrt(V)
   }
@@ -436,12 +440,12 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   #
   k <- length(TE)
   
-  
   #
   #
   # (4) Conduct test of funnel plot asymmetry
   #
   #
+  
   if (k < k.min | k < 3)
     res <- list(k = k, k.min = k.min)
   else if (length(x$subgroup) != 0)
@@ -625,7 +629,6 @@ metabias.meta <- function(x, method.bias = x$method.bias,
       }
     }
     
-    
     res$method <- lab.method
     #
     res$var.model <- ifelse(method.bias %in% c("Begg", "Schwarzer"),
@@ -634,7 +637,6 @@ metabias.meta <- function(x, method.bias = x$method.bias,
                             "additive", "multiplicative"))
     #
     res$method.bias <- method.bias
-    
     
     if (inherits(x, "meta")) {
       if (!is.null(x$title))
@@ -646,17 +648,19 @@ metabias.meta <- function(x, method.bias = x$method.bias,
     }
   }
   
+  #
+  #
+  # (5) Return metabias object
+  #
+  #
   
   res$x <- x
   res$version <- packageDescription("meta")$Version
-  
+  #
   class(res) <- "metabias"
-  
+  #
   res
 }
-
-
-
 
 
 #' @rdname metabias
@@ -681,7 +685,6 @@ print.metabias <- function(x,
                            #
                            ...) {
   
-  
   #
   #
   # (1) Check for metabias object
@@ -702,9 +705,13 @@ print.metabias <- function(x,
   #
   chkchar(text.tau2, length = 1)
   chklogical(details.methods)
-  
-  # Update old metabias objects
+
   #
+  #
+  # (2) Update old metabias objects
+  #
+  #
+
   if (inherits(x, "htest")) {
     x$pval <- x$p.value
     x$x <- list(method.tau = "DL")
@@ -742,10 +749,14 @@ print.metabias <- function(x,
     }
   }
   
-  # Print information for meta-analysis from Cochrane Review
   #
-  crtitle(x)
+  #
+  # (3) Print metabias object
+  #
+  #
   
+  crtitle(x)
+  #
   if (length(x$pval) != 0) {
     format.pvalue <- formatPT(x$pval, digits = digits.pval,
                               scientific = scientific.pval,
@@ -918,17 +929,11 @@ print.metabias <- function(x,
 }
 
 
-
-
-
 #' @rdname metabias
 #' @export metabias
 
 metabias <- function(x, ...) 
   UseMethod("metabias")
-
-
-
 
 
 #' @rdname metabias
@@ -940,12 +945,12 @@ metabias.default <- function(x, seTE,
                              plotit = FALSE, correct = FALSE,
                              k.min = 10, ...) {
   
-  
   #
   #
   # (1) Check arguments
   #
   #
+  
   k.All <- length(x)
   #
   chknumeric(x)
@@ -956,24 +961,23 @@ metabias.default <- function(x, seTE,
   #
   method.bias <- setchar(method.bias, c("Begg", "Egger", "Thompson"))
   
-  
   #
   #
   # (2) Do meta-analysis
   #
   #
-  m <- metagen(x, seTE, method.tau.ci = "")
   
+  m <- metagen(x, seTE, method.tau.ci = "")
   
   #
   #
   # (3) Conduct test for funnel plot asymmetry
   #
   #
+  
   res <- metabias(m, method.bias = method.bias,
                   plotit = plotit, correct = correct,
                   k.min = k.min, ...)
-  
-  
+  #
   res
 }

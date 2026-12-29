@@ -136,7 +136,10 @@
   In meta-analyses of single proportions, correctly drop event counts and
   sample sizes for studies with missing study estimates in the Macaskill and
   Peters tests.
-  
+
+  Correct the score variance used by the Harbord test for risk ratios
+  (pull request [#136](https://github.com/guido-s/meta/pull/136)).
+
 * `metagen()`: fix transformation of the default null effect when
   `transf = FALSE`, which could produce infinite test statistics and
   incorrect p-values for ratio summary measures such as odds ratios
@@ -263,6 +266,7 @@
   reporting a within-threshold proportion of 1.
 
 * `nnt()`: handle infinite odds ratios.
+
 
 ## meta, version 9.0-0 (2026-11-13)
 
