@@ -14,7 +14,7 @@ expect_metabias_score_fit <- function(actual, x, included = seq_along(x$TE)) {
   nc <- x$n.c[included]
   if (x$sm %in% c("RR", "VE")) {
     score <- (a * (ne + nc) - (a + c) * ne) / (ne - a + nc - c)
-    variance <- (ne + nc) / 4 * (a + c) / (ne - a + nc - c)
+    variance <- ne * nc * (a + c) / ((ne + nc) * (ne - a + nc - c))
   }
   else {
     score <- a - (a + c) * ne / (ne + nc)
@@ -170,4 +170,21 @@ test_that("raw-weight regressions still require finite treatment effects", {
     expect_equal(actual$df, length(included) - 2)
   }
   expect_identical(x, original)
+})
+
+test_that("Harbord test for risk ratios uses score variance for unequal groups", {
+  # Score and variance of the log risk ratio at the null as in Stata command
+  # metabias (Harbord et al., 2009)
+  dat <- data.frame(a = c(4, 6, 3, 62, 33, 180), n1 = c(123, 306, 231, 13598, 5069, 1541),
+                    c = c(11, 29, 11, 248, 47, 372), n0 = c(139, 303, 220, 12867, 5808, 1451))
+  n <- dat$n1 + dat$n0
+  events <- dat$a + dat$c
+  Z <- (dat$a * n - events * dat$n1) / (n - events)
+  V <- dat$n1 * dat$n0 * events / (n * (n - events))
+  egger <- coef(summary(lm(I(Z / sqrt(V)) ~ sqrt(V))))["(Intercept)", ]
+  #
+  x <- metabin(a, n1, c, n0, data = dat, sm = "RR")
+  actual <- metabias(x, method.bias = "Harbord", k.min = 3)
+  expect_equal(unname(actual$estimate), unname(egger[1:2]))
+  expect_equal(unname(actual$pval), unname(egger[4]))
 })

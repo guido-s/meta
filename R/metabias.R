@@ -396,8 +396,8 @@ metabias.meta <- function(x, method.bias = x$method.bias,
     if (method.bias == "Harbord" && x$sm %in% c("RR", "VE")) {
       Z <- (event.e * (n.e + n.c) - (event.e + event.c) * n.e) /
         (n.e - event.e + n.c - event.c)
-      V <- (n.e + n.c) / 4 *
-        (event.e + event.c) / (n.e - event.e + n.c - event.c)
+      V <- n.e * n.c * (event.e + event.c) /
+        ((n.e + n.c) * (n.e - event.e + n.c - event.c))
     }
     else {
       Z <- event.e - (event.e + event.c) * n.e / (n.e + n.c)
