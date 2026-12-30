@@ -155,11 +155,11 @@
 #'   to \code{func.transf}.
 #' @param args.backtransf An optional list to provide additional
 #'   arguments to \code{func.backtransf}.
-#' @param pscale A numeric giving scaling factor for printing of
+#' @param pscale A finite numeric scaling factor for printing of
 #'   single event probabilities or risk differences, i.e. if argument
 #'   \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
-#' @param irscale A numeric defining a scaling factor for printing of
+#' @param irscale A finite numeric scaling factor for printing of
 #'   single incidence rates or incidence rate differences, i.e. if
 #'   argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
 #'   \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
@@ -2109,26 +2109,43 @@ metagen <- function(TE, seTE, studlab,
   TE[is.nan(TE)] <- NA
   seTE[is.nan(seTE)] <- NA
   #
-  sel.noninf <- !is.infinite(TE) & !is.infinite(seTE)
-  exclude.ma <- exclude | !sel.noninf
-  #
   tau2.calc <- NA
   
   #
   #
-  # (10) Additional checks for three-level model
+  # (10) Recalculate the standard error for n-of-1 trials, if applicable
   #
   #
+
+  if (with.cycles) {
+    df.n_of_1 <- cycles - 1
+    sd.n_of_1 <-
+      sqrt(sum(df.n_of_1 * seTE^2, na.rm = TRUE) / sum(df.n_of_1, na.rm = TRUE))
+    #
+    seTE <- sd.n_of_1 / sqrt(cycles)
+    #
+    data$.seTE.orig <- data$.seTE
+    #
+    if (missing.subset)
+      data$.seTE <- seTE
+    else
+      data$.seTE[subset] <- seTE
+  }
+  #
+  include.ma <- !exclude & is_estimable(list(TE = TE, seTE = seTE))
   
-  three.level <- FALSE
   #
-  # Only conduct three-level meta-analysis if variable 'cluster'
-  # contains duplicate values after removing inestimable study
-  # results standard errors
   #
-  if (with.cluster &&
-      length(unique(cluster[sel.noninf])) != length(cluster[sel.noninf]))
-    three.level <- TRUE
+  # (11) Additional checks for three-level model
+  #
+  #
+
+  # Fit a three-level model only if a cluster has multiple usable estimates
+  #
+  if (with.cluster)
+    three.level <- anyDuplicated(cluster[include.ma]) > 0L
+  else
+    three.level <- FALSE
   #
   if (is.null(method.tau.ci))
     if (three.level)
@@ -2148,6 +2165,12 @@ metagen <- function(TE, seTE, studlab,
   }
   #
   chklevel(level.hetstat)
+  #
+  if (!is.null(tau.preset))
+    chknumeric_strict(tau.preset, min = 0, length = 1)
+  #
+  if (!is.null(TE.tau))
+    chknumeric_strict(TE.tau, length = 1)
   #
   CRs <- c("CR0", "CR1", "CR2")
   #
@@ -2173,42 +2196,16 @@ metagen <- function(TE, seTE, studlab,
   if (!is.null(subgroup.name))
     chkchar(subgroup.name, length = 1)
   
-  
-  #
-  #
-  # (11) Additional checks and calculations for n-of-1 trials
-  #
-  #
-
-  if (with.cycles) {
-    df.n_of_1 <- cycles - 1
-    sd.n_of_1 <-
-      sqrt(sum(df.n_of_1 * seTE^2, na.rm = TRUE) / sum(df.n_of_1, na.rm = TRUE))
-    #
-    seTE <- sd.n_of_1 / sqrt(cycles)
-    #
-    data$.seTE.orig <- data$.seTE
-    #
-    if (missing.subset)
-      data$.seTE <- seTE
-    else
-      data$.seTE[subset] <- seTE
-  }
-  
   #
   #
   # (12) Do meta-analysis
   #
   #
   
-  k <- sum(!is.na(TE[!exclude.ma]) & !is.na(seTE[!exclude.ma]))
+  k <- sum(include.ma)
   #
-  if (three.level) {
-    cluster.incl <- cluster[!exclude.ma]
-    k.study <-
-      length(unique(
-        cluster.incl[!is.na(TE[!exclude.ma]) & !is.na(seTE[!exclude.ma])]))
-  }
+  if (three.level)
+    k.study <- length(unique(cluster[include.ma]))
   else
     k.study <- k
   #
@@ -2268,19 +2265,19 @@ metagen <- function(TE, seTE, studlab,
     #
     # Estimate tau-squared
     #
-    hc <- hetcalc(TE[!exclude.ma], seTE[!exclude.ma],
+    hc <- hetcalc(TE[include.ma], seTE[include.ma],
                   method.tau, method.tau.ci, TE.tau,
                   method.I2, level.hetstat, control = control,
-                  cluster = cluster[!exclude.ma], rho = rho)
+                  cluster = cluster[include.ma], rho = rho)
     #
     # Estimate common tau-squared across subgroups
     #
     if (by & tau.common)
-      hcc <- hetcalc(TE[!exclude.ma], seTE[!exclude.ma],
+      hcc <- hetcalc(TE[include.ma], seTE[include.ma],
                      method.tau, method.tau.ci, TE.tau,
                      method.I2, level.hetstat,
-                      subgroup = subgroup[!exclude.ma], control = control,
-                     cluster = cluster[!exclude.ma], rho = rho)
+                     subgroup = subgroup[include.ma], control = control,
+                     cluster = cluster[include.ma], rho = rho)
     #
     # Different calculations for three-level models
     #
@@ -2309,7 +2306,7 @@ metagen <- function(TE, seTE, studlab,
         # Classic meta-analysis (Cooper & Hedges, 1994, p. 265-6)
         #
         w.common <- 1 / seTE^2
-        w.common[is.na(w.common) | is.na(TE) | exclude.ma] <- 0
+        w.common[!include.ma] <- 0
         #
         TE.common <- weighted.mean(TE, w.common, na.rm = TRUE)
         #
@@ -2318,7 +2315,8 @@ metagen <- function(TE, seTE, studlab,
         }
         else if (method.common.ci == "IVhet") {
           seTE.common <-
-            sqrt(sum((w.common / (sum(w.common)))^2 * (seTE^2 + tau2.calc)))
+            sqrt(sum((w.common[include.ma] / sum(w.common[include.ma]))^2 *
+                       (seTE[include.ma]^2 + tau2.calc)))
         }
         else
           seTE.common <- NA
@@ -2334,11 +2332,9 @@ metagen <- function(TE, seTE, studlab,
         #
         # Conduct common effect meta-analysis with user-specified weights
         #
-        sel.4 <- !is.na(TE) & !is.na(seTE) & !exclude.ma
-        #
         m4.usw.c <-
-          runUSW(list(yi = TE[sel.4], sei = seTE[sel.4],
-                      weights = weights.common[sel.4]),
+          runUSW(list(yi = TE[include.ma], sei = seTE[include.ma],
+                      weights = weights.common[include.ma]),
                  method.tau = "FE",
                  method.random.ci = NULL,
                  level = level.ma,
@@ -2367,7 +2363,7 @@ metagen <- function(TE, seTE, studlab,
         # Classic meta-analysis (Cooper & Hedges, 1994, p. 265, 274-5)
         #
         w.random <- 1 / (seTE^2 + tau2.calc)
-        w.random[is.na(w.random) | is.na(TE) | exclude.ma] <- 0
+        w.random[!include.ma] <- 0
         #
         TE.random   <- weighted.mean(TE, w.random, na.rm = TRUE)
         seTE.random <- sqrt(1 / sum(w.random, na.rm = TRUE))
@@ -2391,7 +2387,9 @@ metagen <- function(TE, seTE, studlab,
         # Hartung-Knapp method for confidence or prediction interval
         #
         df.hakn <- k - 1
-        q <- 1 / (k - 1) * sum(w.random * (TE - TE.random)^2, na.rm = TRUE)
+        #
+        q <- 1 / (k - 1) *
+          sum(w.random[include.ma] * (TE[include.ma] - TE.random)^2)
         #
         seTE.hakn.ci <- seTE.hakn.adhoc.ci <-
           seTE.hakn.pi <- seTE.hakn.adhoc.pi <-
@@ -2402,12 +2400,11 @@ metagen <- function(TE, seTE, studlab,
         ci.r <- as.data.frame(ci(1, NA, level = 0.99999))
         #
         if (any(method.random.ci %in% CRs)) {
-          sel.4 <- !is.na(TE) & !is.na(seTE) & !exclude.ma
           meth.cr <- method.random.ci[method.random.ci %in% CRs]
           #
           m4.uni <-
-            runCRuni(list(yi = TE[sel.4], sei = seTE[sel.4],
-                          data = data.frame(studlab = studlab[sel.4])),
+            runCRuni(list(yi = TE[include.ma], sei = seTE[include.ma],
+                          data = data.frame(studlab = studlab[include.ma])),
                      method.tau = method.tau,
                      method.random.ci = meth.cr,
                      level = level.ma,
@@ -2415,7 +2412,7 @@ metagen <- function(TE, seTE, studlab,
                      control = control)
           #
           res.uni <-
-            extrCRuni(m4.uni, k, length(TE), sel.4,
+            extrCRuni(m4.uni, k, length(TE), include.ma,
                       meth.cr, method.predict,
                       level.ma, level.predict)
           j.cr <- 0
@@ -2623,7 +2620,7 @@ metagen <- function(TE, seTE, studlab,
                        level.predict, df.kero - 1)
           }
           else if (method.predict[i] == "NNF") {
-            res.pima <- pimeta::pima(TE[!exclude.ma], seTE[!exclude.ma],
+            res.pima <- pimeta::pima(TE[include.ma], seTE[include.ma],
                                      method = "boot",
                                      alpha = 1 - level.predict,
                                      seed = seed.predict)
@@ -2668,11 +2665,9 @@ metagen <- function(TE, seTE, studlab,
         #
         # Conduct random effect meta-analysis with user-specified weights
         #
-        sel.4 <- !is.na(TE) & !is.na(seTE) & !exclude.ma
-        #
         m4.usw.r <-
-          runUSW(list(yi = TE[sel.4], sei = seTE[sel.4],
-                      weights = weights.random[sel.4]),
+          runUSW(list(yi = TE[include.ma], sei = seTE[include.ma],
+                      weights = weights.random[include.ma]),
                  method.tau = method.tau,
                  method.random.ci = method.random.ci,
                  level = level.ma,
@@ -2680,7 +2675,7 @@ metagen <- function(TE, seTE, studlab,
         #
         res.usw.r <-
           extrUSW(m4.usw.r, method.tau, transf.null.effect,
-                  k, length(TE), sel.4,
+                  k, length(TE), include.ma,
                   method.random.ci, method.predict,
                   level.ma, level.predict)
         #
@@ -2754,16 +2749,14 @@ metagen <- function(TE, seTE, studlab,
       #
       # Conduct three-level meta-analysis
       #
-      sel.4 <- !is.na(TE) & !is.na(seTE) & !exclude.ma
-      #
-      list.mlm <- list(yi = TE[sel.4],
-                       V = vcalc(vi = seTE[sel.4]^2,
-                                 cluster = cluster[sel.4],
-                                 obs = idx[sel.4], rho = rho))
+      list.mlm <- list(yi = TE[include.ma],
+                       V = vcalc(vi = seTE[include.ma]^2,
+                                 cluster = cluster[include.ma],
+                                 obs = idx[include.ma], rho = rho))
       #
       m4 <- runMLM(c(list.mlm,
-                      list(data = data.frame(cluster = cluster[sel.4],
-                                             idx = idx[sel.4]))),
+                      list(data = data.frame(cluster = cluster[include.ma],
+                                             idx = idx[include.ma]))),
                     method.tau = method.tau,
                     method.random.ci = method.random.ci,
                     level = level.ma,
@@ -2771,7 +2764,7 @@ metagen <- function(TE, seTE, studlab,
       seTE.classic <- m4[[1]]$se
       #
       res.mlm <-
-        extrMLM(m4, k, length(TE), sel.4,
+        extrMLM(m4, k, length(TE), include.ma,
                 method.random.ci, method.predict,
                 level.ma, level.predict, transf.null.effect)
       #
@@ -2843,7 +2836,7 @@ metagen <- function(TE, seTE, studlab,
   # Calculate Rb (but not for three-level model)
   #
   if (length(tau2.calc) == 1)
-    Rbres <- Rb(seTE[!is.na(seTE)], seTE.classic,
+    Rbres <- Rb(seTE[include.ma], seTE.classic,
                 tau2.calc, hc$Q, hc$df.Q, level.ma)
   else
     Rbres <- list(TE = NA, lower = NA, upper = NA)
@@ -3063,8 +3056,7 @@ metagen <- function(TE, seTE, studlab,
               tau = hc$tau,
               lower.tau = hc$lower.tau, upper.tau = hc$upper.tau,
               tau.preset = tau.preset,
-              TE.tau =
-                if (!missing(TE.tau) & method.tau == "DL") TE.tau else NULL,
+              TE.tau = if (method.tau == "DL") TE.tau else NULL,
               detail.tau = detail.tau,
               sign.lower.tau = hc$sign.lower.tau,
               sign.upper.tau = hc$sign.upper.tau,

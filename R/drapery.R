@@ -46,12 +46,13 @@
 #' @param lty.sign Line type for significant values.
 #' @param lwd.sign Line width for significant values.
 #' @param col.sign Line colour for significant values.
-#' @param alpha Horizonal lines are printed for the specified alpha
+#' @param alpha Horizontal lines are printed for the specified alpha
 #'   values.
-#' @param lty.alpha Line type of horizonal lines for alpha values.
-#' @param lwd.alpha Line width of horizonal lines for alpha values.
-#' @param col.alpha Colour of horizonal lines for alpha values.
-#' @param cex.alpha The magnification for the text of the alpha
+#' @param lty.alpha Line type of horizontal lines for alpha values.
+#' @param lwd.alpha Line width of horizontal lines for alpha values.
+#' @param col.alpha Colour of horizontal lines for alpha values.
+#' @param cex.alpha Text magnification for labels on the horizontal lines
+#'   for alpha values.
 #' @param col.null.effect Colour of vertical line indicating null
 #'   effect.
 #' @param legend A logical indicating whether a legend should be
@@ -90,11 +91,11 @@
 #'   log odds ratios are shown if \code{backtransf = TRUE}. For transformed
 #'   proportions, rates, means, and correlations, plots retain the
 #'   transformed coordinates and show back-transformed x-axis tick labels.
-#' @param pscale A numeric scaling factor for x-axis tick labels and the
+#' @param pscale A finite numeric scaling factor for x-axis tick labels and the
 #'   default axis label when \code{backtransf = TRUE}. Used for proportions
 #'   and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
-#' @param irscale A numeric scaling factor for x-axis tick labels and the
+#' @param irscale A finite numeric scaling factor for x-axis tick labels and the
 #'   default axis label when \code{backtransf = TRUE}. Used for incidence
 #'   rates and incidence rate differences, i.e., \code{sm = "IR"},
 #'   \code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
@@ -117,9 +118,9 @@
 #' statistics) for individual studies as well as meta-analysis
 #' estimates, is drawn in the active graphics window. Furthermore, a
 #' prediction region for a single future study is shown as a shaded
-#' area. In contrast to a forest plot, a drapery plot does not provide
-#' information for a single confidence level however for any
-#' confidence level.
+#' area. Unlike a forest plot, which shows intervals at a single
+#' confidence level, a drapery plot lets readers read off intervals at
+#' any confidence level.
 #'
 #' Argument \code{type} can be used to either show p-value functions
 #' (Birnbaum, 1961) or a scaled version (Infanger, 2019) with test
@@ -148,7 +149,10 @@
 #' label has more than three characters; otherwise IDs are used
 #' (\code{labels = "id"}). The connection between IDs and study labels
 #' (among other information) is part of a data frame which is
-#' invisibly returned (if argument \code{ study.results = TRUE}).
+#' invisibly returned (if argument \code{study.results = TRUE}). Both
+#' the plot and this data frame omit excluded studies and studies without
+#' a finite estimate and a positive, finite standard error. Study IDs
+#' are not renumbered.
 #'
 #' Argument \code{srt.labels} can be used to change the rotation of
 #' IDs or study labels. By default, study labels are rotated by +/- 45
@@ -277,6 +281,8 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   chkclass(x, "meta")
   x <- updateversion(x)
   #
+  selected <- estimable(x, "Drapery plot: ")
+  #
   seq.TE <- seq(along = x$TE)
   k.all <- length(seq.TE)
   #
@@ -351,8 +357,6 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
     subset.labels <- rep(TRUE, k.all)
   else {
     subset.labels <- catchvar("subset.labels", x, mf)
-    chklength(subset.labels, k.all, fun)
-    #
     if (is.numeric(subset.labels)) {
       if (any(!(subset.labels %in% seq.TE)))
         stop("Numerical input for argument 'subset.labels' ",
@@ -361,11 +365,14 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
              call. = FALSE)
       sel.labels <- rep(FALSE, k.all)
       sel.labels[subset.labels] <- TRUE
+      subset.labels <- sel.labels
     }
     else if (!is.logical(subset.labels))
       stop("Argument 'subset.labels' must be a logical or ",
            "numeric vector.",
            call. = FALSE)
+    #
+    chklength(subset.labels, k.all, fun)
   }
   #
   # Argument srt.labels
@@ -520,16 +527,13 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   missing.xlim <- is.null(xlim)
   #
   if (missing.xlim) {
-    if (!VE.backtransf) {
-      mn <- min(x$lower, na.rm = TRUE)
-      mx <- max(x$upper, na.rm = TRUE)
-    }
-    else {
-      mn <- max(x$upper, na.rm = TRUE)
-      mx <- min(x$lower, na.rm = TRUE)
-    }
+    lower <- x$lower[selected]
+    upper <- x$upper[selected]
+    xlim <-
+      range(c(x$TE[selected], lower[is.finite(lower)], upper[is.finite(upper)]))
     #
-    xlim <- c(mn, mx)
+    if (VE.backtransf)
+      xlim <- rev(xlim)
   }
   else {
     chknumeric(xlim, length = 2)
@@ -540,23 +544,24 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
       xlim <- VE2logVR(xlim)
     else if (axis.only.backtransf)
       xlim <- transf_xvals(xlim / scale, sm, x)
-    #
-    mn <- xlim[1]
-    mx <- xlim[2]
   }
   #
-  grid <- c(seq(mn, mx, length.out = n.grid), x$TE, x$TE.common, x$TE.random)
+  mn <- xlim[1]
+  mx <- xlim[2]
+  #
+  grid <- c(seq(mn, mx, length.out = n.grid),
+            x$TE[selected], x$TE.common, x$TE.random)
   #
   if (type == "zvalue")
     grid <- c(grid,
-              x$TE + ylim[1] * x$seTE,
-              x$TE - ylim[1] * x$seTE,              
+              x$TE[selected] + ylim[1] * x$seTE[selected],
+              x$TE[selected] - ylim[1] * x$seTE[selected],
               x$TE.common + ylim[1] * x$seTE.common,
               x$TE.common - ylim[1] * x$seTE.common,
               x$TE.random + ylim[1] * x$seTE.random,
               x$TE.random - ylim[1] * x$seTE.random)
   #
-  grid <- sort(grid)
+  grid <- sort(grid[is.finite(grid)])
   #
   if (x.backtransf) {
     mn <- exp(mn)
@@ -581,7 +586,8 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
     null.effect <- x$null.effect
   }
   #
-  o <- order(x$seTE)
+  o <- which(selected)
+  o <- o[order(x$seTE[o])]
   #
   TE <- x$TE[o]
   seTE <- x$seTE[o]
@@ -611,7 +617,7 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   t.quantile <- (x$upper.predict - x$lower.predict) / seTE.predict / 2
   #
   if (layout == "grayscale" & missing.col.study)
-    col.study <- gray.colors(k.all)
+    col.study <- gray.colors(length(TE))
   #
   else if (layout == "linewidth" & missing.lwd.study) {
     if (lwd.study.weight == "common")
@@ -700,7 +706,7 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
     # Add studies
     #
     if (study.results) {
-      for (i in k.all:1) {
+      for (i in rev(seq_along(TE))) {
         y.i <- pvf(grid, TE[i], seTE[i])
         #
         if (type == "zvalue")

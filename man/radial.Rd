@@ -62,7 +62,7 @@ the plot.}
 \item{pch}{The plotting symbol used for individual studies.}
 
 \item{text}{A character vector specifying the text to be used
-instead of plotting symbol.}
+instead of plotting symbols.}
 
 \item{cex}{The magnification to be used for plotting symbol.}
 

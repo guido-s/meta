@@ -274,8 +274,15 @@ addHet <- function(x, hcc, within = TRUE) {
   # No confidence interval for tau2.w for three-level model
   #
   if (x$tau.common & x$method.tau.ci %in% c("BJ", "J", "QP")) {
-    res$lower.tau2.w[is.na(res$lower.tau2.w)] <- res$lower.tau2.resid
-    res$upper.tau2.w[is.na(res$upper.tau2.w)] <- res$upper.tau2.resid
+    res$lower.tau2.w[is.na(res$lower.tau2.w) & !is.na(res$tau2.w)] <-
+      res$lower.tau2.resid
+    res$upper.tau2.w[is.na(res$upper.tau2.w) & !is.na(res$tau2.w)] <-
+      res$upper.tau2.resid
+    #
+    res$lower.tau.w[is.na(res$lower.tau.w) & !is.na(res$tau.w)] <-
+      res$lower.tau.resid
+    res$upper.tau.w[is.na(res$upper.tau.w) & !is.na(res$tau.w)] <-
+      res$upper.tau.resid
   }
   #
   res

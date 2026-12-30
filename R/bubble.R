@@ -31,11 +31,11 @@
 #'   example, odds ratios rather than log odds ratios are shown if
 #'   \code{TRUE}. Freeman-Tukey transformations use approximate
 #'   back-transformations; see Details.
-#' @param pscale A numeric scaling factor for printing single event
+#' @param pscale A finite numeric scaling factor for printing single event
 #'   probabilities or risk differences when the summary measure of the
 #'   original meta-analysis is \code{"PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
-#' @param irscale A numeric defining a scaling factor for printing of
+#' @param irscale A finite numeric scaling factor for printing
 #'   single incidence rates or incidence rate differences when the summary
 #'   measure of the original meta-analysis is \code{"IR"}, \code{"IRLN"},
 #'   \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
@@ -404,6 +404,9 @@ bubble.metareg <- function(x,
          paste(shQuote(covar.names), collapse = ", "), ".", call. = FALSE)
   #
   ma <- x$.meta$x
+  selected <- x$.meta$selected
+  if (is.null(selected) && !is.null(ma$exclude))
+    selected <- !ma$exclude
   #
   sm.axis <- ma$sm
   #
@@ -433,8 +436,8 @@ bubble.metareg <- function(x,
     labels <- x$data[[".studlab"]]
     if (is.null(labels)) {
       labels <- ma$studlab
-      if (!is.null(ma$exclude))
-        labels <- labels[!ma$exclude]
+      if (!is.null(selected))
+        labels <- labels[selected]
     }
   }
   else
@@ -442,7 +445,8 @@ bubble.metareg <- function(x,
   #
   if (!is.null(labels))
     labels <- align_studies(as.character(labels), "studlab", scalar = FALSE,
-                            ma = ma, k = x$k.all, rows = rows)
+                            ma = ma, k = x$k.all, rows = rows,
+                            selected = selected)
   else
     label <- FALSE
   #
@@ -457,7 +461,8 @@ bubble.metareg <- function(x,
     else {
       chkvector(cex)
       chknumeric(cex, min = 0)
-      sizes <- align_studies(cex, "cex", ma = ma, k = x$k.all, rows = rows)
+      sizes <- align_studies(cex, "cex", ma = ma, k = x$k.all, rows = rows,
+                             selected = selected)
     }
   }
   
@@ -559,13 +564,13 @@ bubble.metareg <- function(x,
       irunit = irunit,
       func.transf = ma$func.transf,
       func.backtransf = ma$func.backtransf)
-
+  
   #
   #
   # (5) Create the bubble plot by calling regplot()
   #
   #
-
+  
   args.regplot <-
     list(x = x,
          mod = covariate, pred = pred, ci = ci, pi = prediction,
@@ -574,9 +579,12 @@ bubble.metareg <- function(x,
          #
          psize = sizes, plim = c(min.cex, max.cex),
          #
-         pch = align_studies(pch, "pch", ma = ma, k = x$k.all, rows = rows),
-         col = align_studies(col$col, "col", ma = ma, k = x$k.all, rows = rows),
-         bg = align_studies(bg, "bg", ma = ma, k = x$k.all, rows = rows),
+         pch = align_studies(pch, "pch", ma = ma, k = x$k.all, rows = rows,
+                             selected = selected),
+         col = align_studies(col$col, "col", ma = ma, k = x$k.all, rows = rows,
+                             selected = selected),
+         bg = align_studies(bg, "bg", ma = ma, k = x$k.all, rows = rows,
+                            selected = selected),
          #
          slab = labels, label = label, labsize = cex.studlab,
          #

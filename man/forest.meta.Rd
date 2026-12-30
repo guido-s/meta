@@ -229,8 +229,8 @@ Details).}
 Details).}
 
 \item{label}{A logical value indicating whether to draw the labels
-on the tick marks, or an expression or character vector which
-specify the labels to use. See \code{\link{grid.xaxis}}. A named list
+on the tick marks, or an expression or character vector that
+specifies the labels to use. See \code{\link{grid.xaxis}}. A named list
 can also be supplied to specify column labels; see
 \code{\link{meta-formatting}}.}
 
@@ -298,7 +298,7 @@ calculating column widths; see \code{\link{meta-formatting}}.}
 \item{colgap}{A named list specifying gaps between columns; a scalar value
 is also accepted. See \code{\link{meta-formatting}}.}
 
-\item{ref}{A numerical giving the reference value to be plotted as
+\item{ref}{A numeric value giving the reference value to be plotted as
 a line in the forest plot. No reference line is plotted if
 argument \code{ref} is equal to \code{NA}.}
 
@@ -316,7 +316,7 @@ units using \code{pscale} or \code{irscale}.}
 \item{xlab.pos}{A numeric specifying the center of the label on the
 x-axis.}
 
-\item{smlab}{A label for the summary measure (printed at top of
+\item{smlab}{A label for the summary measure (printed at the top of the
 figure). By default, no label is printed for single proportions or
 incidence rates.}
 
@@ -386,12 +386,12 @@ correlations, for example.}
 
 \item{big.mark}{A character used as thousands separator.}
 
-\item{pscale}{A numeric giving scaling factor for printing of
+\item{pscale}{A finite numeric scaling factor for printing of
 single event probabilities or risk differences, i.e. if argument
 \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
 \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
 
-\item{irscale}{A numeric defining a scaling factor for printing of
+\item{irscale}{A finite numeric scaling factor for printing of
 single incidence rates or incidence rate differences, i.e. if
 argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
 \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
@@ -470,11 +470,11 @@ their headings (\code{leftlabs}, \code{rightlabs}), formatted results,
 and graphical settings (see Examples).
 }
 \description{
-Draw a forest plot (using grid graphics system) in the active
+Draw a forest plot (using the grid graphics system) in the active
 graphics window or store the forest plot in a file.
 }
 \details{
-A forest plot, also called confidence interval plot, is drawn in
+A forest plot, also called a confidence interval plot, is drawn in
 the active graphics window. The forest functions in R package
 \bold{meta} are based on the grid graphics system. Resize the
 graphics windows if the forest plot is too large or too small for
@@ -620,7 +620,7 @@ If the character string \code{"studlab"} is not provided in either
 variable specified by the user is used as the study labels. Labels
 for pooled estimates are also printed in this column. Additional
 variables are variables not listed among the predefined column names
-below. For example, \code{leftcols = "studlab"} and
+above. For example, \code{leftcols = "studlab"} and
 \code{leftcols = "study"} produce the same forest plot if
 \code{"study"} contains the study labels used in the meta-analysis.
 If no additional variable is provided, no study labels are printed.
@@ -743,7 +743,7 @@ title, comparison label, and outcome label, i.e., the \code{title},
 If \code{main.prefix = TRUE} (the default), the prefixes
 \code{"Review:"}, \code{"Comparison:"}, and \code{"Outcome:"} are added
 automatically to the corresponding title lines. This can be prevented by
-setting \code{title.prefixes = FALSE}.
+setting \code{main.prefix = FALSE}.
 }
 
 \subsection{Risk of bias assessment}{
@@ -841,7 +841,7 @@ differences}{
 
 Regions corresponding to minimal clinically important differences can be
 added to the forest plot using either argument \code{cid} or
-\code{cid.below.null} and \code{cid.above.null}. Input for the later
+\code{cid.below.null} and \code{cid.above.null}. Input for the latter
 arguments will be ignored if argument \code{cid} was specified. In this case,
 the values of \code{cid.below.null} and \code{cid.above.null} will be equal
 to
@@ -861,7 +861,7 @@ Argument \code{subgroup} determines whether summary results are
 printed for subgroups. A logical vector of length equal to the
 number of subgroups can be provided to determine which subgroup
 summaries are printed. By default, only subgroup results based on
-at least two studies are printed which is identical to use argument
+at least two studies are printed, which is equivalent to setting
 \code{subgroup = k.w > 1}. The order of the logical vector corresponds to
 the order of subgroups in list element 'subgroup.levels' of a
 meta-analysis object. Argument \code{subgroup = k.w >= 1} can be
@@ -888,20 +888,20 @@ The following arguments can be used in a similar way:
 Argument \code{data.pooled} can be used to provide information printed in
 the line(s) with overall results, i.e., for the common effect or random
 effects model. Input must be a data frame with variable names equal to those
-provided in arguments \code{leftcols} or \code{rightcols}. Only variables
-for additional variables are considered.
+provided in arguments \code{leftcols} or \code{rightcols}. Only additional
+columns are considered.
 
 It is possible to provide a row in data set \code{data.pooled} for each
 common effect or random effects estimate. The order in the data set
 corresponds to the order of common effect and random effects estimates in
 the forest plot, i.e., common effect followed by random effects estimates.
 If the data set contains a single row, the value provided for a variable is
-considered for all printed common effect and random effects estimates 
+used for all printed common effect and random effects estimates.
 
 In meta-analyses with subgroups, a row must be provided in data set
 \code{data.pooled} for each overall common effect or random effects estimate,
 followed by common effect or random effects estimates within subgroups. The
-order for subgroup results is the same as see in the forest plot.
+order for subgroup results is the same as shown in the forest plot.
 }
 
 \subsection{Additional general settings}{

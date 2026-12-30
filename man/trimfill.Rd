@@ -62,9 +62,8 @@ effect in individual studies.}
 
 \item{left}{A logical indicating whether studies are supposed to be
 missing on the left or right side of the funnel plot. If NULL,
-the linear regression test for funnel plot symmetry (i.e.,
-function \code{metabias(..., method="Egger")}) is used to
-determine whether studies are missing on the left or right side.}
+the Egger test for funnel plot symmetry is used to determine whether
+studies are missing on the left or right side.}
 
 \item{ma.common}{A logical indicating whether a common effect or
 random effects model is used to estimate the number of missing
@@ -92,12 +91,12 @@ odds ratios rather than log odds ratios and results for
 \code{sm="ZCOR"} are printed as correlations rather than Fisher's
 z transformed correlations, for example.}
 
-\item{pscale}{A numeric giving scaling factor for printing of
+\item{pscale}{A finite numeric scaling factor for printing of
 single event probabilities or risk differences, i.e. if argument
 \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
 \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
 
-\item{irscale}{A numeric defining a scaling factor for printing of
+\item{irscale}{A finite numeric scaling factor for printing of
 single incidence rates or incidence rate differences, i.e. if
 argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
 \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
@@ -207,7 +206,9 @@ trim-and-fill method leads to excessively conservative inference in
 practice. The Copas selection model is available in R package
 \bold{metasens}.
 
-The function \code{\link{metagen}} is called internally.
+The function \code{\link{metagen}} is called internally. Inestimable study
+results are omitted from the calculation but retained in the returned object
+and shown in the printout.
 }
 \examples{
 data(Fleiss1993bin)

@@ -75,7 +75,7 @@ calculated based on random effects estimate.}
 treatment effects indicate a beneficial (\code{"desirable"}) or
 harmful (\code{"undesirable"}) effect, can be abbreviated.}
 
-\item{pscale}{A numeric defining a scaling factor for printing of
+\item{pscale}{A finite numeric scaling factor for printing of
 absolute risk reduction or absolute benefit increase.}
 
 \item{sm}{Summary measure.}

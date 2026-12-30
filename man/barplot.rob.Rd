@@ -2,7 +2,7 @@
 % Please edit documentation in R/barplot.rob.R
 \name{barplot.rob}
 \alias{barplot.rob}
-\title{Produce weighted bar plot of risk of bias assessment}
+\title{Produce a weighted bar plot of risk of bias assessment}
 \usage{
 \method{barplot}{rob}(
   height,
@@ -30,7 +30,7 @@ in the bar plot.}
 \item{\dots}{Additional arguments (ignored)}
 }
 \description{
-Produce weighted bar plot of risk of bias assessment
+Produce a weighted bar plot of risk of bias assessment
 }
 \details{
 This is a wrapper function for \code{\link[robvis]{rob_summary}} of

@@ -21,10 +21,10 @@
 #' @param digits Minimal number of significant digits for estimates,
 #'   see \code{print.default}.
 #' @param digits.stat Minimal number of significant digits for z- or
-#'   t-value of test for test of funnel plot asymmetry, see
+#'   t-value of the test for funnel plot asymmetry, see
 #'   \code{print.default}.
 #' @param digits.pval Minimal number of significant digits for p-value
-#'   of test for test of funnel plot asymmetry, see
+#'   of the test for funnel plot asymmetry, see
 #'   \code{print.default}.
 #' @param digits.se Minimal number of significant digits for standard
 #'   errors, see \code{print.default}.
@@ -167,7 +167,7 @@
 #' \item{df}{The degrees of freedom of the test statistic in
 #'   the case that it follows a t distribution.}
 #' \item{pval}{The p-value for the test.}
-#' \item{estimate}{Estimates used to calculate test statisic.}
+#' \item{estimate}{Estimates used to calculate test statistic.}
 #' \item{method}{A character string indicating what type of test was
 #'   used.}
 #' \item{title}{Title of Cochrane review.}
@@ -315,18 +315,20 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   # (1) Check for meta object
   #
   #
+  
   chkclass(x, "meta")
   chksuitable(x, "Test for funnel plot asymmetry", "metamerge")
   #
   x <- updateversion(x)
+  #
   x.name <- deparse(substitute(x))
-  
   
   #
   #
   # (2) Check / set other arguments
   #
   #
+  
   if (length(method.bias) == 0) {
     # Set default for method.bias (see Sterne et al., BMJ 2011;343:d4002):
     # - "Harbord" for OR as effect measure
@@ -352,12 +354,12 @@ metabias.meta <- function(x, method.bias = x$method.bias,
   chklogical(correct)
   chknumeric(k.min, 1, length = 1)
   
-  
   #
   #
   # (3) Select studies for inclusion in test of funnel plot asymmetry
   #
   #
+  
   TE <- x$TE
   seTE <- x$seTE
   n.e <- x$n.e
@@ -385,60 +387,65 @@ metabias.meta <- function(x, method.bias = x$method.bias,
     n <- x$n
   }
   
-  if(length(TE) != length(seTE))
+  if (length(TE) != length(seTE))
     stop("Length of argument TE and seTE must be equal.",
          call. = FALSE)
   #
+  if (inherits(x, "metabin") &&
+      method.bias %in% c("Harbord", "Schwarzer")) {
+    #
+    # These tests use cell counts, not individual inverse-variance estimates
+    #
+    if (method.bias == "Harbord" && x$sm %in% c("RR", "VE")) {
+      Z <- (event.e * (n.e + n.c) - (event.e + event.c) * n.e) /
+        (n.e - event.e + n.c - event.c)
+      V <- n.e * n.c * (event.e + event.c) /
+        ((n.e + n.c) * (n.e - event.e + n.c - event.c))
+    }
+    else {
+      Z <- event.e - (event.e + event.c) * n.e / (n.e + n.c)
+      V <- n.e * n.c * (event.e + event.c) *
+        (n.e - event.e + n.c - event.c) /
+        ((n.e + n.c)^2 * ((n.e + n.c) - 1))
+    }
+    #
+    TE <- Z / V
+    seTE <- 1 / sqrt(V)
+  }
+  #
+  selected <- estimable(list(TE = TE, seTE = seTE, exclude = x$exclude),
+                        "metabias(): ")
+  #
   # Exclude studies from meta-analysis
   #
-  if (!is.null(x$exclude)) {
-    TE <- TE[!x$exclude]
-    seTE <- seTE[!x$exclude]
+  if (!all(selected)) {
+    TE <- TE[selected]
+    seTE <- seTE[selected]
     #
     if (!is.null(n.e))
-      n.e <- n.e[!x$exclude]
+      n.e <- n.e[selected]
     if (!is.null(n.c))
-      n.c <- n.c[!x$exclude]
+      n.c <- n.c[selected]
     #
     if (inherits(x, "metabin")) {
-      event.e <- event.e[!x$exclude]
-      event.c <- event.c[!x$exclude]
+      event.e <- event.e[selected]
+      event.c <- event.c[selected]
     }
     #
     if (inherits(x, "metaprop")) {
-      n <- n[!x$exclude]
-      event <- event[!x$exclude]
+      n <- n[selected]
+      event <- event[selected]
     }
   }
   #
-  sel <- !is.na(TE) & !is.na(seTE)
-  if (length(TE) != sum(sel))
-    warning(paste(length(TE) - sum(sel),
-                  "observation(s) dropped due to missing values"))
-  #
-  TE <- TE[sel]
-  seTE <- seTE[sel]
-  #
-  if (inherits(x, "metabin")) {
-    n.e <- n.e[sel]
-    n.c <- n.c[sel]
-    #
-    event.e <- event.e[sel]
-    event.c <- event.c[sel]
-  }
-  else if (inherits(x, "metaprop")) {
-    n <- n[sel]
-    event <- event[sel]
-  }
-  #
   k <- length(TE)
-  
   
   #
   #
   # (4) Conduct test of funnel plot asymmetry
   #
   #
+  
   if (k < k.min | k < 3)
     res <- list(k = k, k.min = k.min)
   else if (length(x$subgroup) != 0)
@@ -475,7 +482,7 @@ metabias.meta <- function(x, method.bias = x$method.bias,
         # Schwarzer, Antes, Schumacher (2006), Stat Med
         #
         if (inherits(x, "metabin")) {
-          TE.MH <- metabin(x$event.e, x$n.e, x$event.c, x$n.c,
+          TE.MH <- metabin(event.e, n.e, event.c, n.c,
                            sm = "OR", method = "MH",
                            method.tau = "DL", method.tau.ci = "",
                            warn = FALSE)$TE.common
@@ -526,32 +533,12 @@ metabias.meta <- function(x, method.bias = x$method.bias,
       }
       else if (method.bias == "Harbord") {
         if (inherits(x, "metabin")) {
-          if (x$sm %in% c("RR", "VE")) {
-            #
-            # Harbord et al. (2009), The Stata Journal
-            #
-            Z <- (event.e * (n.e + n.c) - (event.e + event.c) * n.e) /
-              (n.e - event.e + n.c - event.c)
-            V <- n.e * n.c * (event.e + event.c) /  
-              ((n.e + n.c) * (n.e - event.e + n.c - event.c))
-            V <- (n.e + n.c) / 4 *
-              (event.e + event.c) / (n.e - event.e + n.c - event.c)
-          }
-          else {
-            if (!(x$sm %in% c("OR", "DOR")))
-              warning("Using odds ratio as effect measure in Harbord test.",
-                      call. = FALSE)
-            #
-            # Harbord et al. (2006), Statistics in Medicine
-            #
-            Z <- event.e - (event.e + event.c) * n.e / (n.e + n.c)
-            V <- n.e * n.c * (event.e + event.c) * 
-              (n.e - event.e + n.c - event.c) /
-              ((n.e + n.c)^2 * ((n.e + n.c) - 1))
-          }
+          if (!(x$sm %in% c("OR", "DOR", "RR", "VE")))
+            warning("Using odds ratio as effect measure in Harbord test.",
+                    call. = FALSE)
           #
-          TE.score <- Z / V
-          seTE.score <- 1 / sqrt(V)
+          TE.score <- TE
+          seTE.score <- seTE
           #
           lreg <- linregcore(TE.score, seTE.score, ...)
         }
@@ -642,7 +629,6 @@ metabias.meta <- function(x, method.bias = x$method.bias,
       }
     }
     
-    
     res$method <- lab.method
     #
     res$var.model <- ifelse(method.bias %in% c("Begg", "Schwarzer"),
@@ -651,7 +637,6 @@ metabias.meta <- function(x, method.bias = x$method.bias,
                             "additive", "multiplicative"))
     #
     res$method.bias <- method.bias
-    
     
     if (inherits(x, "meta")) {
       if (!is.null(x$title))
@@ -663,17 +648,19 @@ metabias.meta <- function(x, method.bias = x$method.bias,
     }
   }
   
+  #
+  #
+  # (5) Return metabias object
+  #
+  #
   
   res$x <- x
   res$version <- packageDescription("meta")$Version
-  
+  #
   class(res) <- "metabias"
-  
+  #
   res
 }
-
-
-
 
 
 #' @rdname metabias
@@ -698,7 +685,6 @@ print.metabias <- function(x,
                            #
                            ...) {
   
-  
   #
   #
   # (1) Check for metabias object
@@ -719,9 +705,13 @@ print.metabias <- function(x,
   #
   chkchar(text.tau2, length = 1)
   chklogical(details.methods)
-  
-  # Update old metabias objects
+
   #
+  #
+  # (2) Update old metabias objects
+  #
+  #
+
   if (inherits(x, "htest")) {
     x$pval <- x$p.value
     x$x <- list(method.tau = "DL")
@@ -759,10 +749,14 @@ print.metabias <- function(x,
     }
   }
   
-  # Print information for meta-analysis from Cochrane Review
   #
-  crtitle(x)
+  #
+  # (3) Print metabias object
+  #
+  #
   
+  crtitle(x)
+  #
   if (length(x$pval) != 0) {
     format.pvalue <- formatPT(x$pval, digits = digits.pval,
                               scientific = scientific.pval,
@@ -935,17 +929,11 @@ print.metabias <- function(x,
 }
 
 
-
-
-
 #' @rdname metabias
 #' @export metabias
 
 metabias <- function(x, ...) 
   UseMethod("metabias")
-
-
-
 
 
 #' @rdname metabias
@@ -957,12 +945,12 @@ metabias.default <- function(x, seTE,
                              plotit = FALSE, correct = FALSE,
                              k.min = 10, ...) {
   
-  
   #
   #
   # (1) Check arguments
   #
   #
+  
   k.All <- length(x)
   #
   chknumeric(x)
@@ -973,24 +961,23 @@ metabias.default <- function(x, seTE,
   #
   method.bias <- setchar(method.bias, c("Begg", "Egger", "Thompson"))
   
-  
   #
   #
   # (2) Do meta-analysis
   #
   #
-  m <- metagen(x, seTE, method.tau.ci = "")
   
+  m <- metagen(x, seTE, method.tau.ci = "")
   
   #
   #
   # (3) Conduct test for funnel plot asymmetry
   #
   #
+  
   res <- metabias(m, method.bias = method.bias,
                   plotit = plotit, correct = correct,
                   k.min = k.min, ...)
-  
-  
+  #
   res
 }

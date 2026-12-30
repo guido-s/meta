@@ -47,7 +47,7 @@
 #' \code{Q} of the meta-analysis object \code{x}) is plotted. On the
 #' y-axis the standardised difference of the overall treatment effect
 #' with and without each study is plotted; this quantity describes the
-#' influence of each study on the overal treatment effect.
+#' influence of each study on the overall treatment effect.
 #' 
 #' Information from object \code{x} is utilised if argument
 #' \code{pooled} is missing. A common effect model is assumed
@@ -140,6 +140,8 @@ baujat.meta <- function(x,
               c("trimfill", "metacum", "metainf", "metamerge", "netpairwise"))
   #
   x <- updateversion(x)
+  #
+  selected <- estimable(x, "Baujat plot: ")
   
   
   #
@@ -204,7 +206,7 @@ baujat.meta <- function(x,
   #
   if (!missing.pos.studlab) {
     if (length(pos.studlab) > 1)
-      chklength(pos.studlab, TE,
+      chklength(pos.studlab, length(TE),
                 text = paste("Length of argument 'pos.studlab' must be",
                              "the same as number of studies",
                              "in meta-analysis."))
@@ -222,8 +224,25 @@ baujat.meta <- function(x,
   #  
   xs <- (TE - TE.s)^2 / seTE^2
   #
-  if (!is.null(x$exclude))
-    xs[x$exclude] <- NA
+  if (!all(selected)) {
+    xs <- xs[selected]
+    ys <- ys[selected]
+    #
+    labels.studlab <- labels.studlab[selected]
+    if (length(cex.studlab) > 1)
+      cex.studlab <- rep_len(cex.studlab, length(selected))[selected]
+    if (length(pch) > 1)
+      pch <- rep_len(pch, length(selected))[selected]
+    if (length(cex) > 1)
+      cex <- rep_len(cex, length(selected))[selected]
+    if (length(col) > 1)
+      col <- rep_len(col, length(selected))[selected]
+    if (length(bg) > 1)
+      bg <- rep_len(bg, length(selected))[selected]
+    #
+    if (!missing.pos.studlab)
+      pos.studlab <- pos.studlab[selected]
+  }
   
   
   if (missing(xlim))
@@ -234,8 +253,7 @@ baujat.meta <- function(x,
   
   
   #
-  # Do not print labels for studies with x and/or y values below
-  # limits
+  # Do not print labels for studies with x and/or y values below limits
   #
   if (!missing(xmin) & !missing(ymin))
     labels.studlab[xs < xmin & ys < ymin] <- ""
@@ -254,9 +272,7 @@ baujat.meta <- function(x,
   }
   
   
-  plot(xs, ys,
-       xlim = xlim, ylim = ylim, xlab = xlab, ylab = ylab,
-       type = "n")
+  plot(xs, ys, xlim = xlim, ylim = ylim, xlab = xlab, ylab = ylab, type = "n")
   #
   if (grid)
     grid(col = col.grid, lty = lty.grid, lwd = lwd.grid)
@@ -265,11 +281,12 @@ baujat.meta <- function(x,
   #
   if (missing.pos.studlab)
     pos.studlab <- ifelse(xs > mean(xlim), 2, 4)
+  #
   text(xs, ys, labels = labels.studlab, cex = cex.studlab,
        pos = pos.studlab, offset = offset)
   
   
-  res <- data.frame(studlab = x$studlab, x = xs, y = ys)
+  res <- data.frame(studlab = x$studlab[selected], x = xs, y = ys)
   attr(res, "pooled") <- pooled
   
   

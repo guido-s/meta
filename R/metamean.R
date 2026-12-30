@@ -553,6 +553,12 @@ metamean <- function(n, mean, sd, studlab,
   missing.method.tau <- missing(method.tau)
   method.tau <- setchar(method.tau, gs("meth4tau"), length = 1)
   #
+  if (!is.null(tau.preset))
+    chknumeric_strict(tau.preset, min = 0, length = 1)
+  #
+  if (!is.null(TE.tau))
+    chknumeric_strict(TE.tau, length = 1)
+  #
   missing.tau.common <- missing(tau.common)
   tau.common <- replaceNULL(tau.common, FALSE)
   chklogical(tau.common)
@@ -874,12 +880,15 @@ metamean <- function(n, mean, sd, studlab,
   #
   if (!by & tau.common) {
     warning("Value for argument 'tau.common' set to FALSE as ",
-            "argument 'subgroup' is missing.")
+            "argument 'subgroup' is missing.",
+            call. = FALSE)
     tau.common <- FALSE
   }
+  #
   if (by & !tau.common & !is.null(tau.preset)) {
     warning("Argument 'tau.common' set to TRUE as ",
-            "argument tau.preset is not NULL.")
+            "argument tau.preset is not NULL.",
+            call. = FALSE)
     tau.common <- TRUE
   }
 
@@ -1216,7 +1225,8 @@ metamean <- function(n, mean, sd, studlab,
   #
   if (any(npn.n) & warn)
     warning("Studies with non-positive sample size get no weight in ",
-            "meta-analysis.")
+            "meta-analysis.",
+            call. = FALSE)
   #
   if (sm == "MRAW") {
     TE <- ifelse(npn.n, NA, mean)
@@ -1237,7 +1247,8 @@ metamean <- function(n, mean, sd, studlab,
     #
     if (any(npn.mean) & warn)
       warning("Studies with negative or zero mean get no weight ",
-              "in meta-analysis.")
+              "in meta-analysis.",
+              call. = FALSE)
     #
     TE <- ifelse(npn.n | npn.mean, NA, log(mean))
     #
@@ -1254,10 +1265,12 @@ metamean <- function(n, mean, sd, studlab,
   #
   if (any(sel, na.rm = TRUE) & warn)
     warning("Studies with non-positive standard deviation get ",
-            "no weight in meta-analysis.")
+            "no weight in meta-analysis.",
+            call. = FALSE)
   #
   seTE[sel] <- NA
-
+  #
+  include.ma <- !exclude & is_estimable(list(TE = TE, seTE = seTE))
 
   #
   #
@@ -1265,16 +1278,12 @@ metamean <- function(n, mean, sd, studlab,
   #
   #
 
-  three.level <- FALSE
-  sel.ni <- !is.infinite(TE) & !is.infinite(seTE)
+  # Fit a three-level model only if a cluster has multiple usable estimates
   #
-  # Only conduct three-level meta-analysis if variable 'cluster'
-  # contains duplicate values after removing inestimable study
-  # results standard errors
-  #
-  if (with.cluster &&
-      length(unique(cluster[sel.ni])) != length(cluster[sel.ni]))
-    three.level <- TRUE
+  if (with.cluster)
+    three.level <- anyDuplicated(cluster[include.ma]) > 0L
+  else
+    three.level <- FALSE
   #
   if (three.level) {
     chkmlm(method.tau, missing.method.tau, method.predict)
@@ -1351,8 +1360,11 @@ metamean <- function(n, mean, sd, studlab,
   # Estimate common tau-squared across subgroups
   #
   if (by & tau.common)
-    hcc <- hetcalc(TE, seTE, method.tau, "", TE.tau,
-                   method.I2, level.hetstat, subgroup, control)
+    hcc <- hetcalc(TE[include.ma], seTE[include.ma],
+                   method.tau, m$method.tau.ci, TE.tau,
+                   method.I2, level.hetstat,
+                   subgroup[include.ma], control,
+                   cluster = cluster[include.ma], rho = rho)
 
 
   #

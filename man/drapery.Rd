@@ -132,16 +132,17 @@ region.}
 
 \item{col.predict}{Colour of prediction region}
 
-\item{alpha}{Horizonal lines are printed for the specified alpha
+\item{alpha}{Horizontal lines are printed for the specified alpha
 values.}
 
-\item{lty.alpha}{Line type of horizonal lines for alpha values.}
+\item{lty.alpha}{Line type of horizontal lines for alpha values.}
 
-\item{lwd.alpha}{Line width of horizonal lines for alpha values.}
+\item{lwd.alpha}{Line width of horizontal lines for alpha values.}
 
-\item{col.alpha}{Colour of horizonal lines for alpha values.}
+\item{col.alpha}{Colour of horizontal lines for alpha values.}
 
-\item{cex.alpha}{The magnification for the text of the alpha}
+\item{cex.alpha}{Text magnification for labels on the horizontal lines
+for alpha values.}
 
 \item{col.null.effect}{Colour of vertical line indicating null
 effect.}
@@ -199,12 +200,12 @@ log odds ratios are shown if \code{backtransf = TRUE}. For transformed
 proportions, rates, means, and correlations, plots retain the
 transformed coordinates and show back-transformed x-axis tick labels.}
 
-\item{pscale}{A numeric scaling factor for x-axis tick labels and the
+\item{pscale}{A finite numeric scaling factor for x-axis tick labels and the
 default axis label when \code{backtransf = TRUE}. Used for proportions
 and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
 \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
 
-\item{irscale}{A numeric scaling factor for x-axis tick labels and the
+\item{irscale}{A finite numeric scaling factor for x-axis tick labels and the
 default axis label when \code{backtransf = TRUE}. Used for incidence
 rates and incidence rate differences, i.e., \code{sm = "IR"},
 \code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
@@ -238,9 +239,9 @@ functions (or a scaled version based on the corresponding test
 statistics) for individual studies as well as meta-analysis
 estimates, is drawn in the active graphics window. Furthermore, a
 prediction region for a single future study is shown as a shaded
-area. In contrast to a forest plot, a drapery plot does not provide
-information for a single confidence level however for any
-confidence level.
+area. Unlike a forest plot, which shows intervals at a single
+confidence level, a drapery plot lets readers read off intervals at
+any confidence level.
 
 Argument \code{type} can be used to either show p-value functions
 (Birnbaum, 1961) or a scaled version (Infanger, 2019) with test
@@ -269,7 +270,10 @@ By default, study labels are used (\code{labels = "studlab"}) if no
 label has more than three characters; otherwise IDs are used
 (\code{labels = "id"}). The connection between IDs and study labels
 (among other information) is part of a data frame which is
-invisibly returned (if argument \code{ study.results = TRUE}).
+invisibly returned (if argument \code{study.results = TRUE}). Both
+the plot and this data frame omit excluded studies and studies without
+a finite estimate and a positive, finite standard error. Study IDs
+are not renumbered.
 
 Argument \code{srt.labels} can be used to change the rotation of
 IDs or study labels. By default, study labels are rotated by +/- 45

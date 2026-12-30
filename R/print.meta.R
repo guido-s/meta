@@ -52,11 +52,11 @@
 #'   odds ratios and results for \code{sm="ZCOR"} are printed as
 #'   correlations rather than Fisher's z transformed correlations, for
 #'   example.
-#' @param pscale A numeric giving scaling factor for printing of
+#' @param pscale A finite numeric scaling factor for printing of
 #'   single event probabilities or risk differences, i.e. if argument
 #'   \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
-#' @param irscale A numeric defining a scaling factor for printing of
+#' @param irscale A finite numeric scaling factor for printing of
 #'   single incidence rates or incidence rate differences, i.e. if
 #'   argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
 #'   \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
@@ -1246,7 +1246,7 @@ print.meta <- function(x,
                  x$tau.common, print[["tau2.ci"]], text.tau2, digits[["tau2"]],
                  x$tau.resid, x$lower.tau.resid, x$upper.tau.resid,
                  x$tau.common, print[["tau.ci"]], text.tau, digits[["tau"]],
-                 "", "",
+                 x$sign.lower.tau.resid, x$sign.upper.tau.resid,
                  I2.resid, lowI2.resid, uppI2.resid,
                  print[["I2"]], print[["I2.ci"]], text.I2, digits[["I2"]],
                  H.resid, lowH.resid, uppH.resid,

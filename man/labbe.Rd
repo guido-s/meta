@@ -126,7 +126,7 @@ the plot.}
 \item{pch}{The plotting symbol used for individual studies.}
 
 \item{text}{A character vector specifying the text to be used
-instead of plotting symbol.}
+instead of plotting symbols.}
 
 \item{cex}{The magnification to be used for plotting symbol.}
 
@@ -151,8 +151,8 @@ used if \code{pch} in \code{21:25}).}
 
 \item{col.random}{Colour of line(s) for random effects estimate(s).}
 
-\item{nulleffect}{A logical indicating whether line for null effect
-should be added to the plot..}
+\item{nulleffect}{A logical indicating whether a line for the null
+effect should be added to the plot.}
 
 \item{lwd.nulleffect}{Width of line for null effect.}
 
@@ -209,7 +209,7 @@ Draw a L'Abbé plot for meta-analysis with binary outcomes.
 A L'Abbé plot is a scatter plot with the risk in the control group
 on the x-axis and the risk in the experimental group on the y-axis
 (L'Abbé et al., 1987). It can be used to evaluate heterogeneity in
-meta-analysis. Furthermore, this plot can aid to choose a summary
+meta-analysis. Furthermore, this plot can help you choose a summary
 measure (odds ratio, risk ratio, risk difference) that will result
 in more consistent results (Jiménez et al., 1997; Deeks, 2002).
 

@@ -3,7 +3,7 @@
 ### Major changes
 
 * [Nour Edin Darwish](https://orcid.org/0009-0009-5527-4539) added as
-  a contributor to the R package **meta**  in recognition of his contributions
+  a contributor to the R package **meta** in recognition of his contributions
   through pull requests
   [#90](https://github.com/guido-s/meta/pull/90),
   [#91](https://github.com/guido-s/meta/pull/91),
@@ -140,7 +140,10 @@
   In meta-analyses of single proportions, correctly drop event counts and
   sample sizes for studies with missing study estimates in the Macaskill and
   Peters tests.
-  
+
+  Correct the score variance used by the Harbord test for risk ratios
+  (pull request [#136](https://github.com/guido-s/meta/pull/136)).
+
 * `metagen()`: fix transformation of the default null effect when
   `transf = FALSE`, which could produce infinite test statistics and
   incorrect p-values for ratio summary measures such as odds ratios
@@ -151,6 +154,12 @@
 * `metabin()`, `metainc()`: correct the number of studies contributing to
   Mantel-Haenszel pooling (`k.MH`), including studies with events in only one
   group and excluding studies with incomplete data.
+
+* `metabin()`: respect the pooling method inherited from a `pairwise()`
+  object when checking whether `Q.Cochrane` applies. If `Q.Cochrane = TRUE`
+  but the Mantel-Haenszel estimate is not finite, use the inverse-variance
+  common effect estimate to calculate Cochran's Q for the DerSimonian-Laird
+  estimate of `tau2`.
 
 * `update.meta()`: correctly retain, replace, and remove user-specified
   weights, including in meta-analyses based on a subset of studies.
@@ -172,7 +181,7 @@
   meta-analysis objects.
 
 * `metareg()`: fix handling of long moderator formulas, which could omit
-  predictors when `intercept = FALSE`and produce warnings
+  predictors when `intercept = FALSE` and produce warnings
   (issue [#125](https://github.com/guido-s/meta/issues/125)).
 
 * `forest.meta()`: fix repeated favour labels when the left and right labels
@@ -254,6 +263,36 @@
 
 * `metacr()`: allow risk-of-bias assessments to be added when
   `keepdata = FALSE`.
+
+* Correct residual heterogeneity estimates and confidence intervals, and fix
+  the reporting of subgroup heterogeneity intervals when `tau.common = TRUE`.
+  Excluded studies no longer contribute to residual heterogeneity, and
+  confidence intervals are calculated where possible using the requested
+  method. Empty subgroups no longer incorrectly inherit confidence intervals
+  for the common between-study variance and its standard deviation.
+
+  In three-level models, residual heterogeneity calculations now account for
+  clustering and the specified within-cluster correlation (`rho`) consistently
+  across all meta-analysis functions.
+
+  Printed results and forest plots preserve inequality signs on residual
+  heterogeneity confidence limits. Forest plots also show available
+  heterogeneity intervals by default for subgroups with at least two usable
+  studies
+  (issue [#128](https://github.com/guido-s/meta/issues/128)).
+
+* `baujat()`, `drapery()`, `funnel()`, `metabias()`, `metareg()`,
+  `radial()`, and `trimfill()`: omit inestimable study results where
+  required, without changing user-specified study exclusions
+  (issue [#134](https://github.com/guido-s/meta/issues/134)).
+
+* `labbe()`: omit points with non-finite plotting coordinates while
+  retaining valid boundary probabilities on the original scale.
+
+* `cidprop()`: report unavailable probabilities as `NA` rather than
+  reporting a within-threshold proportion of 1.
+
+* `nnt()`: handle infinite odds ratios.
 
 
 ## meta, version 9.0-0 (2026-11-13)
@@ -1327,7 +1366,7 @@ Revise web links
     limits of the x-axis
 
 * New general setting "BMJ", i.e., R command *settings.meta("BMJ")*,
-  to print results according to BMJ style and formating checklist,
+  to print results according to BMJ style and formatting checklist,
   see, for example, [BMJ
   Medicine](https://bmjmedicine.bmj.com/bmjmedicine/wp-content/uploads/sites/66/2023/06/BMJMED-style-formatting-checklist-for-original-research-pre-acceptance-1.pdf)
 
@@ -2703,7 +2742,7 @@ Revise web links
   6.0](https://www.iqwig.de/en/methods/methods-paper/))
 
 * Default settings according to recommendations in [General Methods of
-  the Institute for Quality and Efficiency in Health Care (IQWIG),
+  the Institute for Quality and Efficiency in Health Care (IQWiG),
   Germany](https://www.iqwig.de/en/methods/methods-paper/)
   
 * Do not use predict.rma() from **metafor** package to calculate
@@ -3372,7 +3411,7 @@ Revise web links
 
 * forest.meta():
   - new argument 'spacing' to determine line spacing
-  - bug fix for for meta-analysis with standardised mean difference
+  - bug fix for meta-analysis with standardised mean difference
     (sm = "SMD") and argument 'layout = "RevMan5"'
 
 * R function ci() can be used with vectors or matrices of treatment
@@ -3607,7 +3646,7 @@ Revise web links
 ### Internal changes
     
 * summary.meta():
-  - bug fix renaming list element 'ircale' renamed to 'irscale'
+  - bug fix: list element 'ircale' renamed to 'irscale'
   - list element 'within' removed which has not been used since
     **meta**, version 1.1-4
 
@@ -3845,7 +3884,7 @@ Revise web links
     values by 0.5
 
 * subgroup():
-  - bux fix in calculation of harmonic mean of sample sizes for
+  - bug fix in calculation of harmonic mean of sample sizes for
     metaprop() objects with argument 'sm = "PFT"' and event times for
     metarate() objects with argument 'sm = "IRFT"'
 
@@ -3919,7 +3958,7 @@ Revise web links
   - new argument 'pscale'
 
 * labbe.metabin(), labbe.default():
-  - transformed event probabilites can be plotted, e.g., log odds
+  - transformed event probabilities can be plotted, e.g., log odds
     event probabilities for odds ratio as summary measure
   - line for null effect added by default; see arguments 'nulleffect',
     'lwd.nulleffect', 'col.nulleffect'
@@ -4906,7 +4945,7 @@ This functionality is now provided by update.meta().
 
 * asin2p():
   - values outside the admissible range are set to the boundary values
-    [0, 1]; a warning is printed in this casea
+    [0, 1]; a warning is printed in this case
 
 * Help pages:
   - new argument 'n.harmonic.mean' documented for metacum() and
@@ -4960,7 +4999,7 @@ This functionality is now provided by update.meta().
   - use different plot symbols (argument 'pch') for trimfill() object
 
 * .onLoad():
-  - version nummer of **meta** is printed when library is loaded
+  - version number of **meta** is printed when library is loaded
 
 * Help pages:
   - arguments 'hakn' and 'method.tau' documented in trimfill.meta()

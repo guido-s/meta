@@ -522,7 +522,7 @@ getVar <- function(var = NULL) {
   if (!is.null(var) && is.character(var)) {
     tmp <- try(getFromNamespace(var, "meta"))
     #
-    if(inherits(tmp, "try-error"))
+    if (inherits(tmp, "try-error"))
       stop("Object", var, "not found in meta package.")
     #
     return(tmp)
@@ -538,7 +538,7 @@ getVar <- function(var = NULL) {
 #
 setVar <- function(var = NULL, arg = NULL) {
   
-  if(!is.null(var) && is.character(var)) {
+  if (!is.null(var) && is.character(var)) {
     assignInNamespace(var, arg, "meta")
 
     return(invisible(TRUE))

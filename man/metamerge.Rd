@@ -288,13 +288,13 @@ between-study variance \eqn{\tau^2}.
 In R package \bold{meta}, objects of class \code{"meta"} contain
 results of both common effect and random effects
 meta-analyses. This function enables the user to merge the results
-of two meta-analysis object if they are based on the same data set.
+of two meta-analysis objects if they are based on the same data set.
 
 Applications of this function include printing and plotting results
 of the common effect or random effects meta-analysis and the
 \itemize{
 \item trim-and-fill method (\code{\link{trimfill}}),
-\item limit meta-analyis (\code{\link[metasens]{limitmeta}} from R
+\item limit meta-analysis (\code{\link[metasens]{limitmeta}} from R
   package \bold{metasens}),
 \item Copas selection model (\code{\link[metasens]{copas}} from R
   package \bold{metasens}),

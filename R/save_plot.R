@@ -60,7 +60,8 @@ save_plot <- function(plot, filename, device = NULL, path = NULL,
       if (!is.null(new_dev)) {
         if (new_dev %in% dev.list())
           dev.off(new_dev)
-      } else if (dev.cur() != old_dev && dev.cur() > 1) {
+      }
+      else if (dev.cur() != old_dev && dev.cur() > 1) {
         dev.off()
       }
       #

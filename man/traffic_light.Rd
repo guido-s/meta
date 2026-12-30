@@ -2,7 +2,7 @@
 % Please edit documentation in R/traffic_light.R
 \name{traffic_light}
 \alias{traffic_light}
-\title{Produce traffic light plot of risk of bias assessment}
+\title{Produce a traffic light plot of risk of bias assessment}
 \usage{
 traffic_light(object, colour = "cochrane", psize = 15, quiet = FALSE)
 }
@@ -10,7 +10,7 @@ traffic_light(object, colour = "cochrane", psize = 15, quiet = FALSE)
 \item{object}{An object of class \code{rob}.}
 
 \item{colour}{Specify colour scheme for the traffic light plot; see
-\code{\link[robvis]{rob_summary}}.}
+\code{\link[robvis]{rob_traffic_light}}.}
 
 \item{psize}{Size of the traffic lights.}
 
@@ -18,7 +18,7 @@ traffic_light(object, colour = "cochrane", psize = 15, quiet = FALSE)
 plot.}
 }
 \description{
-Produce traffic light plot of risk of bias assessment
+Produce a traffic light plot of risk of bias assessment
 }
 \details{
 This is a wrapper function for

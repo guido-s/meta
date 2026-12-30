@@ -1,7 +1,7 @@
 #
 # Normalize vectors to regplot()'s pre-subset row basis
 #
-align_studies <- function(value, name, scalar = TRUE, ma, k, rows) {
+align_studies <- function(value, name, scalar = TRUE, ma, k, rows, selected) {
   if (is.null(value) || (scalar && length(value) == 1L) || length(value) == k)
     return(value)
   #
@@ -10,8 +10,8 @@ align_studies <- function(value, name, scalar = TRUE, ma, k, rows) {
     value <- value[ma$subset]
   #
   if (length(value) == length(ma$TE)) {
-    if (!is.null(ma$exclude))
-      value <- value[!ma$exclude]
+    if (!is.null(selected))
+      value <- value[selected]
     #
     if (length(value) == k)
       return(value)

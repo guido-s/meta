@@ -355,8 +355,14 @@ test_that("bubble aligns labels after meta and backend study selection", {
   dat$effect[8] <- NA_real_
   ma <- metagen(effect, se, studlab = study, data = dat,
                 subset = 2:18, exclude = c(3, 11), method.tau = "REML")
-  mr <- suppressWarnings(metareg(ma, ~ bubble_dose + bubble_region,
-                                  subset = seq_len(15) != 4))
+  selected.rows <- setdiff(2:18, c(3, 8, 11))
+  backend.subset <- selected.rows != 7
+  expect_warning(
+    expect_warning(mr <- metareg(ma, ~ bubble_dose + bubble_region,
+                                  subset = backend.subset),
+                   "Meta-regression: 1 study with a non-estimable effect omitted.", fixed = TRUE),
+    "NAs omitted from model fitting", fixed = TRUE)
+  expect_identical(mr$data$.studlab, dat$study[selected.rows])
   captured <- local_bubble_regplot_capture(draw = TRUE)
   grDevices::pdf(NULL)
   withr::defer(grDevices::dev.off())
@@ -383,12 +389,20 @@ test_that("bubble aligns labels after meta and backend study selection", {
   original.labels <- paste("Original row", seq_len(nrow(dat)))
   bubble(mr, studlab = original.labels)
   original.rows <- match(mr$data$.studlab[rows], dat$study)
+  expect_identical(original.rows, setdiff(selected.rows, c(6, 7)))
   expect_identical(captured$result$slab, original.labels[original.rows])
+  bubble(mr, studlab = original.labels[ma$subset], pch = seq_len(nrow(dat)))
+  expect_identical(captured$result$slab, original.labels[original.rows])
+  expect_identical(captured$args$pch, selected.rows)
 
   numeric.subset <- suppressWarnings(
-    metareg(ma, ~ bubble_dose + bubble_region, subset = c(1:3, 5:15)))
+    metareg(ma, ~ bubble_dose + bubble_region, subset = which(backend.subset)))
   bubble(numeric.subset, studlab = TRUE)
   expect_identical(captured$result$slab, mr$data$.studlab[rows])
+
+  mr$data$.studlab <- NULL
+  bubble(mr, studlab = TRUE)
+  expect_identical(captured$result$slab, dat$study[original.rows])
 })
 
 test_that("bubble backtransforms only tick labels and respects explicit atransf", {
@@ -947,22 +961,26 @@ test_that("bubble inherits and overrides the rate unit without converting rates"
 })
 
 for (scale.name in c("pscale", "irscale")) {
-  test_that(paste("bubble validates scalar numeric", scale.name), {
+  test_that(paste("bubble validates finite scalar numeric", scale.name), {
     mr <- local_bubble_regplot_fit()
     captured <- local_bubble_regplot_capture()
     for (value in list(NA_real_, NaN, numeric(), c(1, 2), "100", TRUE, 1i))
       expect_error(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))))
+    for (value in c(Inf, -Inf))
+      expect_error(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))),
+                   paste0("Infinite values not allowed in argument '", scale.name, "'."),
+                   fixed = TRUE)
     expect_length(captured$calls, 0)
   })
 
-  test_that(paste("bubble accepts numeric scaling values and NULL for", scale.name), {
+  test_that(paste("bubble accepts finite scaling values and NULL for", scale.name), {
     if (scale.name == "pscale")
       measure <- "PLOGIT"
     else
       measure <- "IRLN"
     mr <- local_bubble_regplot_fit(sm = measure)
     captured <- local_bubble_regplot_capture()
-    for (value in list(.5, 0, -1, Inf, -Inf, NULL)) {
+    for (value in list(.5, 0, -1, NULL)) {
       expect_silent(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))))
       if (is.null(value))
         value <- 1

@@ -110,7 +110,7 @@
 #'   results will be presented as proportions; otherwise transformed
 #'   proportions will be shown. See Details for presentation of
 #'   confidence intervals.
-#' @param pscale A numeric defining a scaling factor for printing of
+#' @param pscale A finite numeric scaling factor for printing of
 #'   single event probabilities.
 #' @param text.common A character string used in printouts and forest
 #'   plot to label the pooled common effect estimate.
@@ -299,7 +299,7 @@
 #'   i.e. defined by argument \code{sm} (\code{method.ci = "NAsm"})
 #' }
 #'
-#' Note, with exception of the normal approximation based on the
+#' Note, with the exception of the normal approximation based on the
 #' summary measure, i.e. \code{method.ci = "NAsm"}, the same
 #' confidence interval is calculated for individual studies for any
 #' summary measure (argument \code{sm}) as only number of events and
@@ -1248,6 +1248,8 @@ metaprop <- function(event, n, studlab,
     transf.null.effect <- null.effect
   }
   #
+  include.ma <- !exclude & is_estimable(list(TE = TE, seTE = seTE))
+  #
   # Calculate confidence intervals
   #
   if (method.ci == "CP")
@@ -1297,16 +1299,12 @@ metaprop <- function(event, n, studlab,
   #
   #
 
-  three.level <- FALSE
-  sel.ni <- !is.infinite(TE) & !is.infinite(seTE)
+  # Fit a three-level model only if a cluster has multiple usable estimates
   #
-  # Only conduct three-level meta-analysis if variable 'cluster'
-  # contains duplicate values after removing inestimable study
-  # results standard errors
-  #
-  if (with.cluster &&
-      length(unique(cluster[sel.ni])) != length(cluster[sel.ni]))
-    three.level <- TRUE
+  if (with.cluster)
+    three.level <- anyDuplicated(cluster[include.ma]) > 0L
+  else
+    three.level <- FALSE
   #
   if (three.level) {
     chkmlm(method.tau, missing.method.tau, method.predict,
@@ -1346,6 +1344,12 @@ metaprop <- function(event, n, studlab,
       tau.preset <- NULL
     }
   }
+  #
+  if (!is.null(tau.preset))
+    chknumeric_strict(tau.preset, min = 0, length = 1)
+  #
+  if (!is.null(TE.tau))
+    chknumeric_strict(TE.tau, length = 1)
 
 
   #
@@ -1420,8 +1424,11 @@ metaprop <- function(event, n, studlab,
   # Estimate common tau-squared across subgroups
   #
   if (by & tau.common & !is.glmm)
-    hcc <- hetcalc(TE, seTE, method.tau, "", TE.tau,
-                   method.I2, level.hetstat, subgroup, control)
+    hcc <- hetcalc(TE[include.ma], seTE[include.ma],
+                   method.tau, m$method.tau.ci, TE.tau,
+                   method.I2, level.hetstat,
+                   subgroup[include.ma], control,
+                   cluster = cluster[include.ma], rho = rho)
 
 
   #

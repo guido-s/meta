@@ -30,7 +30,7 @@
 #'   confidence limits are transformed or on the original scale.
 #'   If \code{transf = TRUE}, inputs are expected to be log odds ratios instead
 #'   of odds ratios for \code{sm = "OR"}, for example.
-#' @param pscale A numeric defining a scaling factor for printing of
+#' @param pscale A finite numeric scaling factor for printing of
 #'   absolute risk reduction or absolute benefit increase.
 #' @param digits Minimal number of significant digits to print ARR / ABI and its
 #'   confidence interval, see \code{print.default}.

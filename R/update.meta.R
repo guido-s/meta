@@ -129,11 +129,11 @@
 #'   (see \code{\link{metagen}}).
 #' @param args.backtransf An optional list to provide additional
 #'   arguments to \code{func.backtransf} (see \code{\link{metagen}}).
-#' @param pscale A numeric giving scaling factor for printing of
+#' @param pscale A finite numeric scaling factor for printing of
 #'   single event probabilities or risk differences, i.e. if argument
 #'   \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
-#' @param irscale A numeric defining a scaling factor for printing of
+#' @param irscale A finite numeric scaling factor for printing of
 #'   single incidence rates or incidence rate differences, i.e. if
 #'   argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
 #'   \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
@@ -832,7 +832,17 @@ update.meta <- function(object,
     }
   }
   #
-  # Drop list elements stored for backward compatability
+  if (update_needed(object$version, 9, 1, verbose)) {
+    #
+    # Changes for meta objects with version < 9.1
+    #
+    if (isTRUE(object$tau.common)) {
+      object$sign.lower.tau.resid <- ""
+      object$sign.upper.tau.resid <- ""
+    }
+  }
+  #
+  # Drop list elements stored for backward compatibility
   #
   #object <- drop_backward(object)
   

@@ -93,8 +93,9 @@ See Details for defaults specific to this function and
 \code{\link{meta-formatting}} for information on the elements.}
 
 \item{col, print, type, text, digits}{Named lists controlling colours, displayed
-information, graphical types, model text. Scalar values are also accepted
-for \code{type} and \code{digits}.
+information, graphical types, model text, and numeric display precision,
+respectively. Scalar values are also accepted for \code{type} and
+\code{digits}.
 See Details for defaults specific to this function and
 \code{\link{meta-formatting}} for information on the elements.}
 
@@ -109,11 +110,11 @@ default heading.}
 
 \item{big.mark}{Character used as thousands separator.}
 
-\item{pscale}{A numeric giving scaling factor for printing of
+\item{pscale}{A finite numeric scaling factor for printing of
 single event probabilities or risk differences
 (see \code{\link{metaprop}}).}
 
-\item{irscale}{A numeric defining a scaling factor for printing of
+\item{irscale}{A finite numeric scaling factor for printing of
 single incidence rates or incidence rate differences
 (see \code{\link{metarate}}).}
 

@@ -27,7 +27,7 @@
 #'   the plot.
 #' @param pch The plotting symbol used for individual studies.
 #' @param text A character vector specifying the text to be used
-#'   instead of plotting symbol.
+#'   instead of plotting symbols.
 #' @param cex The magnification to be used for plotting symbol.
 #' @param col A vector with colour of plotting symbols.
 #' @param bg A vector with background colour of plotting symbols (only
@@ -41,8 +41,8 @@
 #' @param lty.random Line type(s) for random effects estimate(s).
 #' @param col.common Colour of line(s) for common effect estimate(s).
 #' @param col.random Colour of line(s) for random effects estimate(s).
-#' @param nulleffect A logical indicating whether line for null effect
-#'   should be added to the plot..
+#' @param nulleffect A logical indicating whether a line for the null
+#'   effect should be added to the plot.
 #' @param lwd.nulleffect Width of line for null effect.
 #' @param col.nulleffect Colour of line for null effect.
 #' @param sm A character string indicating underlying summary measure,
@@ -77,7 +77,7 @@
 #' A L'Abbé plot is a scatter plot with the risk in the control group
 #' on the x-axis and the risk in the experimental group on the y-axis
 #' (L'Abbé et al., 1987). It can be used to evaluate heterogeneity in
-#' meta-analysis. Furthermore, this plot can aid to choose a summary
+#' meta-analysis. Furthermore, this plot can help you choose a summary
 #' measure (odds ratio, risk ratio, risk difference) that will result
 #' in more consistent results (Jiménez et al., 1997; Deeks, 2002).
 #' 
@@ -249,7 +249,7 @@ labbe.metabin <- function(x,
     ypos <- x$event.e / x$n.e
   }
   #
-  if(length(xpos) != length(ypos))
+  if (length(xpos) != length(ypos))
     stop("event rates must be of same length")
   
   
@@ -277,16 +277,6 @@ labbe.metabin <- function(x,
     w.random <- x$w.random
   }
   #
-  # Exclude studies from meta-analysis
-  #
-  if (!is.null(x$exclude)) {
-    xpos <- xpos[!x$exclude]
-    ypos <- ypos[!x$exclude]
-    w.common <- w.common[!x$exclude]
-    w.random <- w.random[!x$exclude]
-  }
-  
-  
   if (!backtransf) {
     if (sm %in% c("OR", "DOR")) {
       xpos <- log(xpos / (1 - xpos))
@@ -301,6 +291,47 @@ labbe.metabin <- function(x,
       ypos <- p2asin(ypos)
     }
   }
+  #
+  # Exclude studies from L'Abbe plot
+  #
+  if (is.null(x$exclude))
+    selected <- rep(TRUE, length(xpos))
+  else
+    selected <- !x$exclude
+  #
+  finite <- is.finite(xpos) & is.finite(ypos)
+  n.omitted <- sum(selected & !finite)
+  selected <- selected & finite
+  #
+  if (!any(selected))
+    stop("L'Abbe plot: no studies with finite plotting coordinates",
+         call. = FALSE)
+  #
+  if (n.omitted > 0)
+    warning("L'Abbe plot: ", n.omitted,
+            if (n.omitted == 1) " study" else " studies",
+            " omitted due to non-finite plotting coordinates",
+            call. = FALSE)
+  #
+  xpos <- xpos[selected]
+  ypos <- ypos[selected]
+  #
+  w.common <- w.common[selected]
+  w.random <- w.random[selected]
+  #
+  if (length(pch) > 1L)
+    pch <- rep_len(pch, length(selected))[selected]
+  if (length(bg) > 1L)
+    bg <- rep_len(bg, length(selected))[selected]
+  #
+  col.study <- col
+  lwd.study <- lwd
+  if (length(col) > 1L)
+    col.study <- rep_len(col, length(selected))[selected]
+  if (length(lwd) > 1L)
+    lwd.study <- rep_len(lwd, length(selected))[selected]
+  #
+  cex <- rep_len(cex, length(selected))[selected]
   
   
   if (missing(weight))
@@ -309,17 +340,22 @@ labbe.metabin <- function(x,
   iweight <- charmatch(tolower(weight),
                        c("same", "common", "random"), nomatch = NA)
   #
-  if(is.na(iweight))
+  if (is.na(iweight))
     stop("weight should be \"same\", \"common\", or \"random\"")
   #
   weight <- c("same", "common", "random")[iweight]
   #
-  if (weight == "common")
-    cex.i <- 4 * cex * sqrt(w.common) / sqrt(max(w.common))
-  else if (weight == "random")
-    cex.i <- 4 * cex * sqrt(w.random) / sqrt(max(w.random))
-  else if (weight == "same")
-    cex.i <- cex
+  cex.i <- cex
+  #
+  if (weight != "same") {
+    if (weight == "common")
+      w <- w.common
+    else
+      w <- w.random
+    #
+    if (all(is.finite(w) & w >= 0) && any(w > 0))
+      cex.i <- 4 * cex * sqrt(w) / sqrt(max(w))
+  }
   #
   if (min(cex.i) < 0.5)
     cex.i <- cex.i + (0.5 - min(cex.i))
@@ -412,7 +448,8 @@ labbe.metabin <- function(x,
   if (nulleffect)
     abline(0, 1, lwd = lwd.nulleffect, col = col.nulleffect)
   #
-  points(xpos, ypos, pch = pch, cex = cex.i, col = col, bg = bg, lwd = lwd)
+  points(xpos, ypos, pch = pch, cex = cex.i,
+         col = col.study, bg = bg, lwd = lwd.study)
   
   
   #
@@ -519,8 +556,16 @@ labbe.metabin <- function(x,
   #
   # Add study labels
   #
-  if (!is.logical(studlab) && length(studlab) > 0)
+  if (!is.logical(studlab) && length(studlab) > 0) {
+    studlab <- rep_len(studlab, length(selected))[selected]
+    #
+    if (length(cex.studlab) > 1L)
+      cex.studlab <- rep_len(cex.studlab, length(selected))[selected]
+    if (length(pos.studlab) > 1L)
+      pos.studlab <- rep_len(pos.studlab, length(selected))[selected]
+    #
     text(xpos, ypos, labels = studlab, pos = pos.studlab, cex = cex.studlab)
+  }
   
   
   invisible(NULL)
@@ -565,7 +610,7 @@ labbe.default <- function(x, y,
   xpos <- x
   ypos <- y
   #
-  if(length(xpos) != length(ypos))
+  if (length(xpos) != length(ypos))
     stop("arguments 'x' and 'y' must be of same length")
   #
   common <-
@@ -612,17 +657,50 @@ labbe.default <- function(x, y,
       xpos <- log(xpos)
       ypos <- log(ypos)
     }
-    else if (sm %in% c("RR", "VE")) {
+    else if (sm == "ASD") {
       xpos <- p2asin(xpos)
       ypos <- p2asin(ypos)
     }
   }
   
-  
-  if (!missing(weight))
-    cex.i <- 4 * cex * sqrt(weight) / sqrt(max(weight))
-  else
-    cex.i <- rep(cex, length(xpos))
+  selected <- is.finite(xpos) & is.finite(ypos)
+  #
+  if (!any(selected))
+    stop("L'Abbe plot: no studies with finite plotting coordinates",
+         call. = FALSE)
+  #
+  n.omitted <- sum(!selected)
+  if (n.omitted > 0)
+    warning("L'Abbe plot: ", n.omitted,
+            if (n.omitted == 1) " study" else " studies",
+            " omitted due to non-finite plotting coordinates",
+            call. = FALSE)
+  #
+  xpos <- xpos[selected]
+  ypos <- ypos[selected]
+  #
+  if (length(pch) > 1L)
+    pch <- rep_len(pch, length(selected))[selected]
+  if (length(bg) > 1L)
+    bg <- rep_len(bg, length(selected))[selected]
+  #
+  col.study <- col
+  lwd.study <- lwd
+  if (length(col) > 1L)
+    col.study <- rep_len(col, length(selected))[selected]
+  if (length(lwd) > 1L)
+    lwd.study <- rep_len(lwd, length(selected))[selected]
+  #
+  cex <- rep_len(cex, length(selected))[selected]
+  #
+  cex.i <- cex
+  #
+  if (!missing(weight) && length(weight) > 0L) {
+    w <- rep_len(weight, length(selected))[selected]
+    #
+    if (all(is.finite(w) & w >= 0) && any(w > 0))
+      cex.i <- 4 * cex * sqrt(w) / sqrt(max(w))
+  }
   #
   if (min(cex.i) < 0.5)
     cex.i <- cex.i + (0.5 - min(cex.i))
@@ -723,7 +801,8 @@ labbe.default <- function(x, y,
   if (nulleffect)
     abline(0, 1, lwd = lwd.nulleffect, col = col.nulleffect)
   #
-  points(xpos, ypos, pch = pch, cex = cex.i, col = col, bg = bg, lwd = lwd)
+  points(xpos, ypos, pch = pch, cex = cex.i,
+         col = col.study, bg = bg, lwd = lwd.study)
   
   
   #
@@ -830,8 +909,16 @@ labbe.default <- function(x, y,
   #
   # Add study labels
   #
-  if (!is.logical(studlab) && length(studlab) > 0)
+  if (!is.logical(studlab) && length(studlab) > 0) {
+    studlab <- rep_len(studlab, length(selected))[selected]
+    #
+    if (length(cex.studlab) > 1L)
+      cex.studlab <- rep_len(cex.studlab, length(selected))[selected]
+    if (length(pos.studlab) > 1L)
+      pos.studlab <- rep_len(pos.studlab, length(selected))[selected]
+    #
     text(xpos, ypos, labels = studlab, pos = pos.studlab, cex = cex.studlab)
+  }
   
   
   invisible(NULL)

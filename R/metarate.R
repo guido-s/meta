@@ -498,6 +498,7 @@ metarate <- function(event, time, studlab,
   if (is.null(method.tau.ci))
     method.tau.ci <- if (method.tau == "DL") "J" else "QP"
   method.tau.ci <- setchar(method.tau.ci, gs("meth4tau.ci"), length = 1)
+  #
   missing.tau.common <- missing(tau.common)
   tau.common <- replaceNULL(tau.common, FALSE)
   chklogical(tau.common)
@@ -1018,6 +1019,8 @@ metarate <- function(event, time, studlab,
     transf.null.effect <- ir2ft(null.effect, t.harmonic.mean)
   }
   #
+  include.ma <- !exclude & is_estimable(list(TE = TE, seTE = seTE))
+  #
   # Calculate confidence intervals
   #
   if (method.ci == "NAsm")
@@ -1051,16 +1054,12 @@ metarate <- function(event, time, studlab,
   #
   #
 
-  three.level <- FALSE
-  sel.ni <- !is.infinite(TE) & !is.infinite(seTE)
+  # Fit a three-level model only if a cluster has multiple usable estimates
   #
-  # Only conduct three-level meta-analysis if variable 'cluster'
-  # contains duplicate values after removing inestimable study
-  # results standard errors
-  #
-  if (with.cluster &&
-      length(unique(cluster[sel.ni])) != length(cluster[sel.ni]))
-    three.level <- TRUE
+  if (with.cluster)
+    three.level <- anyDuplicated(cluster[include.ma]) > 0L
+  else
+    three.level <- FALSE
   #
   if (three.level) {
     chkmlm(method.tau, missing.method.tau, method.predict,
@@ -1106,6 +1105,12 @@ metarate <- function(event, time, studlab,
       tau.preset <- NULL
     }
   }
+  #
+  if (!is.null(tau.preset))
+    chknumeric_strict(tau.preset, min = 0, length = 1)
+  #
+  if (!is.null(TE.tau))
+    chknumeric_strict(TE.tau, length = 1)
 
 
   #
@@ -1180,8 +1185,11 @@ metarate <- function(event, time, studlab,
   # Estimate common tau-squared across subgroups
   #
   if (by & tau.common & !is.glmm)
-    hcc <- hetcalc(TE, seTE, method.tau, "", TE.tau,
-                   method.I2, level.hetstat, subgroup, control)
+    hcc <- hetcalc(TE[include.ma], seTE[include.ma],
+                   method.tau, m$method.tau.ci, TE.tau,
+                   method.I2, level.hetstat,
+                   subgroup[include.ma], control,
+                   cluster = cluster[include.ma], rho = rho)
 
 
   #

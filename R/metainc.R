@@ -1338,6 +1338,8 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
   # Set NaN to NA
   #
   TE[is.nan(TE)] <- NA
+  #
+  include.ma <- !exclude & is_estimable(list(TE = TE, seTE = seTE))
 
 
   #
@@ -1346,16 +1348,12 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
   #
   #
 
-  three.level <- FALSE
-  sel.ni <- !is.infinite(TE) & !is.infinite(seTE)
+  # Fit a three-level model only if a cluster has multiple usable estimates
   #
-  # Only conduct three-level meta-analysis if variable 'cluster'
-  # contains duplicate values after removing inestimable study
-  # results standard errors
-  #
-  if (with.cluster &&
-      length(unique(cluster[sel.ni])) != length(cluster[sel.ni]))
-    three.level <- TRUE
+  if (with.cluster)
+    three.level <- anyDuplicated(cluster[include.ma]) > 0L
+  else
+    three.level <- FALSE
   #
   if (three.level) {
     chkmlm(method.tau, missing.method.tau, method.predict,
@@ -1395,6 +1393,12 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
       tau.preset <- NULL
     }
   }
+  #
+  if (!is.null(tau.preset))
+    chknumeric_strict(tau.preset, min = 0, length = 1)
+  #
+  if (!is.null(TE.tau))
+    chknumeric_strict(TE.tau, length = 1)
 
 
   #
@@ -1560,9 +1564,12 @@ metainc <- function(event.e, time.e, event.c, time.c, studlab,
   # Estimate common tau-squared across subgroups
   #
   if (by & tau.common & !is.glmm)
-    hcc <- hetcalc(TE, seTE, method.tau, "",
+    hcc <- hetcalc(TE[include.ma], seTE[include.ma],
+                   method.tau, m$method.tau.ci,
                    if (method == "Inverse") TE.tau else TE.common,
-                   method.I2, level.hetstat, subgroup, control)
+                   method.I2, level.hetstat,
+                   subgroup[include.ma], control,
+                   cluster = cluster[include.ma], rho = rho)
 
 
   #
