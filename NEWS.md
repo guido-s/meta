@@ -128,6 +128,10 @@
 
 ### Bug fixes
 
+* `nnt()`: round control group probabilities in printouts instead of adding a
+  column `p.e`, and use the correct sign and side for a single confidence limit
+  if argument `small.values = "undesirable"`.
+
 * `metabias()`: correct the weights for the Macaskill test to implement the
   documented FPV method rather than inverse-variance weighting (FIV method).
   The test is now restricted to `metabin()` and `metaprop()` objects and no

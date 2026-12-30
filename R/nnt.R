@@ -494,10 +494,9 @@ nnt.default <- function(x, p.c, sm, lower, upper,
     res$NNT <- -res$NNT
     #
     tmp.lower <- res$lower.NNT
-    if (!is.null(res$upper.NNT))
-      res$lower.NNT <- -res$upper.NNT
-    if (!is.null(tmp.lower))
-      res$upper.NNT <- -tmp.lower
+    # A single confidence limit switches sides
+    res$lower.NNT <- if (!is.null(res$upper.NNT)) -res$upper.NNT
+    res$upper.NNT <- if (!is.null(tmp.lower)) -tmp.lower
   }
   #
   attr(res, "small.values") <- small.values
@@ -788,9 +787,9 @@ print.nnt.default <- function(x,
       formatN(round(x$upper.NNT, digits), digits, big.mark = big.mark)
   #
   if (isCol(x, "p.c"))
-    x$p.e <- formatN(round(x$p.c, digits.prop), digits.prop)
+    x$p.c <- formatN(round(x$p.c, digits.prop), digits.prop)
   if (isCol(x, "Surv.c"))
-    x$p.e <- formatN(round(x$Surv.c, digits.prop), digits.prop)
+    x$Surv.c <- formatN(round(x$Surv.c, digits.prop), digits.prop)
   
   #
   # (4) Print results
