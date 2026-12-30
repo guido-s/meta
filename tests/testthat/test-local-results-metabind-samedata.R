@@ -13,8 +13,9 @@ metabind_samedata_sources <- function(subgroups = TRUE) {
                  method.predict = "V", keepdata = TRUE)
   if (!subgroups)
     return(list(ma, ma, ma))
-  list(update(ma, subgroup = first), update(ma, subgroup = second),
-       update(ma, subgroup = third))
+  list(update(ma, subgroup = first, prediction.subgroup = TRUE),
+       update(ma, subgroup = second, prediction.subgroup = TRUE),
+       update(ma, subgroup = third, prediction.subgroup = TRUE))
 }
 
 test_that("source identity and retention are independent with or without subgroups", {

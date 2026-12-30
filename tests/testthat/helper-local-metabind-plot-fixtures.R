@@ -24,7 +24,8 @@ metabind_render_fixture <- function(method.tau = "DL", ...) {
   ma <- metabin(event.e, n.e, event.c, n.c, data = dat,
                 subgroup = first, sm = "RR", method = "Inverse",
                 method.tau = "DL", common = TRUE, random = TRUE,
-                prediction = TRUE, method.predict = "V", ...)
+                prediction = TRUE, prediction.subgroup = TRUE,
+                method.predict = "V", ...)
   other <- update(ma, subgroup = second, method.tau = method.tau)
   metabind(ma, other, name = c("First grouping", "Second grouping"),
            keepdata = TRUE, keepmeta = TRUE)

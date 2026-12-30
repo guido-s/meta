@@ -166,10 +166,14 @@ print.metabind <- function(x,
   missing.common <- missing(common)
   missing.random <- missing(random)
   missing.prediction <- missing(prediction)
+  with.subgroups <- !is.null(x$subgroup)
   #
   chklogical(common)
   chklogical(random)
   chklogical(prediction)
+  #
+  prediction.subgroup <- !is.null(x$subgroup$predict) &&
+    (missing.prediction || prediction)
   #
   if (is.null(x$common)) {
     if (!missing.common && common)
@@ -192,7 +196,7 @@ print.metabind <- function(x,
   }
   #
   if (is.null(x$predict)) {
-    if (!missing.prediction && prediction)
+    if (!missing.prediction && prediction && !prediction.subgroup)
       warning(
         "Argument 'prediction' set to FALSE as ",
         "no predict intervals are available.",
@@ -211,9 +215,12 @@ print.metabind <- function(x,
   if (!prediction)
     x$predict <- NULL
   #
-  with.subgroups <- !is.null(x$subgroup)
+  if (with.subgroups && !prediction.subgroup)
+    x$subgroup$predict <- NULL
   #
-  if (common || random || prediction) {
+  prediction.display <- if (with.subgroups) prediction.subgroup else prediction
+  #
+  if (common || random || prediction || prediction.subgroup) {
     dat <- as.data.frame(x, subgroup = FALSE, drop_all_NA = FALSE)
     #
     if (with.subgroups) {
@@ -287,7 +294,7 @@ print.metabind <- function(x,
   print[["het"]] <- print[["Q"]] ||
     print[["tau2"]] || print[["tau"]] || print[["I2"]] || print[["H"]]
   #
-  if (!common && !random && !prediction && !print[["het"]]) {
+  if (!common && !random && !prediction && !prediction.subgroup && !print[["het"]]) {
     warning("Nothing selected to print.", call. = FALSE)
     return(invisible(NULL))
   }
@@ -328,7 +335,8 @@ print.metabind <- function(x,
   #
   # Resolve forward-transformation settings for selected components
   #
-  ids <- unique(c(x$common$id, x$random$id, x$predict$id))
+  ids <- unique(c(x$common$id, x$random$id, x$predict$id,
+                  x$subgroup$predict$id))
   meta <- x$overall
   #
   if (length(ids) > 0)
@@ -446,13 +454,19 @@ print.metabind <- function(x,
   #
   #
   
-  if (common || random || prediction) {
+  if (with.subgroups) {
+    pooled <- prepared$dat
+    if (backtransf)
+      pooled <- backtransf_metabind(pooled, pscale = pscale, irscale = irscale,
+                                    suffix = ".pooled")
+  }
+  #
+  if (common || random || prediction.display) {
     if (with.subgroups) {
       overall.hetstat <-
         prepared$shared.overall && prepared$shared.heterogeneity &&
         replaceNULL(overall.hetstat, TRUE)
       #
-      pooled <- prepared$dat
       subdat <- prepared$subdat
       #
       # Parent heterogeneity must not appear as subgroup heterogeneity
@@ -508,7 +522,7 @@ print.metabind <- function(x,
       dat$upper.I2[sel.c] <- NA
     }
     #
-    if (prediction && (common || random)) {
+    if (prediction.display && (common || random)) {
       sel.p <- dat$type == "Prediction interval"
       #
       dat$tau2[sel.p] <- list(NA_real_)
@@ -532,15 +546,8 @@ print.metabind <- function(x,
     #
     # Back transformation
     #
-    if (backtransf) {
+    if (backtransf)
       dat <- backtransf_metabind(dat, pscale = pscale, irscale = irscale)
-      #
-      if (with.subgroups)
-        pooled <- backtransf_metabind(pooled,
-                                      pscale = pscale,
-                                      irscale = irscale,
-                                      suffix = ".pooled")
-    }
     #
     # Results for common effect model
     #
@@ -584,7 +591,7 @@ print.metabind <- function(x,
     #
     # Prediction intervals
     #
-    if (prediction) {
+    if (prediction.display) {
       dat.p <-
         format_metabind_results(
           dat,
@@ -706,7 +713,7 @@ print.metabind <- function(x,
     }
   }
   else {
-    if (overall) {
+    if (overall && (common || random || prediction)) {
       cat("Overall results\n\n")
       pooled  %<>%
         rename_with( ~ sub("\\.pooled$", "", .x), ends_with(".pooled"))
@@ -802,6 +809,14 @@ print.metabind <- function(x,
           )
       }
       #
+      common.stat <- intersect(names(pooled.c), c("z", "t", "z|t"))
+      random.stat <- intersect(names(pooled.r), c("z", "t", "z|t"))
+      if (length(common.stat) && length(random.stat) &&
+          !identical(common.stat, random.stat)) {
+        names(pooled.c)[names(pooled.c) == common.stat] <- "z|t"
+        names(pooled.r)[names(pooled.r) == random.stat] <- "z|t"
+      }
+      #
       pooled.all <- bind_rows(pooled.c, pooled.r, pooled.p)
       #
       names.pooled <- pooled.all$text
@@ -850,7 +865,8 @@ print.metabind <- function(x,
       cat("\n")
     }
     #
-    cat("Subgroup meta-analysis results\n")
+    if (common || random || prediction.subgroup)
+      cat("Subgroup meta-analysis results\n")
     #
     if (common) {
       cat("\nCommon effect model\n")
@@ -954,7 +970,7 @@ print.metabind <- function(x,
       }
     }
     #
-    if (prediction) {
+    if (prediction.subgroup) {
       cat("\nPrediction interval\n")
       #
       j <- 0
@@ -999,7 +1015,7 @@ print.metabind <- function(x,
       #
       common,
       random,
-      prediction,
+      prediction || prediction.subgroup,
       #
       backtransf,
       print,

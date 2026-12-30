@@ -16,7 +16,7 @@
 #' @param overall A logical indicating whether overall summaries
 #'   should be printed. This argument is useful in a meta-analysis
 #'   with subgroups if summaries should only be printed on group
-#'   level.
+#'   level. If omitted, use the default from \code{\link{print.metabind}}.
 #' @param print A named list specifying which information to print; see
 #'   \code{\link{meta-formatting}}.
 #' @param digits A named list specifying digits used for displayed results; a
@@ -109,14 +109,10 @@ print.summary.metabind <- function(x,
   #
   class(x) <- "metabind"
   #
-  print(x,
+  args <- list(x,
         #
         common = common,
         random = random,
-        prediction = prediction,
-        #
-        overall = overall,
-        #
         print = print,
         digits = digits,
         #
@@ -131,8 +127,14 @@ print.summary.metabind <- function(x,
         text.tau = text.tau,
         text.I2 = text.I2,
         #
-        details.methods = details.methods,
-        ...)
+        details.methods = details.methods)
+  #
+  if (!missing(prediction))
+    args["prediction"] <- list(prediction)
+  if (!missing(overall))
+    args["overall"] <- list(overall)
+  #
+  do.call(base::print, c(args, list(...)))
   #
   invisible(NULL)
 }

@@ -1191,6 +1191,14 @@ backtransf_metabind <- function(dat, pscale = 1, irscale = 1, suffix = "") {
   dat
 }
 
+metabind_unmatched_predictions <- function(predict, counterpart) {
+  if (is.null(predict) || is.null(counterpart))
+    return(predict)
+  #
+  dplyr::anti_join(predict, counterpart, by = c("id", "interval.slot"))
+}
+
+
 prepare_metabind_subgroups <- function(x) {
   # Get rid of warning 'no visible binding for global variable'
   common <- random <- prediction <- id <- name <- NULL
@@ -1198,6 +1206,11 @@ prepare_metabind_subgroups <- function(x) {
   dat = as.data.frame(x, subgroup = FALSE, drop_all_NA = FALSE)
   #
   subdat <- as.data.frame(x, subgroup = TRUE, drop_all_NA = FALSE)
+  #
+  pooled.only <- metabind_unmatched_predictions(x$predict, x$subgroup$predict)
+  if (!is.null(pooled.only) && nrow(pooled.only))
+    subdat <- dplyr::anti_join(subdat, pooled.only,
+                               by = c("type", "id", "interval.slot"))
   #
   same.data <- x$samedata
   #
