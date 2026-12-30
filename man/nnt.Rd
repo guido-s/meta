@@ -28,6 +28,7 @@ nnt(x, ...)
   digits = gs("digits"),
   digits.prop = gs("digits.prop"),
   big.mark = gs("big.mark"),
+  details = gs("details"),
   ...
 )
 
@@ -78,6 +79,9 @@ confidence interval, see \code{print.default}.}
 proportions, see \code{print.default}.}
 
 \item{big.mark}{A character used as thousands separator.}
+
+\item{details}{A logical indicating whether to print details for a
+meta-analysis result.}
 }
 \description{
 Calculate the number needed to treat (NNT) from the estimated risk

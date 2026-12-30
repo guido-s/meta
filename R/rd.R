@@ -464,7 +464,11 @@ print.rd.meta <- function(x,
   if (common) {
     res.c <- x$common
     #
-    with.ci <- sum(!is.na(res.c$lower)) > 0 & sum(!is.na(res.c$upper)) > 0
+    for (var.i in c("lower", "upper", "lower.RD", "upper.RD"))
+      if (is.null(res.c[[var.i]]))
+        res.c[[var.i]] <- rep(NA_real_, nrow(res.c))
+    #
+    with.ci <- any(!is.na(res.c$lower) | !is.na(res.c$upper))
     #
     if (sm != "RD") {
       res.c$TE <- exp(res.c$TE)
@@ -524,17 +528,19 @@ print.rd.meta <- function(x,
     #
     if (with.ci) {
       res.c$lower <-
-        formatCI(
-          formatN(round(res.c$lower, digits), digits, big.mark = big.mark),
-          formatN(round(res.c$upper, digits), digits, big.mark = big.mark))
+        formatCI(round(res.c$lower, digits), round(res.c$upper, digits),
+                 digits = digits, big.mark = big.mark, single.limit = TRUE)
       res.c$upper <- NULL
       #
       res.c$lower.RD <-
-        formatCI(formatN(round(pscale * res.c$lower.RD, digits.prop),
-                         digits.prop, big.mark = big.mark),
-                 formatN(round(pscale * res.c$upper.RD, digits.prop),
-                         digits.prop, big.mark = big.mark))
+        formatCI(round(pscale * res.c$lower.RD, digits.prop),
+                 round(pscale * res.c$upper.RD, digits.prop),
+                 digits = digits.prop, big.mark = big.mark, single.limit = TRUE)
       res.c$upper.RD <- NULL
+      # Keep each limit next to its estimate, even for upper-only input.
+      res.c %<>%
+        relocate("lower", .after = "TE") %>%
+        relocate("lower.RD", .after = "RD")
     }
     else {
       res.c$lower <- NULL
@@ -576,7 +582,11 @@ print.rd.meta <- function(x,
   if (random) {
     res.r <- x$random
     #
-    with.ci <- sum(!is.na(res.r$lower)) > 0 & sum(!is.na(res.r$upper)) > 0
+    for (var.i in c("lower", "upper", "lower.RD", "upper.RD"))
+      if (is.null(res.r[[var.i]]))
+        res.r[[var.i]] <- rep(NA_real_, nrow(res.r))
+    #
+    with.ci <- any(!is.na(res.r$lower) | !is.na(res.r$upper))
     #
     if (sm != "RD") {
       res.r$TE <- exp(res.r$TE)
@@ -636,17 +646,18 @@ print.rd.meta <- function(x,
     #
     if (with.ci) {
       res.r$lower <-
-        formatCI(
-          formatN(round(res.r$lower, digits), digits, big.mark = big.mark),
-          formatN(round(res.r$upper, digits), digits, big.mark = big.mark))
+        formatCI(round(res.r$lower, digits), round(res.r$upper, digits),
+                 digits = digits, big.mark = big.mark, single.limit = TRUE)
       res.r$upper <- NULL
       #
       res.r$lower.RD <-
-        formatCI(formatN(round(pscale * res.r$lower.RD, digits.prop),
-                         digits.prop, big.mark = big.mark),
-                 formatN(round(pscale * res.r$upper.RD, digits.prop),
-                         digits.prop, big.mark = big.mark))
+        formatCI(round(pscale * res.r$lower.RD, digits.prop),
+                 round(pscale * res.r$upper.RD, digits.prop),
+                 digits = digits.prop, big.mark = big.mark, single.limit = TRUE)
       res.r$upper.RD <- NULL
+      res.r %<>%
+        relocate("lower", .after = "TE") %>%
+        relocate("lower.RD", .after = "RD")
     }
     else {
       res.r$lower <- NULL

@@ -85,6 +85,7 @@ formatCI <- function(lower, upper,
                      scale = 1,
                      suffix = "",
                      na.lab = FALSE,
+                     single.limit = FALSE,
                      ...) {
   
   # Change layout of CIs
@@ -179,6 +180,20 @@ formatCI <- function(lower, upper,
     res[missing.ci] <- lab.NA
   else
     res[missing.ci] <- ""
+  #
+  if (single.limit) {
+    lower.only <- !missing.lower & missing.upper
+    upper.only <- missing.lower & !missing.upper
+
+    if (any(lower.only)) {
+      res[lower.only] <-
+        paste0(">= ", trimws(rep_len(format.lower, length(res))[lower.only]))
+    }
+    if (any(upper.only)) {
+      res[upper.only] <-
+        paste0("<= ", trimws(rep_len(format.upper, length(res))[upper.only]))
+    }
+  }
   #
   res
 }

@@ -33,6 +33,8 @@
 #' @param digits.prop Minimal number of significant digits for
 #'   proportions, see \code{print.default}.
 #' @param big.mark A character used as thousands separator.
+#' @param details A logical indicating whether to print details for a
+#'   meta-analysis result.
 #' @param \dots Additional arguments (to catch deprecated arguments).
 #' 
 #' @details
@@ -353,6 +355,8 @@ nnt.meta <- function(x, p.c,
   #
   res$level.ma <- x$level.ma
   #
+  res$small.values <- small.values
+  #
   res$call <- match.call()
   res$version <- packageDescription("meta")$Version
   #
@@ -520,6 +524,7 @@ print.nnt.meta <- function(x,
                            digits = gs("digits"),
                            digits.prop = gs("digits.prop"),
                            big.mark = gs("big.mark"),
+                           details = gs("details"),
                            ...) {
   
   
@@ -541,11 +546,12 @@ print.nnt.meta <- function(x,
   #
   chknumeric(digits, min = 0, length = 1)
   chknumeric(digits.prop, min = 0, length = 1)
+  #
+  chklogical(details)
   
   
   ci.lab <- percent_label(replaceNULL(x$level.ma))
-  p.lab <- if (x$sm == "HR") "Surv.c" else "p.c"
-  
+  p.lab <- if (x$sm == "HR") "Surv.c" else "Risk.c"
   
   if (common) {
     cat(paste0("Number needed to treat (",
@@ -746,6 +752,24 @@ print.nnt.meta <- function(x,
     }
   }
   
+  if (details) {
+    cat("\nDetails:\n",
+        "- NNT calculated from ", tolower(xlab_meta(x$sm, TRUE)),
+        " (argument 'sm = \"", x$sm, "\"')\n", sep = "")
+    #
+    if (x$sm != "RD")
+      cat("- ", p.lab, ": ",
+          if (x$sm == "HR") "survival probability" else "risk",
+          " in control group\n", sep = "")
+    #
+    sv <- x[["small.values"]]
+    #
+    if (!is.null(sv))
+      cat("- ", x$sm, if (sv == "desirable") " < " else " > ",
+          if (x$sm == "RD") "0" else "1",
+          " indicates a beneficial effect of the intervention\n",
+          "  (argument 'small.values = \"", sv, "\"')\n", sep = "")
+  }
   
   invisible(NULL)
 }
@@ -792,7 +816,18 @@ print.nnt.default <- function(x,
     x$Surv.c <- formatN(round(x$Surv.c, digits.prop), digits.prop)
   
   #
-  # (4) Print results
+  # (4) Reorder columns
+  #
+  sm <- intersect(c("RD", "RR", "OR", "HR"), names(x))
+  cols <- c(sm, paste0("lower.", sm), paste0("upper.", sm),
+            "p.c", "Surv.c", "NNT", "lower.NNT", "upper.NNT")
+  #
+  x <- x[c(intersect(cols, names(x)), setdiff(names(x), cols))]
+  #
+  names(x)[names(x) == "p.c"] <- "Risk.c"
+
+  #
+  # (5) Print results
   #
   class(x) <- class(x)[class(x) != "nnt.default"]
   print(x)

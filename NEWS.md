@@ -120,6 +120,10 @@
   the session default `gs("exact.smd")` unless `exact.smd` is explicitly
   supplied.
 
+* `nnt()`: in printed results, label the control group risk 'Risk.c' and show
+  available confidence limits next to the effect estimate. For meta-analysis
+  results, use `details` to print information about the calculation.
+
 * Meta-analysis details now describe continuity corrections more accurately,
   with a dedicated line indicating their use in the Mantel-Haenszel method.
 
@@ -295,6 +299,9 @@
   control group risks and survival probabilities in their original column
   rather than adding a column `p.e`
   (pull request [#135](https://github.com/guido-s/meta/pull/135)).
+
+* `rd()`: display a single supplied confidence limit in printed results,
+  with the correct inequality when reporting a risk or benefit reduction.
 
 
 ## meta, version 9.0-0 (2026-11-13)
