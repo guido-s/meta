@@ -26,7 +26,7 @@
 #'   same length as argument \code{cid.above.null} (or \code{cid}).
 #' @param small.values A character string specifying whether small
 #'   treatment effects indicate a beneficial (\code{"desirable"}) or
-#'   harmful (\code{"undesirable"}), can be abbreviated.
+#'   harmful (\code{"undesirable"}) effect, can be abbreviated.
 #' @param big.mark A character used as thousands separator.
 #' @param details.methods A logical specifying whether details on
 #'   statistical methods should be printed.
@@ -40,7 +40,7 @@
 #' 
 #' Clinically important benefit or harm can be defined using either argument
 #' \code{cid} or \code{cid.below.null} and \code{cid.above.null}.
-#' Input for the later arguments will be ignored if argument \code{cid} was
+#' Input for the latter arguments will be ignored if argument \code{cid} was
 #' specified. In this case, the values of \code{cid.below.null} and
 #' \code{cid.above.null} will be equal to
 #' \itemize{

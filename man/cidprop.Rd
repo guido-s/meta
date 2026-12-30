@@ -56,7 +56,7 @@ same length as argument \code{cid.above.null} (or \code{cid}).}
 
 \item{small.values}{A character string specifying whether small
 treatment effects indicate a beneficial (\code{"desirable"}) or
-harmful (\code{"undesirable"}), can be abbreviated.}
+harmful (\code{"undesirable"}) effect, can be abbreviated.}
 
 \item{\dots}{Additional arguments. The print method accepts formatting
 settings described in \code{\link{meta-formatting}}; otherwise ignored.}
@@ -93,7 +93,7 @@ the meta-analysis (Siemens et al., 2025).
 
 Clinically important benefit or harm can be defined using either argument
 \code{cid} or \code{cid.below.null} and \code{cid.above.null}.
-Input for the later arguments will be ignored if argument \code{cid} was
+Input for the latter arguments will be ignored if argument \code{cid} was
 specified. In this case, the values of \code{cid.below.null} and
 \code{cid.above.null} will be equal to
 \itemize{

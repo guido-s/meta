@@ -64,7 +64,7 @@ same length as argument \code{cid.above.null} (or \code{cid}).}
 
 \item{small.values}{A character string specifying whether small
 treatment effects indicate a beneficial (\code{"desirable"}) or
-harmful (\code{"undesirable"}), can be abbreviated.}
+harmful (\code{"undesirable"}) effect. The value can be abbreviated.}
 
 \item{fill.cid.below.null}{Background colour(s) for CID areas below null
 effect.}
@@ -140,12 +140,12 @@ been provided by the user.
 
 R packages \bold{ggpubr} and \bold{gridExtra} must be installed in order to
 add a legend to the plot with the CIDs, expected proportions of clinically
-benefit or harm, and the area colours (due to using R functions
+important benefit or harm, and the area colours (due to using R functions
 \code{ggarrange} and \code{tableGrob}). The data and colours shown in the
 legend are stored in the attribute 'data.cid' of the returned ggplot object
 (see Examples).
 
-UTF-8 code for the less than or equal and greater than or equal signs are
+UTF-8 codes for the less than or equal and greater than or equal signs are
 used in the legend. Accordingly, graphic devices with full UTF-8 support are
 required to save graphics, for example, \code{\link[grDevices]{cairo_pdf}}
 instead of \code{\link[grDevices]{pdf}} from R package \bold{grDevices}.

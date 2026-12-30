@@ -1,11 +1,11 @@
-#' Produce traffic light plot of risk of bias assessment
+#' Produce a traffic light plot of risk of bias assessment
 #' 
 #' @description
-#' Produce traffic light plot of risk of bias assessment
+#' Produce a traffic light plot of risk of bias assessment
 #' 
 #' @param object An object of class \code{rob}.
 #' @param colour Specify colour scheme for the traffic light plot; see
-#'   \code{\link[robvis]{rob_summary}}.
+#'   \code{\link[robvis]{rob_traffic_light}}.
 #' @param psize Size of the traffic lights.
 #' @param quiet A logical to suppress the display of the traffic light
 #'   plot.

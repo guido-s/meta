@@ -19,7 +19,7 @@
 #'   the plot.
 #' @param pch The plotting symbol used for individual studies.
 #' @param text A character vector specifying the text to be used
-#'   instead of plotting symbol.
+#'   instead of plotting symbols.
 #' @param cex The magnification to be used for plotting symbol.
 #' @param col A vector with colour of plotting symbols.
 #' @param level The confidence level utilised in the plot.

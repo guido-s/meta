@@ -236,7 +236,7 @@ Cochrane Intervention review.
 Cochrane intervention reviews are based on the comparison of two
 interventions. Each Cochrane intervention review can have a
 variable number of comparisons. For each comparison, a variable
-number of outcomes can be define. For each outcome, a separate
+number of outcomes can be defined. For each outcome, a separate
 meta-analysis is conducted. Review Manager 5 (RevMan 5) was the
 software used for preparing and maintaining Cochrane Reviews.
 
@@ -246,7 +246,7 @@ functions \code{\link{metabin}}, \code{\link{metacont}}, and
 \code{\link{metagen}} are called - depending on the definition of
 the outcome in RevMan 5.
 
-Information on the risk of bias RoB) assessment can be provided
+Information on the risk of bias (RoB) assessment can be provided
 with arguments \code{tool}, \code{categories}, \code{col} and
 \code{symbols}. This is not useful if an overall RoB assessment has
 been done. In this case use \code{\link{rob}} to add the full

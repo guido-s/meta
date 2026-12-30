@@ -1,7 +1,7 @@
-#' Produce weighted bar plot of risk of bias assessment
+#' Produce a weighted bar plot of risk of bias assessment
 #' 
 #' @description
-#' Produce weighted bar plot of risk of bias assessment
+#' Produce a weighted bar plot of risk of bias assessment
 #' 
 #' @param height An object of class \code{rob}.
 #' @param overall A logical indicating whether to include a bar for

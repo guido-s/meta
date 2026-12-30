@@ -263,7 +263,7 @@
 #' Hartung, 2003; Wiksten et al., 2016). In such cases, an \emph{ad
 #' hoc} variance correction has been proposed by utilising the
 #' variance estimate from the classic random effects model with the
-#' Hartung-Knapp method (Knapp and Hartung, 2003; IQWiQ, 2022). An
+#' Hartung-Knapp method (Knapp and Hartung, 2003; IQWiG, 2022). An
 #' alternative \emph{ad hoc} approach is to use the confidence
 #' interval of the classic common or random effects meta-analysis if
 #' it is wider than the interval from the Hartung-Knapp method
@@ -484,7 +484,7 @@
 #' \code{\link{Pagliaro1992}} \tab Prevention of first bleeding in cirrhosis \cr
 #' \code{\link{amlodipine}} \tab Amlodipine for work capacity \cr
 #' \code{\link{caffeine}} \tab Caffeine for daytime drowsiness (Cochrane Practice review) \cr
-#' \code{\link{cisapride}} \tab Cisapride in non-ulcer dispepsia \cr
+#' \code{\link{cisapride}} \tab Cisapride in non-ulcer dyspepsia \cr
 #' \code{\link{lungcancer}} \tab Smoking example \cr
 #' \code{\link{smoking}} \tab Smoking example \cr
 #' \code{\link{woodyplants}} \tab Elevated CO$_2$ and total biomass of woody plants

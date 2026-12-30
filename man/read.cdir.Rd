@@ -101,8 +101,8 @@ The data frame 'data' contains the following variables:
 \item{random}{A logical indicating whether random effects
   meta-analysis has been used in respective meta-analysis (see
   details).}
-\item{prediction}{A logical indicating whether prediction interval should
-  been shown.}
+\item{prediction}{A logical indicating whether the prediction interval
+  should be shown.}
 \item{title}{Title of Cochrane review.}
 \item{complab}{Comparison label.}
 \item{outclab}{Outcome label.}
@@ -119,7 +119,7 @@ The data frame 'rob' contains the following variables:
   1, 2, \dots}
 }
 \description{
-Reads Cochrane data package of a Cochrane intervention
+Reads the Cochrane data package of a Cochrane intervention
 review and creates a data frame from it.
 }
 \details{

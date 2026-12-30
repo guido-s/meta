@@ -3,7 +3,7 @@
 \docType{data}
 \name{cisapride}
 \alias{cisapride}
-\title{Cisapride in Non-Ulcer Dispepsia}
+\title{Cisapride in Non-Ulcer Dyspepsia}
 \format{
 A data frame with the following columns:
 \tabular{rl}{
@@ -24,7 +24,7 @@ trials with binary outcome.
 \bold{20}, 3875--89
 }
 \description{
-Meta-analysis on cisapride in non-ulcer dispepsia.
+Meta-analysis on cisapride in non-ulcer dyspepsia.
 
 This meta-analysis is used as a data example in Hartung and Knapp
 (2001).

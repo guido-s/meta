@@ -35,7 +35,7 @@ List elements \code{TE}, \code{TE.common}, \code{TE.random}, etc.,
 contain transformed values, e.g., log odds ratios, log risk ratios
 or log vaccine ratios.  In printouts and plots transformed values
 are back transformed if argument \code{backtransf = TRUE}
-(default), with exception of the arcsine difference where no
+(default), with the exception of the arcsine difference where no
 back-transformation exists. Auxiliary function
 \code{\link{logVR2VE}} is used to back-transform log vaccine ratios
 to vaccine efficacy or effectiveness while \code{\link[base]{exp}}

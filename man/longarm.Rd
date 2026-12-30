@@ -108,7 +108,7 @@ functions are \code{\link{metabin}}, \code{\link{metacont}} and
 \code{\link{metainc}}. Accordingly, a meta-analysis object created
 with one of these functions can be provided as argument
 \code{treat1}. It is also possible to use the longarm function with
-an R objected created with \code{\link{pairwise}}.
+an R object created with \code{\link{pairwise}}.
 
 Otherwise, arguments \code{treat1} and \code{treat2} are mandatory
 to identify the individual treatments and, depending on the
@@ -117,7 +117,7 @@ outcome, the following additional arguments are mandatory:
 \itemize{
 \item event1, n1, event2, n2 (binary outcome);
 \item n1, mean1, sd1, n2, mean2, sd2 (continuous outcome);
-\item time1, n1, time2, n2 (count outcome).
+\item event1, time1, event2, time2 (count outcome).
 }
 
 Argument \code{studlab} must be provided if several pairwise
@@ -144,7 +144,7 @@ from the data set. Duplicated rows can occur, for example, in a
 three-arm study comparing treatments A and B with placebo. In this
 situation, the placebo arm will be returned twice in the data set
 in long arm-based format if \code{keep.duplicated = TRUE}. By
-default, duplicated rows with not be kept in the data set.
+default, duplicated rows will not be kept in the data set.
 }
 \note{
 R function \code{\link[metafor]{to.long}} from R package

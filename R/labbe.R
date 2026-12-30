@@ -27,7 +27,7 @@
 #'   the plot.
 #' @param pch The plotting symbol used for individual studies.
 #' @param text A character vector specifying the text to be used
-#'   instead of plotting symbol.
+#'   instead of plotting symbols.
 #' @param cex The magnification to be used for plotting symbol.
 #' @param col A vector with colour of plotting symbols.
 #' @param bg A vector with background colour of plotting symbols (only
@@ -41,8 +41,8 @@
 #' @param lty.random Line type(s) for random effects estimate(s).
 #' @param col.common Colour of line(s) for common effect estimate(s).
 #' @param col.random Colour of line(s) for random effects estimate(s).
-#' @param nulleffect A logical indicating whether line for null effect
-#'   should be added to the plot..
+#' @param nulleffect A logical indicating whether a line for the null
+#'   effect should be added to the plot.
 #' @param lwd.nulleffect Width of line for null effect.
 #' @param col.nulleffect Colour of line for null effect.
 #' @param sm A character string indicating underlying summary measure,
@@ -77,7 +77,7 @@
 #' A L'Abbé plot is a scatter plot with the risk in the control group
 #' on the x-axis and the risk in the experimental group on the y-axis
 #' (L'Abbé et al., 1987). It can be used to evaluate heterogeneity in
-#' meta-analysis. Furthermore, this plot can aid to choose a summary
+#' meta-analysis. Furthermore, this plot can help you choose a summary
 #' measure (odds ratio, risk ratio, risk difference) that will result
 #' in more consistent results (Jiménez et al., 1997; Deeks, 2002).
 #' 

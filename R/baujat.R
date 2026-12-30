@@ -47,7 +47,7 @@
 #' \code{Q} of the meta-analysis object \code{x}) is plotted. On the
 #' y-axis the standardised difference of the overall treatment effect
 #' with and without each study is plotted; this quantity describes the
-#' influence of each study on the overal treatment effect.
+#' influence of each study on the overall treatment effect.
 #' 
 #' Information from object \code{x} is utilised if argument
 #' \code{pooled} is missing. A common effect model is assumed

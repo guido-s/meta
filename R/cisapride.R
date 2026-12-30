@@ -1,7 +1,7 @@
-#' Cisapride in Non-Ulcer Dispepsia
+#' Cisapride in Non-Ulcer Dyspepsia
 #' 
 #' @description
-#' Meta-analysis on cisapride in non-ulcer dispepsia.
+#' Meta-analysis on cisapride in non-ulcer dyspepsia.
 #' 
 #' This meta-analysis is used as a data example in Hartung and Knapp
 #' (2001).

@@ -67,11 +67,11 @@ plot asymmetry.}
 see \code{print.default}.}
 
 \item{digits.stat}{Minimal number of significant digits for z- or
-t-value of test for test of funnel plot asymmetry, see
+t-value of the test for funnel plot asymmetry, see
 \code{print.default}.}
 
 \item{digits.pval}{Minimal number of significant digits for p-value
-of test for test of funnel plot asymmetry, see
+of the test for funnel plot asymmetry, see
 \code{print.default}.}
 
 \item{digits.se}{Minimal number of significant digits for standard
@@ -109,7 +109,7 @@ components if a test for funnel plot asymmetry is conducted:
 \item{df}{The degrees of freedom of the test statistic in
   the case that it follows a t distribution.}
 \item{pval}{The p-value for the test.}
-\item{estimate}{Estimates used to calculate test statisic.}
+\item{estimate}{Estimates used to calculate test statistic.}
 \item{method}{A character string indicating what type of test was
   used.}
 \item{title}{Title of Cochrane review.}
