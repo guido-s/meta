@@ -128,10 +128,6 @@
 
 ### Bug fixes
 
-* `nnt()`: round control group probabilities in printouts instead of adding a
-  column `p.e`, and use the correct sign and side for a single confidence limit
-  if argument `small.values = "undesirable"`.
-
 * `metabias()`: correct the weights for the Macaskill test to implement the
   documented FPV method rather than inverse-variance weighting (FIV method).
   The test is now restricted to `metabin()` and `metaprop()` objects and no
@@ -293,6 +289,12 @@
   reporting a within-threshold proportion of 1.
 
 * `nnt()`: handle infinite odds ratios.
+
+  When only one confidence limit is supplied and `small.values = "undesirable"`,
+  reverse its sign and move it to the opposite side. In printed results, round
+  control group risks and survival probabilities in their original column
+  rather than adding a column `p.e`
+  (pull request [#135](https://github.com/guido-s/meta/pull/135)).
 
 
 ## meta, version 9.0-0 (2026-11-13)
