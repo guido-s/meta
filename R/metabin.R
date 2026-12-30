@@ -148,8 +148,7 @@
 #'   printouts and plots. If TRUE (default), results will be presented
 #'   as odds ratios and risk ratios; otherwise log odds ratios and log
 #'   risk ratios will be shown.
-#' @param pscale A numeric defining a scaling factor for printing of
-#'   risk differences.
+#' @param pscale A finite numeric scaling factor for printing risk differences.
 #' @param text.common A character string used in printouts and forest
 #'   plot to label the pooled common effect estimate.
 #' @param text.random A character string used in printouts and forest
@@ -943,13 +942,6 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
   #
   chklogical(MH.exact)
   chklogical(Q.Cochrane)
-  if (Q.Cochrane & (method != "MH" | method.tau != "DL")) {
-    warning("Argument 'Q.Cochrane' only considered for ",
-            "Mantel-Haenszel method in combination with ",
-            "DerSimonian-Laird estimator.",
-            call. = FALSE)
-    Q.Cochrane <- FALSE
-  }
   #
   if (length(model.glmm) == 0)
     model.glmm <- gs("model.glmm")
@@ -957,15 +949,8 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
   #
   chklogical(print.CMH)
   #
-  if (sm == "ASD") {
+  if (sm == "ASD")
     method <- "Inverse"
-    if (!missing.Q.Cochrane && Q.Cochrane)
-      warning("Argument 'Q.Cochrane' only considered for ",
-              "Mantel-Haenszel method in combination with ",
-              "DerSimonian-Laird estimator.",
-              call. = FALSE)
-    Q.Cochrane <- FALSE
-  }
   #
   # Check for deprecated arguments in '...'
   #
@@ -1828,6 +1813,8 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
   # Set NaN to NA
   #
   TE[is.nan(TE)] <- NA
+  #
+  include.ma <- !exclude & is_estimable(list(TE = TE, seTE = seTE))
   
   
   #
@@ -1836,16 +1823,12 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
   #
   #
 
-  three.level <- FALSE
-  sel.ni <- !is.infinite(TE) & !is.infinite(seTE)
+  # Fit a three-level model only if a cluster has multiple usable estimates
   #
-  # Only conduct three-level meta-analysis if variable 'cluster'
-  # contains duplicate values after removing inestimable study
-  # results standard errors
-  #
-  if (with.cluster &&
-      length(unique(cluster[sel.ni])) != length(cluster[sel.ni]))
-    three.level <- TRUE
+  if (with.cluster)
+    three.level <- anyDuplicated(cluster[include.ma]) > 0L
+  else
+    three.level <- FALSE
   #
   if (three.level) {
     chkmlm(method.tau, missing.method.tau, method.predict,
@@ -1853,6 +1836,8 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
     #
     common <- FALSE
     method <- "Inverse"
+    Q.Cochrane <- FALSE
+    #
     is.glmm <- FALSE
     is.lrp <- FALSE
     #
@@ -1966,6 +1951,12 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
       }
     }
   }
+  #
+  if (!is.null(tau.preset))
+    chknumeric_strict(tau.preset, min = 0, length = 1)
+  #
+  if (!is.null(TE.tau))
+    chknumeric_strict(TE.tau, length = 1)
 
 
   #
@@ -2144,6 +2135,25 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
     w.common[is.na(w.common)] <- 0
   }
   #
+  if (Q.Cochrane && (method != "MH" || method.tau != "DL")) {
+    if (!missing.Q.Cochrane)
+      warning("Argument 'Q.Cochrane' only considered for ",
+              "Mantel-Haenszel method in combination with ",
+              "DerSimonian-Laird estimator.",
+              call. = FALSE)
+    #
+    Q.Cochrane <- FALSE
+  }
+  #
+  if (Q.Cochrane) {
+    if (is.finite(TE.common))
+      TE.tau.calc <- TE.common
+    else
+      TE.tau.calc <- NULL
+  }
+  else
+    TE.tau.calc <- TE.tau
+  #
   m <- metagen(TE, seTE, studlab,
                exclude = if (missing.exclude) NULL else exclude,
                cluster = cluster, rho = rho,
@@ -2164,7 +2174,7 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
                method.tau.ci = if (is.glmm | is.lrp) "" else method.tau.ci,
                level.hetstat = level.hetstat,
                tau.preset = tau.preset,
-               TE.tau = if (Q.Cochrane) TE.common else TE.tau,
+               TE.tau = TE.tau.calc,
                tau.common = FALSE,
                detail.tau = detail.tau,
                #
@@ -2213,9 +2223,11 @@ metabin <- function(event.e, n.e, event.c, n.c, studlab,
   # Estimate common tau-squared across subgroups
   #
   if (by & tau.common & !(is.glmm | is.lrp))
-    hcc <- hetcalc(TE, seTE, method.tau, m$method.tau.ci,
-                   if (Q.Cochrane & method == "MH") TE.common else TE.tau,
-                   method.I2, level.hetstat, subgroup, control)
+    hcc <- hetcalc(TE[include.ma], seTE[include.ma],
+                   method.tau, m$method.tau.ci, TE.tau.calc,
+                   method.I2, level.hetstat,
+                   subgroup[include.ma], control,
+                   cluster = cluster[include.ma], rho = rho)
 
 
   #

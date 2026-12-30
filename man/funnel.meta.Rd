@@ -56,7 +56,7 @@ setvals(x, vals = seq_along(unique(x)))
 \arguments{
 \item{x}{An object of class \code{meta}.}
 
-\item{type}{A character string indicating type of funnel plot. Either
+\item{type}{A character string indicating the type of funnel plot. Either
 \code{"standard"} or \code{"contour"}, can be abbreviated.}
 
 \item{xlim}{The x limits (min, max) of the plot. If
@@ -85,7 +85,7 @@ including scaling by \code{pscale} or \code{irscale}.}
 \item{pch}{The plotting symbol(s) used for individual studies.}
 
 \item{text}{A character vector specifying the text to be used
-instead of plotting symbol.}
+instead of plotting symbols.}
 
 \item{cex}{The magnification to be used for plotting symbols.}
 
@@ -123,11 +123,11 @@ are to be used. Either \code{"se"}, \code{"invvar"},
 \code{"ess"}.}
 
 \item{contour.levels}{A numeric vector specifying contour levels to
-produce contour-enhanced funnel plot.}
+produce a contour-enhanced funnel plot.}
 
 \item{col.contour}{Colour of contours.}
 
-\item{ref}{Reference value (null effect) used to produce
+\item{ref}{Reference value (null effect) used to produce a
 contour-enhanced funnel plot.}
 
 \item{level}{The confidence level utilised in the plot. For the
@@ -165,12 +165,12 @@ log odds ratios are shown if \code{backtransf = TRUE}. For transformed
 proportions, rates, means, and correlations, plots retain the
 transformed coordinates and show back-transformed x-axis tick labels.}
 
-\item{pscale}{A numeric scaling factor for x-axis tick labels and the
+\item{pscale}{A finite numeric scaling factor for x-axis tick labels and the
 default axis label when \code{backtransf = TRUE}. Used for proportions
 and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
 \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
 
-\item{irscale}{A numeric scaling factor for x-axis tick labels and the
+\item{irscale}{A finite numeric scaling factor for x-axis tick labels and the
 default axis label when \code{backtransf = TRUE}. Used for incidence
 rates and incidence rate differences, i.e., \code{sm = "IR"},
 \code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
@@ -203,7 +203,7 @@ confidence limits are drawn around the common effect estimate (if
 
 In the funnel plot, the standard error of the treatment estimates
 is plotted on the y-axis by default (\code{yaxis = "se"}) which is
-likely to be the best choice (Sterne & Egger, 2001). Only exception
+likely to be the best choice (Sterne & Egger, 2001). The only exception
 is meta-analysis of diagnostic test accuracy studies (Deeks et al.,
 2005) where the inverse of the square root of the \emph{effective
 study size} is used (\code{yaxis = "ess"}). Other possible choices

@@ -46,12 +46,13 @@
 #' @param lty.sign Line type for significant values.
 #' @param lwd.sign Line width for significant values.
 #' @param col.sign Line colour for significant values.
-#' @param alpha Horizonal lines are printed for the specified alpha
+#' @param alpha Horizontal lines are printed for the specified alpha
 #'   values.
-#' @param lty.alpha Line type of horizonal lines for alpha values.
-#' @param lwd.alpha Line width of horizonal lines for alpha values.
-#' @param col.alpha Colour of horizonal lines for alpha values.
-#' @param cex.alpha The magnification for the text of the alpha
+#' @param lty.alpha Line type of horizontal lines for alpha values.
+#' @param lwd.alpha Line width of horizontal lines for alpha values.
+#' @param col.alpha Colour of horizontal lines for alpha values.
+#' @param cex.alpha Text magnification for labels on the horizontal lines
+#'   for alpha values.
 #' @param col.null.effect Colour of vertical line indicating null
 #'   effect.
 #' @param legend A logical indicating whether a legend should be
@@ -90,11 +91,11 @@
 #'   log odds ratios are shown if \code{backtransf = TRUE}. For transformed
 #'   proportions, rates, means, and correlations, plots retain the
 #'   transformed coordinates and show back-transformed x-axis tick labels.
-#' @param pscale A numeric scaling factor for x-axis tick labels and the
+#' @param pscale A finite numeric scaling factor for x-axis tick labels and the
 #'   default axis label when \code{backtransf = TRUE}. Used for proportions
 #'   and risk differences, i.e., \code{sm = "PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
-#' @param irscale A numeric scaling factor for x-axis tick labels and the
+#' @param irscale A finite numeric scaling factor for x-axis tick labels and the
 #'   default axis label when \code{backtransf = TRUE}. Used for incidence
 #'   rates and incidence rate differences, i.e., \code{sm = "IR"},
 #'   \code{"IRLN"}, \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.
@@ -117,9 +118,9 @@
 #' statistics) for individual studies as well as meta-analysis
 #' estimates, is drawn in the active graphics window. Furthermore, a
 #' prediction region for a single future study is shown as a shaded
-#' area. In contrast to a forest plot, a drapery plot does not provide
-#' information for a single confidence level however for any
-#' confidence level.
+#' area. Unlike a forest plot, which shows intervals at a single
+#' confidence level, a drapery plot lets readers read off intervals at
+#' any confidence level.
 #'
 #' Argument \code{type} can be used to either show p-value functions
 #' (Birnbaum, 1961) or a scaled version (Infanger, 2019) with test

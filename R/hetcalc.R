@@ -4,66 +4,42 @@ hetcalc <- function(TE, seTE,
                     subgroup, control,
                     cluster = NULL, rho = 0) {
   
-  Ccalc <- function(x) {
-    res <- (sum(x, na.rm = TRUE) -
-            sum(x^2, na.rm = TRUE) /
-            sum(x, na.rm = TRUE))
-    #
-    res
-  }
-  
   tau.common <- !missing(subgroup)
   #
-  sel.noInf <- !is.infinite(TE) & !is.infinite(seTE)
-  TE <- TE[sel.noInf]
-  seTE <- seTE[sel.noInf]
-  if (!is.null(cluster))
-    cluster <- cluster[sel.noInf]
-  if (tau.common)
-    subgroup <- subgroup[sel.noInf]
+  noHet <- length(TE) < 2L
+  allNA <- length(TE) == 0L
   #
-  sel.noNA <- !(is.na(TE) | is.na(seTE))
-  TE <- TE[sel.noNA]
-  seTE <- seTE[sel.noNA]
-  if (!is.null(cluster))
-    cluster <- cluster[sel.noNA]
-  if (tau.common)
-    subgroup <- subgroup[sel.noNA]
+  # Fit a three-level model only if a cluster has multiple usable estimates
   #
-  noHet <- all(!sel.noNA) || sum(sel.noNA) < 2
-  allNA <- all(!sel.noNA)
+  three.level <- !is.null(cluster) && anyDuplicated(cluster) > 0L
   #
-  three.level <- FALSE
-  #
-  # Only conduct three-level meta-analysis if variable 'cluster'
-  # contains duplicate values after removing inestimable study
-  # results standard errors
-  #
-  if (!is.null(cluster) &&
-      length(unique(cluster)) != length(cluster))
-    three.level <- TRUE
+  if (!three.level && method.tau.ci == "PL") {
+    if (method.tau == "DL")
+      method.tau.ci <- "J"
+    else
+      method.tau.ci <- "QP"
+  }
   
   
   #
   # Meta-analysis without subgroups
   #
-  if (!(is.null(TE.tau)) & method.tau == "DL") {
+  if (!noHet && method.tau == "DL" && isTRUE(is.finite(TE.tau))) {
     #
     # Mantel-Haenszel estimator to calculate Q and tau (like RevMan 5)
     #
     w.common <- 1 / seTE^2
-    w.common[is.na(w.common)] <- 0
     #
-    Q <- sum(w.common * (TE - TE.tau)^2, na.rm = TRUE)
-    df.Q <- sum(!is.na(seTE)) - 1
+    Q <- sum(w.common * (TE - TE.tau)^2)
+    df.Q <- length(seTE) - 1
     pval.Q <- pvalQ(Q, df.Q)
     #
-    if (df.Q == 0)
-      tau2 <- NA
-    else if (round(Q, digits = 18) <= df.Q)
+    if (round(Q, digits = 18) <= df.Q)
       tau2 <- 0
-    else
-      tau2 <- (Q - df.Q) / Ccalc(w.common)
+    else {
+      tau2 <- (Q - df.Q) /
+        (sum(w.common) - sum(w.common^2) / sum(w.common))
+    }
     #
     se.tau2 <- lower.tau2 <- upper.tau2 <- NA
     tau <- sqrt(tau2)
@@ -137,20 +113,22 @@ hetcalc <- function(TE, seTE,
       #
       # Confidence interval for overall meta-analysis
       #
-      if (method.tau.ci == "BJ")
+      if (method.tau.ci == "BJ") {
         ci0 <-
           confint.rma.uni(
             runNN(rma.uni,
                   list(yi = TE, sei = seTE, weights = 1 / seTE^2,
                        method = "GENQ", control = control)),
             level = 100 * level)
-      else if (method.tau.ci == "J")
+      }
+      else if (method.tau.ci == "J") {
         ci0 <-
           confint.rma.uni(
             runNN(rma.uni,
                   list(yi = TE, sei = seTE, weights = 1 / seTE,
                        method = "GENQ", control = control)),
             level = 100 * level)
+      }
       else if (method.tau.ci == "QP")
         ci0 <- confint.rma.uni(mf0, level = 100 * level)
       else if (method.tau.ci == "PL")
@@ -183,7 +161,19 @@ hetcalc <- function(TE, seTE,
   #
   useFE <- FALSE
   #
-  if (tau.common) {
+  method.tau.ci.resid <- ""
+  #
+  if (tau.common && noHet) {
+    tau2.resid <- se.tau2.resid <- tau.resid <- NA_real_
+    if (allNA)
+      Q.resid <- NA_real_
+    else
+      Q.resid <- 0
+    df.Q.resid <- 0
+    pval.Q.resid <- NA_real_
+    H.resid <- I2.resid <- list(TE = NA_real_, lower = NA_real_, upper = NA_real_)
+  }
+  else if (tau.common) {
     if (is.numeric(subgroup))
       subgroup <- as.factor(subgroup)
     #
@@ -212,8 +202,8 @@ hetcalc <- function(TE, seTE,
                          mods = as.call(~ subgroup), control = control,
                          data = data.frame(TE, seTE, subgroup)))
           }
-          else
-            stop(mf1)
+        else
+          stop(mf1)
       }
       #
       tau2.resid <- mf1$tau2
@@ -263,8 +253,8 @@ hetcalc <- function(TE, seTE,
                          data = data.frame(TE, seTE, subgroup, cluster, idx)),
                     warn = FALSE)
           }
-          else
-            stop(mf1)
+        else
+          stop(mf1)
       }
       #
       tau2.resid <- mf1$sigma2
@@ -286,39 +276,59 @@ hetcalc <- function(TE, seTE,
       I2.resid <- list(TE = replaceNULL(mf1$I2) / 100, lower = NA, upper = NA)
     }
     #
-    if (df.Q < 2 || useFE)
-      method.tau.ci <- ""
-    else if (three.level & method.tau.ci != "")
-      method.tau.ci <- "PL"
+    if (df.Q.resid >= 1 && !useFE)
+      method.tau.ci.resid <- method.tau.ci
     #
     # Confidence interval for residual heterogeneity
     #
-    if (method.tau.ci == "BJ")
-      ci1 <-
-        confint.rma.uni(
-          runNN(rma.uni,
-                list(yi = TE, sei = seTE, weights = 1 / seTE^2,
-                     method = "GENQ",
-                     mods = as.call(~ subgroup), control = control,
-                     data = data.frame(TE, seTE, subgroup))),
-          level = 100 * level)
-    else if (method.tau.ci == "J")
-      ci1 <-
-        confint.rma.uni(
-          runNN(rma.uni,
-                list(yi = TE, sei = seTE, weights = 1 / seTE,
-                     method = "GENQ",
-                     mods = as.call(~ subgroup), control = control,
-                     data = data.frame(TE, seTE, subgroup))),
-          level = 100 * level)
-    else if (method.tau.ci == "QP")
+    if (method.tau.ci.resid == "BJ") {
+      if (length(unique(subgroup)) == 1) {
+        ci1 <-
+          confint.rma.uni(
+            runNN(rma.uni,
+                  list(yi = TE, sei = seTE, weights = 1 / seTE^2,
+                       method = "GENQ", control = control)),
+            level = 100 * level)
+      }
+      else {
+        ci1 <-
+          confint.rma.uni(
+            runNN(rma.uni,
+                  list(yi = TE, sei = seTE, weights = 1 / seTE^2,
+                       method = "GENQ",
+                       mods = as.call(~ subgroup), control = control,
+                       data = data.frame(TE, seTE, subgroup))),
+            level = 100 * level)
+      }
+    }
+    else if (method.tau.ci.resid == "J") {
+      if (length(unique(subgroup)) == 1) {
+        ci1 <-
+          confint.rma.uni(
+            runNN(rma.uni,
+                  list(yi = TE, sei = seTE, weights = 1 / seTE,
+                       method = "GENQ", control = control)),
+            level = 100 * level)
+      }
+      else {
+        ci1 <-
+          confint.rma.uni(
+            runNN(rma.uni,
+                  list(yi = TE, sei = seTE, weights = 1 / seTE,
+                       method = "GENQ",
+                       mods = as.call(~ subgroup), control = control,
+                       data = data.frame(TE, seTE, subgroup))),
+            level = 100 * level)
+      }
+    }
+    else if (method.tau.ci.resid == "QP")
       ci1 <- confint.rma.uni(mf1, level = 100 * level)
-    else if (method.tau.ci == "PL")
+    else if (method.tau.ci.resid == "PL")
       ci1 <- confint.rma.mv(mf1, level = 100 * level)
     #
     # No confidence interval for H and I2 for three-level model
     #
-    if (method.tau.ci %in% c("BJ", "J", "QP")) {
+    if (method.I2 == "tau2" && method.tau.ci.resid %in% c("BJ", "J", "QP")) {
       H.resid$lower <- sqrt(ci1$random["H^2", "ci.lb"])
       H.resid$upper <- sqrt(ci1$random["H^2", "ci.ub"])
       #
@@ -374,8 +384,10 @@ hetcalc <- function(TE, seTE,
   #
   # Confidence interval for tau2.resid and tau.resid
   #
+  sign.lower.tau.resid <- sign.upper.tau.resid <- ""
+  #
   if (tau.common) {
-    if (method.tau.ci %in% c("QP", "BJ", "J")) {
+    if (method.tau.ci.resid %in% c("QP", "BJ", "J")) {
       lower.tau2.resid <- ci1$random["tau^2", "ci.lb"]
       upper.tau2.resid <- ci1$random["tau^2", "ci.ub"]
       #
@@ -385,13 +397,16 @@ hetcalc <- function(TE, seTE,
       sign.lower.tau.resid <- ci1$lb.sign
       sign.upper.tau.resid <- ci1$ub.sign
     }
-    else if (method.tau.ci == "PL") {
-      if (any(names(ci0) == "random")) {      
-        lower.tau2.resid <- c(NA, ci0$random["sigma^2.2", "ci.lb"])
-        upper.tau2.resid <- c(NA, ci0$random["sigma^2.2", "ci.ub"])
+    else if (method.tau.ci.resid == "PL") {
+      if (any(names(ci1) == "random")) {
+        lower.tau2.resid <- c(NA, ci1$random["sigma^2.2", "ci.lb"])
+        upper.tau2.resid <- c(NA, ci1$random["sigma^2.2", "ci.ub"])
         #
-        lower.tau.resid <- c(NA, ci0$random["sigma.2", "ci.lb"])
-        upper.tau.resid <- c(NA, ci0$random["sigma.2", "ci.ub"])
+        lower.tau.resid <- c(NA, ci1$random["sigma.2", "ci.lb"])
+        upper.tau.resid <- c(NA, ci1$random["sigma.2", "ci.ub"])
+        #
+        sign.lower.tau.resid <- c("", ci1$lb.sign)
+        sign.upper.tau.resid <- c("", ci1$ub.sign)
       }
       else {
         lower.tau2.resid <- c(ci1[[1]]$random["sigma^2.1", "ci.lb"],
@@ -403,6 +418,9 @@ hetcalc <- function(TE, seTE,
                              ci1[[2]]$random["sigma.2", "ci.lb"])
         upper.tau.resid <- c(ci1[[1]]$random["sigma.1", "ci.ub"],
                              ci1[[2]]$random["sigma.2", "ci.ub"])
+        #
+        sign.lower.tau.resid <- c(ci1[[1]]$lb.sign, ci1[[2]]$lb.sign)
+        sign.upper.tau.resid <- c(ci1[[1]]$ub.sign, ci1[[2]]$ub.sign)
       }
     }
     else {
@@ -447,6 +465,10 @@ hetcalc <- function(TE, seTE,
               tau.resid = if (tau.common) tau.resid else NA,
               lower.tau.resid = if (tau.common) lower.tau.resid else NA,
               upper.tau.resid = if (tau.common) upper.tau.resid else NA,
+              sign.lower.tau.resid =
+                if (tau.common) sign.lower.tau.resid else "",
+              sign.upper.tau.resid =
+                if (tau.common) sign.upper.tau.resid else "",
               #
               Q.resid = if (tau.common) Q.resid else NA,
               df.Q.resid = if (tau.common) df.Q.resid else NA,
@@ -459,7 +481,7 @@ hetcalc <- function(TE, seTE,
               I2.resid = if (tau.common) I2.resid$TE else NA,
               lower.I2.resid = if (tau.common) I2.resid$lower else NA,
               upper.I2.resid = if (tau.common) I2.resid$upper else NA
-              )
+  )
   #
   res
 }

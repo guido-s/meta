@@ -275,8 +275,7 @@ printouts and plots. If TRUE (default), results will be presented
 as odds ratios and risk ratios; otherwise log odds ratios and log
 risk ratios will be shown.}
 
-\item{pscale}{A numeric defining a scaling factor for printing of
-risk differences.}
+\item{pscale}{A finite numeric scaling factor for printing risk differences.}
 
 \item{text.common}{A character string used in printouts and forest
 plot to label the pooled common effect estimate.}

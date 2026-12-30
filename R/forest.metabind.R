@@ -36,8 +36,9 @@
 #'   See Details for defaults specific to this function and
 #'   \code{\link{meta-formatting}} for information on the elements.
 #' @param col,print,type,text,digits Named lists controlling colours, displayed
-#'   information, graphical types, model text. Scalar values are also accepted
-#'   for \code{type} and \code{digits}.
+#'   information, graphical types, model text, and numeric display precision,
+#'   respectively. Scalar values are also accepted for \code{type} and
+#'   \code{digits}.
 #'   See Details for defaults specific to this function and
 #'   \code{\link{meta-formatting}} for information on the elements.
 #' @param leftcols,rightcols Columns printed to the left or right of the
@@ -47,10 +48,10 @@
 #'   default heading.
 #' @param lab.NA Label for missing values.
 #' @param big.mark Character used as thousands separator.
-#' @param pscale A numeric giving scaling factor for printing of
+#' @param pscale A finite numeric scaling factor for printing of
 #'   single event probabilities or risk differences
 #'   (see \code{\link{metaprop}}).
-#' @param irscale A numeric defining a scaling factor for printing of
+#' @param irscale A finite numeric scaling factor for printing of
 #'   single incidence rates or incidence rate differences
 #'   (see \code{\link{metarate}}).
 #' @param irunit A character specifying the time unit used to

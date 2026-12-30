@@ -319,7 +319,7 @@ chknull <- function(x, name = NULL, text = "Argument") {
 
 chknumeric <- function(x, min, max, zero = FALSE, length = 0,
                        name = NULL, integer = FALSE,
-                       NA.ok = TRUE, NULL.ok = TRUE,
+                       NA.ok = TRUE, NULL.ok = TRUE, Inf.ok = TRUE,
                        vector = FALSE) {
   # Check numeric variable
   #
@@ -363,6 +363,10 @@ chknumeric <- function(x, min, max, zero = FALSE, length = 0,
     stop("Non-numeric value for argument '", name, "'.",
          call. = FALSE)
   #
+  if (!Inf.ok && any(is.infinite(x)))
+    stop("Infinite values not allowed in argument '", name, "'.",
+         call. = FALSE)
+  #
   if (length && length(x) != length)
     stop("Argument '", name, "' must be a numeric of length ", length, ".",
          call. = FALSE)
@@ -404,8 +408,12 @@ chknumeric <- function(x, min, max, zero = FALSE, length = 0,
 
 chknumeric_strict <- function(x, min, max, zero = FALSE, length = 0,
                               name = NULL, integer = FALSE) {
+  if (is.null(name))
+    name <- deparse(substitute(x))
+  #
   chknumeric(x, min = min, max = max, zero = zero, length = length,
-             name = name, integer = integer, NA.ok = FALSE, NULL.ok = FALSE)
+             name = name, integer = integer,
+             NA.ok = FALSE, NULL.ok = FALSE, Inf.ok = FALSE)
 }
 
 argid <- function(x, value) {

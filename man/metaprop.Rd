@@ -223,7 +223,7 @@ results will be presented as proportions; otherwise transformed
 proportions will be shown. See Details for presentation of
 confidence intervals.}
 
-\item{pscale}{A numeric defining a scaling factor for printing of
+\item{pscale}{A finite numeric scaling factor for printing of
 single event probabilities.}
 
 \item{text.common}{A character string used in printouts and forest
@@ -450,7 +450,7 @@ individual study results (see Agresti & Coull 1998 and Newcombe
   i.e. defined by argument \code{sm} (\code{method.ci = "NAsm"})
 }
 
-Note, with exception of the normal approximation based on the
+Note, with the exception of the normal approximation based on the
 summary measure, i.e. \code{method.ci = "NAsm"}, the same
 confidence interval is calculated for individual studies for any
 summary measure (argument \code{sm}) as only number of events and

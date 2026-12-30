@@ -31,11 +31,11 @@
 #'   example, odds ratios rather than log odds ratios are shown if
 #'   \code{TRUE}. Freeman-Tukey transformations use approximate
 #'   back-transformations; see Details.
-#' @param pscale A numeric scaling factor for printing single event
+#' @param pscale A finite numeric scaling factor for printing single event
 #'   probabilities or risk differences when the summary measure of the
 #'   original meta-analysis is \code{"PLOGIT"}, \code{"PLN"},
 #'   \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.
-#' @param irscale A numeric defining a scaling factor for printing of
+#' @param irscale A finite numeric scaling factor for printing
 #'   single incidence rates or incidence rate differences when the summary
 #'   measure of the original meta-analysis is \code{"IR"}, \code{"IRLN"},
 #'   \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.

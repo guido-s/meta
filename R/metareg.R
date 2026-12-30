@@ -200,8 +200,6 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
   #
   model.glmm <- x$model.glmm
   #
-  three.level <- !is.null(x$k.study) && x$k != x$k.study
-  #
   metabin <- inherits(x, "metabin")
   metainc <- inherits(x, "metainc")
   metaprop <- inherits(x, "metaprop")
@@ -357,7 +355,9 @@ metareg.meta <- function(x, formula, method.tau = x$method.tau,
   # Exclude studies from meta-regression
   #
   dataset <- dataset[selected, , drop = FALSE]
-
+  #
+  three.level <- method != "GLMM" && !is.null(x[["cluster"]]) &&
+    anyDuplicated(x[["cluster"]][selected]) > 0L
 
   #
   # Argument test in rma.uni(), rma.glmm() and rma.mv()

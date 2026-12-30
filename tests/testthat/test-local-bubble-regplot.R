@@ -961,22 +961,26 @@ test_that("bubble inherits and overrides the rate unit without converting rates"
 })
 
 for (scale.name in c("pscale", "irscale")) {
-  test_that(paste("bubble validates scalar numeric", scale.name), {
+  test_that(paste("bubble validates finite scalar numeric", scale.name), {
     mr <- local_bubble_regplot_fit()
     captured <- local_bubble_regplot_capture()
     for (value in list(NA_real_, NaN, numeric(), c(1, 2), "100", TRUE, 1i))
       expect_error(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))))
+    for (value in c(Inf, -Inf))
+      expect_error(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))),
+                   paste0("Infinite values not allowed in argument '", scale.name, "'."),
+                   fixed = TRUE)
     expect_length(captured$calls, 0)
   })
 
-  test_that(paste("bubble accepts numeric scaling values and NULL for", scale.name), {
+  test_that(paste("bubble accepts finite scaling values and NULL for", scale.name), {
     if (scale.name == "pscale")
       measure <- "PLOGIT"
     else
       measure <- "IRLN"
     mr <- local_bubble_regplot_fit(sm = measure)
     captured <- local_bubble_regplot_capture()
-    for (value in list(.5, 0, -1, Inf, -Inf, NULL)) {
+    for (value in list(.5, 0, -1, NULL)) {
       expect_silent(do.call(bubble, c(list(x = mr), setNames(list(value), scale.name))))
       if (is.null(value))
         value <- 1

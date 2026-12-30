@@ -1,6 +1,12 @@
 subgroup <- function(x, tau.preset = NULL, subgroup.rma,
                      seed = NULL, ...) {
   
+  #
+  # An unavailable common tau is not a preset for the subgroup fits
+  #
+  if (isTRUE(is.na(tau.preset)))
+    tau.preset <- NULL
+  #
   subgroup <- x$subgroup
   method.predict <-
     replaceVal(x$method.predict, "", gs("method.predict"))

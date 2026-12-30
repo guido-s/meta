@@ -91,12 +91,12 @@ odds ratios rather than log odds ratios and results for
 \code{sm="ZCOR"} are printed as correlations rather than Fisher's
 z transformed correlations, for example.}
 
-\item{pscale}{A numeric giving scaling factor for printing of
+\item{pscale}{A finite numeric scaling factor for printing of
 single event probabilities or risk differences, i.e. if argument
 \code{sm} is equal to \code{"PLOGIT"}, \code{"PLN"},
 \code{"PRAW"}, \code{"PAS"}, \code{"PFT"}, or \code{"RD"}.}
 
-\item{irscale}{A numeric defining a scaling factor for printing of
+\item{irscale}{A finite numeric scaling factor for printing of
 single incidence rates or incidence rate differences, i.e. if
 argument \code{sm} is equal to \code{"IR"}, \code{"IRLN"},
 \code{"IRS"}, \code{"IRFT"}, or \code{"IRD"}.}
