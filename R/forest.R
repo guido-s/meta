@@ -3091,76 +3091,71 @@ forest.meta <- function(x,
   }
   #
   if (miss.text[["random"]] || is.null(text[["random"]])) {
-    if (is.null(text[["random"]]) || length(text[["random"]]) == 1) {
+    #
+    # Preserve the source analyses' labels in metamerge() objects
+    #
+    multiple.methods <- !metamerge && n.ran > 1L &&
+      length(x$method.random.ci) == n.ran &&
+      all(!is.na(x$method.random.ci) & nzchar(x$method.random.ci))
+    #
+    meth.r <- ""
+    if (multiple.methods) {
+      meth.r <- x$method.random.ci
+      meth.r[meth.r == "classic"] <- ""
+      #
+      if (three.level || isTRUE(x$method == "GLMM"))
+        meth.r[meth.r == "HK"] <- "t-based"
+      else if (length(x$adhoc.hakn.ci) == n.ran) {
+        sel.hk <- meth.r == "HK" & !is.na(x$adhoc.hakn.ci) &
+          nzchar(x$adhoc.hakn.ci)
+        meth.r[sel.hk] <-
+          paste0("HK-", toupper(substring(x$adhoc.hakn.ci[sel.hk], 1, 2)))
+      }
+    }
+    #
+    if (is.null(text[["random"]]) || length(text[["random"]]) == 1 ||
+        (bmj.revman5.jama && multiple.methods)) {
       if (study.results & (level != level.ma | bmj.revman5)) {
         if (bmj.revman5.jama) {
           if (revman5.jama) {
-            text$random <- paste0("Total (",
-                                  if (common.random)
-                                    paste0(gs("text.w.random"), " effect, "))
-            #
-            if (length(x$lower.random) > 1) {
-              meth.r <- gsub("classic", "", x$method.random.ci)
-              text$random <-
-                paste0(text[["random"]], meth.r,
-                       ifelse(meth.r == "HK" & x$adhoc.hakn.ci != "",
-                              paste0("-",
-                                     toupper(substring(x$adhoc.hakn.ci, 1, 2))),
-                              ""),
-                       ifelse(meth.r != "", ", ", ""))
-            }
-            text$random <- paste0(text[["random"]],
-                                  round(level.ma * 100), "% CI)")
+            text$random <-
+              paste0("Total (",
+                     if (common.random)
+                       paste0(gs("text.w.random"), " effect, "),
+                     ifelse(meth.r != "", paste0(meth.r, ", "), ""),
+                     round(level.ma * 100), "% CI)")
           }
           else if (bmj)
-            text$random <- paste0("Total (",
-                                  round(level.ma * 100), "% CI)",
-                                  if (common.random)
-                                    paste0(", ", gs("text.w.random"))
-            )
+            text$random <-
+              paste0("Total (",
+                     round(level.ma * 100), "% CI)",
+                     if (common.random)
+                       paste0(", ", gs("text.w.random")),
+                     ifelse(meth.r != "", paste0(" (", meth.r, ")"), ""))
         }
         else if (!is.null(text[["random"]]))
-          text$random <- paste0(text[["random"]], " (",
-                                round(level.ma * 100), "% CI)")
+          text$random <-
+            paste0(text[["random"]], " (",
+                   round(level.ma * 100), "% CI)")
         else
-          text$random <- paste0(gs("text.random"), " (",
-                                round(level.ma * 100), "% CI)")
+          text$random <-
+            paste0(gs("text.random"), " (",
+                   round(level.ma * 100), "% CI)")
       }
       else {
         if (bmj.revman5.jama) {
           text$random <- "Total"
-          if (common.random || length(x$lower.random) > 1) {
-            text$random <- paste0(text[["random"]], " (", gs("text.w.random"),
-                                  " effect")
-            if (length(x$lower.random) > 1) {
-              meth.r <- gsub("classic", "", x$method.random.ci)
-              text$random <-
-                paste0(text[["random"]],
-                       ifelse(meth.r != "", ", ", ""),
-                       meth.r,
-                       ifelse(meth.r == "HK" & x$adhoc.hakn.ci != "",
-                              paste0("-",
-                                     toupper(substring(x$adhoc.hakn.ci, 1, 2))),
-                              ""))
-            }
-            text$random <- paste0(text[["random"]], ")")
-          }
-        }
-        else if (is.null(text[["random"]])) {
-          text$random <- gs("text.random")
-          if (length(x$lower.random) > 1) {
-            meth.r <- gsub("classic", "", x$method.random.ci)
+          if (common.random || multiple.methods)
             text$random <-
-              paste0(text[["random"]],
-                     ifelse(meth.r != "", "(", ""),
-                     meth.r,
-                     ifelse(meth.r == "HK" & x$adhoc.hakn.ci != "",
-                            paste0("-",
-                                   toupper(substring(x$adhoc.hakn.ci, 1, 2))),
-                            ""),
-                     ifelse(meth.r != "", ")", ""))
-          }
+              paste0(text[["random"]], " (", gs("text.w.random"),
+                     " effect",
+                     ifelse(meth.r != "", paste0(", ", meth.r), ""),
+                     ")")
         }
+        else if (is.null(text[["random"]]))
+          text$random <-
+            paste0(gs("text.random"),
+                   ifelse(meth.r != "", paste0(" (", meth.r, ")"), ""))
       }
     }
   }

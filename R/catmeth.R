@@ -441,7 +441,7 @@ catmeth <- function(x,
         paste0(
           details,
           "\n- Random effects confidence interval based on t-distribution",
-          if (more.ci) " (T)",
+          if (more.ci) " (t-based)",
           if (print.df)
             paste0(" (df = ", cond(dat.rc.hk.tdist$df.random, digits = 0), ")")
         )

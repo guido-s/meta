@@ -835,7 +835,25 @@ addGLMM <- function(x, glmm, method.I2, null.effect = x$null.effect) {
       names(res$statistic.random) <- names(res$pval.random) <-
       names(res$zval.random) <- method.random.ci
   #
-  res$se.tau2 <- res$tau <- res$tau2 <- NA
+  if (length(res$text.random) == length(method.random.ci)) {
+    default.text <- gs("text.random")
+    #
+    adhoc <-
+      rep_len(replaceNULL(x$adhoc.hakn.ci, ""), length(method.random.ci))
+    #
+    suffix <- ifelse(!is.na(adhoc) & nzchar(adhoc),
+                     paste0("-", toupper(substring(adhoc, 1, 2))), "")
+    relabel <-
+      which(method.random.ci == "HK" &
+              res$text.random == paste0(default.text, " (HK", suffix, ")"))
+    #
+    res$text.random[relabel] <- paste0(default.text, " (t-based)")
+  }
+  #
+  res$seTE.hakn.ci <- res$seTE.hakn.adhoc.ci <-
+    res$seTE.hakn.pi <- res$seTE.hakn.adhoc.pi <-
+    res$seTE.kero <-
+    res$se.tau2 <- res$tau <- res$tau2 <- NA
   #
   if (k > 1) {
     res$tau2 <- glmm.random[[1]]$tau2

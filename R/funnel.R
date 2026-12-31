@@ -496,7 +496,7 @@ funnel.meta <- function(x,
   #
   
   TE.common <- x$TE.common
-  TE.random <- x$TE.random
+  TE.random <- x$TE.random[1]
   #
   if (missing(log))
     if (x.backtransf)

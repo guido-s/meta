@@ -1248,32 +1248,6 @@ update.meta <- function(object,
            "same length.",
            call. = FALSE)
   }
-  if (!missing.adhoc.hakn.ci) {
-    if (missing.method.random.ci)
-      missing.method.random.ci <- rep("HK", length(adhoc.hakn.ci))
-    else if (length(method.random.ci) != length(adhoc.hakn.ci))
-      stop("Arguments 'method.random.ci' and 'adhoc.hakn.ci' must be of ",
-           "same length.",
-           call. = FALSE)
-  }
-  #
-  if (!missing.method.random.ci | !missing.text.random) {
-    if (length(method.random.ci) != length(text.random)) {
-      if (!missing.method.random.ci) {
-        if (!(length(text.random) == 1 && text.random == gs("text.random")))
-          warning("Setting argument 'text.random' to default as number of ",
-                  "random effects \n   methods changed by ",
-                  "argument 'method.random.ci'.",
-                  call. = FALSE)
-        text.random <- gs("text.random")
-      }
-      if (!missing.text.random)
-        stop("Argument 'text.random' must be of same length as \n   ",
-             "number of random effects methods specified by setting for ",
-             "'method.random.ci'.",
-             call. = FALSE)
-    }
-  }
   #
   # Check variables for prediction interval(s)
   #
@@ -1285,32 +1259,6 @@ update.meta <- function(object,
            "same length.",
            call. = FALSE)
   }
-  if (!missing.adhoc.hakn.pi) {
-    if (missing.method.predict)
-      missing.method.predict <- rep("HK", length(adhoc.hakn.pi))
-    else if (length(method.predict) != length(adhoc.hakn.pi))
-      stop("Arguments 'method.predict' and 'adhoc.hakn.pi' must be of ",
-           "same length.",
-           call. = FALSE)
-  }
-  #
-  if (!missing.method.predict | !missing.text.predict) {
-    if (length(method.predict) != length(text.predict)) {
-      if (!missing.method.predict) {
-        if (!(length(text.predict) == 1 && text.predict == gs("text.predict")))
-          warning("Setting argument 'text.predict' to default as number of ",
-                  "prediction intervals \n   changed by ",
-                  "argument 'method.predict'.",
-                  call. = FALSE)
-        text.predict <- gs("text.predict")
-      }
-      if (!missing.text.predict)
-        stop("Argument 'text.predict' must be of same length as \n   ",
-             "number of prediction intervals specified by setting for ",
-             "'method.predict'.",
-             call. = FALSE)
-    }
-  }
   
   
   #
@@ -1318,7 +1266,37 @@ update.meta <- function(object,
   # (6) Update meta object
   #
   #
-  method.predict <- replaceVal(method.predict, "", gs("method.predict"))
+  if (missing.text.random) {
+    if (!identical(unname(method.random.ci), unname(object$method.random.ci)) ||
+        !identical(unname(adhoc.hakn.ci), unname(object$adhoc.hakn.ci)))
+      text.random <- gs("text.random")
+  }
+  else if (length(text.random) != length(method.random.ci)) {
+    stop("Argument 'text.random' must be of same length as \n   ",
+         "number of random effects methods specified by setting for ",
+         "'method.random.ci'.",
+         call. = FALSE)
+  }
+  #
+  default.predict <- gs("method.predict")
+  method.predict <- replaceVal(method.predict, "", default.predict)
+  #
+  if (!missing.method.predict)
+    method.predict <- setchar(method.predict, gs("meth4pi"))
+  #
+  if (missing.text.predict) {
+    old.method.predict <- replaceVal(object$method.predict, "", default.predict)
+    #
+    if (!identical(unname(method.predict), unname(old.method.predict)) ||
+        !identical(unname(adhoc.hakn.pi), unname(object$adhoc.hakn.pi)))
+      text.predict <- gs("text.predict")
+  }
+  else if (length(text.predict) != length(method.predict)) {
+    stop("Argument 'text.predict' must be of same length as \n   ",
+         "number of prediction intervals specified by setting for ",
+         "'method.predict'.",
+         call. = FALSE)
+  }
   #
   if (metabin) {
     sm <- setchar(sm, gs("sm4bin"))
@@ -2144,6 +2122,25 @@ update.meta <- function(object,
                   warn = warn, warn.deprecated = FALSE,
                   #
                   control = control)
+  }
+  #
+  # Relabel inherited HK intervals when the update switches to a
+  # three-level model
+  #
+  if (missing.text.random &&
+      !isTRUE(object$three.level) && isTRUE(m$three.level) &&
+      identical(unname(m$method.random.ci), unname(object$method.random.ci)) &&
+      length(m$text.random) == length(m$method.random.ci)) {
+    old.adhoc <- rep_len(replaceNULL(object$adhoc.hakn.ci, ""),
+                         length(m$method.random.ci))
+    base <- gs("text.random")
+    old.labels <- paste0(base, " (HK",
+                         ifelse(!is.na(old.adhoc) & nzchar(old.adhoc),
+                                paste0("-", toupper(substring(old.adhoc, 1, 2))),
+                                ""),
+                         ")")
+    relabel <- which(m$method.random.ci == "HK" & m$text.random == old.labels)
+    m$text.random[relabel] <- paste0(base, " (t-based)")
   }
   #
   m$call.object <- object$call

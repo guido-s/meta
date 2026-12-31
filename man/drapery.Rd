@@ -57,6 +57,10 @@ drapery(
   pscale = x$pscale,
   irscale = x$irscale,
   irunit = x$irunit,
+  method.random.ci,
+  adhoc.hakn.ci,
+  method.predict,
+  adhoc.hakn.pi,
   warn.deprecated = gs("warn.deprecated"),
   fixed,
   lwd.fixed,
@@ -69,8 +73,8 @@ drapery(
 \item{x}{An object of class \code{meta}.}
 
 \item{type}{A character string indicating whether to plot test
-statistics (\code{"zvalue"}) or p-values (\code{"pvalue"}), can
-be abbreviated.}
+statistics (\code{"zvalue"}), p-values (\code{"pvalue"}), or
+S-values (\code{"surprisal"}). The value can be abbreviated.}
 
 \item{layout}{A character string for the line layout of individual
 studies: \code{"grayscale"}, \code{"equal"}, or
@@ -214,6 +218,29 @@ rates and incidence rate differences, i.e., \code{sm = "IR"},
 rates, e.g., \code{"person-years"}. Used in the default x-axis label
 when \code{backtransf = TRUE}; does not convert the underlying times.}
 
+\item{method.random.ci}{A character string selecting the confidence
+interval method whose standard error is used to draw the random effects
+curve. Only methods available in the meta-analysis object can be selected.
+If omitted, the first available method is used.}
+
+\item{adhoc.hakn.ci}{A character string selecting the \emph{ad hoc}
+variance correction for the Hartung-Knapp method. Only settings
+available for the selected method in the meta-analysis object can
+be selected. If omitted, the first available setting for the selected
+method is used. For methods other than Hartung-Knapp, only \code{""}
+(no correction) is available.}
+
+\item{method.predict}{A character string selecting the prediction interval
+method whose limits are used to draw the prediction region. Only methods
+available in the meta-analysis object can be selected. If omitted, the
+first available method is used.}
+
+\item{adhoc.hakn.pi}{A character string selecting the \emph{ad hoc}
+variance correction for the Hartung-Knapp method. Only settings
+available for the selected method in the meta-analysis object can
+be selected. If omitted, the first available setting for the selected
+method is used.}
+
 \item{warn.deprecated}{A logical indicating whether warnings should
 be printed if deprecated arguments are used.}
 
@@ -243,9 +270,11 @@ area. Unlike a forest plot, which shows intervals at a single
 confidence level, a drapery plot lets readers read off intervals at
 any confidence level.
 
-Argument \code{type} can be used to either show p-value functions
-(Birnbaum, 1961) or a scaled version (Infanger, 2019) with test
-statistics (default).
+Argument \code{type} can be used to show p-value functions
+(Birnbaum, 1961), a scaled version based on test statistics
+(Infanger & Schmidt-Trucksäss, 2019; default), or S-value
+functions obtained by transforming p-values to surprisal in bits
+(Greenland, 2019).
 
 Argument \code{layout} determines how curves for individual studies
 are presented:
@@ -320,6 +349,12 @@ Confidence Curves: An Omnibus Technique for Estimation and Testing
 Statistical Hypotheses.
 \emph{Journal of the American Statistical Association},
 \bold{56}, 246--9
+
+Greenland S (2019):
+Valid p-values behave exactly as they should: some misleading criticisms of
+p-values and their resolution with S-Values.
+\emph{The American Statistician},
+\bold{73}, 106--14
 
 Infanger D and Schmidt-Trucksäss A (2019):
 P value functions: An underused method to present research results

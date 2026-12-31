@@ -1473,14 +1473,6 @@ metaprop <- function(event, n, studlab,
   if (is.glmm)
     m$method.tau <- method.tau
   #
-  if (is.glmm | three.level) {
-    m$seTE.hakn.ci <- m$seTE.hakn.adhoc.ci <-
-      m$seTE.hakn.pi <- m$seTE.hakn.adhoc.pi <-
-        m$seTE.kero <- NA
-    #
-    m$text.random <- gsub("(HK)", "(T)", m$text.random, fixed = TRUE)
-  }
-  #
   res <- c(res, m)
   res$null.effect <- null.effect
   #

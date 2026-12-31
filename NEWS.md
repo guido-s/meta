@@ -108,6 +108,13 @@
   of the x-axis
   (issue [#127](https://github.com/guido-s/meta/issues/127)).
 
+* `drapery()`: new arguments `method.random.ci`, `adhoc.hakn.ci`,
+  `method.predict`, and `adhoc.hakn.pi` select which stored interval
+  methods and corrections to use for the random effects curve and
+  prediction region. By default, the first available method is used
+  for each
+  (issue [#129](https://github.com/guido-s/meta/issues/129)).
+
 * `metabin()`, `metacont()`, `metacor()`, `metagen()`, `metainc()`,
   `metamean()`, `metaprop()`, `metarate()`, `or2smd()`, `smd2or()`,
   `update.meta()`: `studlab = rownames()` can be used to select the
@@ -280,6 +287,23 @@
   heterogeneity intervals by default for subgroups with at least two usable
   studies
   (issue [#128](https://github.com/guido-s/meta/issues/128)).
+
+* Fix handling of multiple interval methods
+  (issue [#129](https://github.com/guido-s/meta/issues/129)):
+
+  `funnel()`, `baujat()`: use a single pooled reference estimate.
+
+  `drapery()`: no longer mix results from different interval methods.
+
+  `update.meta()`: refresh inherited interval labels when methods or
+  corrections change.
+
+  `forest.meta()`: use layout-specific random effects labels in RevMan5,
+  BMJ, and JAMA. For GLMMs and three-level models, t-based intervals
+  are labelled 't-based' rather than 'T' or 'HK'.
+
+* `drapery()`: draw the prediction region at the confidence level of the
+  stored prediction interval rather than assuming 95%.
 
 * `baujat()`, `drapery()`, `funnel()`, `metabias()`, `metareg()`,
   `radial()`, and `trimfill()`: omit inestimable study results where

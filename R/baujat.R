@@ -182,7 +182,7 @@ baujat.meta <- function(x,
   seTE <- x$seTE
   #
   if (pooled == "random")
-    TE.s <- x$TE.random
+    TE.s <- x$TE.random[1]
   else
     TE.s <- x$TE.common
   #

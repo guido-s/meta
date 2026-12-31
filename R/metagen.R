@@ -2701,7 +2701,7 @@ metagen <- function(TE, seTE, studlab,
           ifelse(method.random.ci == "classic",
                  text.random,
                  ifelse(method.random.ci == "HK",
-                        paste0(text.random, " (T)"),
+                         paste0(text.random, " (t-based)"),
                         ""))
         #
         # Prediction interval
@@ -2793,7 +2793,7 @@ metagen <- function(TE, seTE, studlab,
             ifelse(method.random.ci == "classic",
                    text.random,
                    ifelse(method.random.ci == "HK",
-                          paste0(text.random, " (T)"),
+                           paste0(text.random, " (t-based)"),
                           ifelse(method.random.ci %in% CRs,
                                  paste0(text.random,
                                         " (", method.random.ci, ")"), "")))

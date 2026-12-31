@@ -8,8 +8,8 @@
 #' 
 #' @param x An object of class \code{meta}.
 #' @param type A character string indicating whether to plot test
-#'   statistics (\code{"zvalue"}) or p-values (\code{"pvalue"}), can
-#'   be abbreviated.
+#'   statistics (\code{"zvalue"}), p-values (\code{"pvalue"}), or
+#'   S-values (\code{"surprisal"}). The value can be abbreviated.
 #' @param layout A character string for the line layout of individual
 #'   studies: \code{"grayscale"}, \code{"equal"}, or
 #'   \code{"linewidth"} (see Details), can be abbreviated.
@@ -102,6 +102,25 @@
 #' @param irunit A character specifying the time unit used to calculate
 #'   rates, e.g., \code{"person-years"}. Used in the default x-axis label
 #'   when \code{backtransf = TRUE}; does not convert the underlying times.
+#' @param method.random.ci A character string selecting the confidence
+#'   interval method whose standard error is used to draw the random effects
+#'   curve. Only methods available in the meta-analysis object can be selected.
+#'   If omitted, the first available method is used.
+#' @param adhoc.hakn.ci A character string selecting the \emph{ad hoc}
+#'   variance correction for the Hartung-Knapp method. Only settings
+#'   available for the selected method in the meta-analysis object can
+#'   be selected. If omitted, the first available setting for the selected
+#'   method is used. For methods other than Hartung-Knapp, only \code{""}
+#'   (no correction) is available.
+#' @param method.predict A character string selecting the prediction interval
+#'   method whose limits are used to draw the prediction region. Only methods
+#'   available in the meta-analysis object can be selected. If omitted, the
+#'   first available method is used.
+#' @param adhoc.hakn.pi A character string selecting the \emph{ad hoc}
+#'   variance correction for the Hartung-Knapp method. Only settings
+#'   available for the selected method in the meta-analysis object can
+#'   be selected. If omitted, the first available setting for the selected
+#'   method is used.
 #' @param warn.deprecated A logical indicating whether warnings should
 #'   be printed if deprecated arguments are used.
 #' @param fixed Deprecated argument (replaced by 'common').
@@ -122,9 +141,11 @@
 #' confidence level, a drapery plot lets readers read off intervals at
 #' any confidence level.
 #'
-#' Argument \code{type} can be used to either show p-value functions
-#' (Birnbaum, 1961) or a scaled version (Infanger, 2019) with test
-#' statistics (default).
+#' Argument \code{type} can be used to show p-value functions
+#' (Birnbaum, 1961), a scaled version based on test statistics
+#' (Infanger & Schmidt-Trucksäss, 2019; default), or S-value
+#' functions obtained by transforming p-values to surprisal in bits
+#' (Greenland, 2019).
 #' 
 #' Argument \code{layout} determines how curves for individual studies
 #' are presented:
@@ -175,6 +196,12 @@
 #' Statistical Hypotheses.
 #' \emph{Journal of the American Statistical Association},
 #' \bold{56}, 246--9
+#'
+#' Greenland S (2019):
+#' Valid p-values behave exactly as they should: some misleading criticisms of
+#' p-values and their resolution with S-Values.
+#' \emph{The American Statistician},
+#' \bold{73}, 106--14
 #'
 #' Infanger D and Schmidt-Trucksäss A (2019):
 #' P value functions: An underused method to present research results
@@ -258,6 +285,9 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
                     irscale = x$irscale,
                     irunit = x$irunit,
                     #
+                    method.random.ci, adhoc.hakn.ci,
+                    method.predict, adhoc.hakn.pi,
+                    #
                     warn.deprecated = gs("warn.deprecated"),
                     fixed, lwd.fixed, lty.fixed, col.fixed,
                     #
@@ -270,8 +300,7 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
     oldpar <- par(mar = mar)
     on.exit(par(oldpar), add = TRUE)
   }
-  
-  
+
   #
   #
   # (1) Check and set arguments
@@ -478,7 +507,7 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   if (is.null(ylab))
     ylab <- c("Test statistic",
               "P-value",
-              "Binary S-value / surprisal")[charmatch(type, types)]
+              "S-value (bits)")[charmatch(type, types)]
   else
     chkchar(ylab, length = 1)
   #
@@ -495,10 +524,39 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
     return(invisible(NULL))
   }
   
+  #
+  #
+  # (2) Select meta-analysis results
+  #
+  #
   
+  TE.common <- x$TE.common
+  seTE.common <- x$seTE.common
+  #
+  # Select random effects confidence interval method to extract results
+  #
+  idx.r <-
+    select_interval_method(x$method.random.ci, x$adhoc.hakn.ci,
+                           method.random.ci, missing(method.random.ci),
+                           adhoc.hakn.ci, missing(adhoc.hakn.ci))
+  #
+  TE.random <- x$TE.random[idx.r]
+  seTE.random <- x$seTE.random[idx.r]
+  #
+  # Select prediction interval method to extract results
+  #
+  idx.p <-
+    select_interval_method(x$method.predict, x$adhoc.hakn.pi,
+                           method.predict, missing(method.predict),
+                           adhoc.hakn.pi, missing(adhoc.hakn.pi))
+  #
+  seTE.predict <- x$seTE.predict[idx.p]
+  t.quantile <-
+    (x$upper.predict[idx.p] - x$lower.predict[idx.p]) / seTE.predict / 2
+
   #
   #
-  # (2) Set variables for plotting
+  # (3) Set variables for plotting
   #
   #
   
@@ -550,16 +608,16 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   mx <- xlim[2]
   #
   grid <- c(seq(mn, mx, length.out = n.grid),
-            x$TE[selected], x$TE.common, x$TE.random)
+            x$TE[selected], x$TE.common, TE.random)
   #
   if (type == "zvalue")
     grid <- c(grid,
               x$TE[selected] + ylim[1] * x$seTE[selected],
               x$TE[selected] - ylim[1] * x$seTE[selected],
-              x$TE.common + ylim[1] * x$seTE.common,
-              x$TE.common - ylim[1] * x$seTE.common,
-              x$TE.random + ylim[1] * x$seTE.random,
-              x$TE.random - ylim[1] * x$seTE.random)
+              x$TE.common + ylim[1] * seTE.common,
+              x$TE.common - ylim[1] * seTE.common,
+              TE.random + ylim[1] * seTE.random,
+              TE.random - ylim[1] * seTE.random)
   #
   grid <- sort(grid[is.finite(grid)])
   #
@@ -609,13 +667,6 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   subset.labels <- subset.labels[o]
   srt.labels <- srt.labels[o]
   #
-  TE.common <- x$TE.common
-  seTE.common <- x$seTE.common
-  TE.random <- x$TE.random
-  seTE.random <- x$seTE.random
-  seTE.predict <- x$seTE.predict
-  t.quantile <- (x$upper.predict - x$lower.predict) / seTE.predict / 2
-  #
   if (layout == "grayscale" & missing.col.study)
     col.study <- gray.colors(length(TE))
   #
@@ -628,7 +679,9 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
   #  
   y.common <- pvf(grid, TE.common, seTE.common)
   y.random <- pvf(grid, TE.random, seTE.random)
-  y.predict <- pvf(grid, TE.random, t.quantile / qnorm(0.975) * seTE.predict)
+  y.predict <-
+    pvf(grid, TE.random,
+        t.quantile / qnorm((1 + x$level.predict) / 2) * seTE.predict)
   y.alpha <- alpha
   #
   if (type == "zvalue") {
@@ -665,11 +718,10 @@ drapery <- function(x, type = "zvalue", layout = "grayscale",
       xlim <- range(xvals)
     }
   }
-  
-  
+
   #
   #
-  # (3) Generate drapery plot
+  # (4) Generate drapery plot
   #
   #
   

@@ -160,3 +160,53 @@ test_that("unequal multiline favour labels are padded rather than repeated", {
     }
   }
 })
+
+forest_drawn_labels <- function(x, ...) {
+  grDevices::pdf(NULL, width = 16, height = 12)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  forest(x, ...)
+  labels <- function(g)
+    c(as.character(g$label), unlist(lapply(g$children, labels), use.names = FALSE))
+  labels(grid::grid.grab())
+}
+
+test_that("forest layouts label distinct random effects interval methods", {
+  x <- metagen(c(0.1, 0.3, 0.2, 0.6, 0.7, 0.5), c(0.12, 0.2, 0.19, 0.15, 0.28, 0.16),
+               common = TRUE, method.random.ci = c("classic", "HK"))
+  expected <- list(
+    RevMan5 = c("Total (random effect, 95% CI)", "Total (random effect, HK, 95% CI)"),
+    BMJ = c("Total (95% CI), random", "Total (95% CI), random (HK)"),
+    JAMA = c("Total (random effect)", "Total (random effect, HK)"))
+
+  for (layout in names(expected)) {
+    labels <- forest_drawn_labels(x, layout = layout)
+    expect_identical(grep("^Total.*random", labels, value = TRUE), expected[[layout]])
+  }
+
+  custom <- c("Custom classic", "Custom HK")
+  labels <- forest_drawn_labels(x, layout = "BMJ", text = list(random = custom))
+  expect_identical(labels[labels %in% custom], custom)
+  first <- update(x, method.random.ci = "classic")
+  second <- update(x, method.random.ci = "HK")
+  merged <- metamerge(first, second, text.random1 = "Primary", text.random2 = "Sensitivity")
+  labels <- forest_drawn_labels(merged, layout = "BMJ")
+  expect_identical(labels[labels %in% c("Primary", "Sensitivity")],
+                   c("Primary", "Sensitivity"))
+})
+
+test_that("forest uses t-based labels for GLMM and three-level intervals", {
+  glmm <- metaprop(c(1, 5, 10, 3), c(50, 60, 70, 40), method = "GLMM",
+                   common = TRUE, method.random.ci = c("classic", "HK"))
+  mlm <- metagen(c(0.1, 0.3, 0.2, 0.6, 0.7, 0.5, 0.75, 0.9),
+                 c(0.12, 0.2, 0.19, 0.15, 0.28, 0.16, 0.2, 0.19),
+                 cluster = rep(letters[1:4], each = 2L), common = TRUE,
+                 method.random.ci = c("classic", "HK"))
+  for (x in list(glmm, mlm)) {
+    expect_identical(x$text.random,
+                     c("Random effects model", "Random effects model (t-based)"))
+    labels <- forest_drawn_labels(x, layout = "BMJ")
+    base <- if (x$common) "Total (95% CI), random" else "Total (95% CI)"
+    expected <- c(base, paste0(base, " (t-based)"))
+    expect_identical(labels[labels %in% expected], expected)
+  }
+})
