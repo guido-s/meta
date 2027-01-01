@@ -156,6 +156,10 @@
   incorrect p-values for ratio summary measures such as odds ratios
   (issue [#111](https://github.com/guido-s/meta/issues/111)).
 
+  Use argument `null.effect` in the test of the random effects estimate for
+  three-level models and cluster-robust variance estimation, and subtract it
+  only once in the common effect test with user-specified weights.
+
   Correctly apply user-specified weights when selecting a subset of studies.
 
 * `metabin()`, `metainc()`: correct the number of studies contributing to

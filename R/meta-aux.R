@@ -508,7 +508,7 @@ runCRuni <- function(x, method.tau, method.random.ci, level,
 
 extrCRuni <- function(x, k, len, sel,
                       method.random.ci, method.predict,
-                      level.ma, level.predict) {
+                      level.ma, level.predict, null.effect) {
 
   #
   # Random effects model(s)
@@ -530,9 +530,11 @@ extrCRuni <- function(x, k, len, sel,
   res$lower.random <- sapply(x, extrVar, "ci.lb")
   res$upper.random <- sapply(x, extrVar, "ci.ub")
   #
-  res$statistic.random <- sapply(x, extrVar, "zval")
   res$df.random <- res$df.hakn <- sapply(x, extrVar, "ddf")
-  res$pval.random <- sapply(x, extrVar, "pval")
+  ci.r <- ci(res$TE.random, res$seTE.random, level = level.ma,
+             df = res$df.random, null.effect = null.effect)
+  res$statistic.random <- ci.r$statistic
+  res$pval.random <- ci.r$p
   #
   res$w.random <- rep_len(NA, len)
   res$w.random[sel] <- weights(x[[1]])
@@ -609,9 +611,11 @@ extrMLM <- function(x, k, len, sel,
   res$lower.random <- sapply(x, extrVar, "ci.lb")
   res$upper.random <- sapply(x, extrVar, "ci.ub")
   #
-  res$statistic.random <- sapply(x, extrVar, "zval")
   res$df.random <- res$df.hakn <- sapply(x, extrVar, "ddf")
-  res$pval.random <- sapply(x, extrVar, "pval")
+  ci.r <- ci(res$TE.random, res$seTE.random, level = level.ma,
+             df = res$df.random, null.effect = null.effect)
+  res$statistic.random <- ci.r$statistic
+  res$pval.random <- ci.r$p
   #
   res$w.random <- rep_len(NA, len)
   res$w.random[sel] <- weights(x[[1]], type = "rowsum")
@@ -681,8 +685,7 @@ extrUSW <- function(x, method.tau, null.effect,
       lower.common = x[[1]]$ci.lb,
       upper.common = x[[1]]$ci.ub)
     #
-    ci.c <- ci(res$TE.common - null.effect, res$seTE.common,
-         null.effect = null.effect)
+    ci.c <- ci(res$TE.common, res$seTE.common, null.effect = null.effect)
     #
     res$statistic.common <- ci.c$statistic
     res$pval.common <- ci.c$p
