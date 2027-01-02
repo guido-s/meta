@@ -139,6 +139,11 @@
 
 ### Bug fixes
 
+* The random-effects test for subgroup differences is unavailable for
+  interval methods with a zero subgroup standard error. Identical study
+  estimates now give exactly zero Hartung-Knapp dispersion even with
+  unequal weights (issue [#138](https://github.com/guido-s/meta/issues/138)).
+
 * `metabias()`: correct the weights for the Macaskill test to implement the
   documented FPV method rather than inverse-variance weighting (FIV method).
   The test is now restricted to `metabin()` and `metaprop()` objects and no
