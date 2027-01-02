@@ -624,22 +624,10 @@ subgroup <- function(x, tau.preset = NULL, subgroup.rma,
   #
   Q.b.common <- metagen(TE.common.w, seTE.common.w, method.tau = "DL")$Q
   #
-  if (is.matrix(seTE.random.w)) {
-    n.random <- ncol(seTE.random.w)
-    Q.b.random <- rep(NA, n.random)
-    names(Q.b.random) <- colnames(seTE.random.w)
-    #
-    for (i in seq_len(n.random)) {
-      Q.b.random[i] <-
-        metagen(TE.random.w, seTE.random.w[, i],
-                method.tau = "DL")$Q
-    }
-  }
-  else {
-    n.random <- 1
-    Q.b.random <-
-      metagen(TE.random.w, seTE.random.w, method.tau = "DL")$Q
-  }
+  se.random <- as.matrix(seTE.random.w)
+  n.random <- ncol(se.random)
+  Q.b.random <- rep(NA_real_, n.random)
+  names(Q.b.random) <- colnames(se.random)
   #
   df.Q.b <- NA
   df.Q.b.common <- NA
@@ -653,21 +641,25 @@ subgroup <- function(x, tau.preset = NULL, subgroup.rma,
     df.Q.b.common <- df.Q.b
     pval.Q.b.common <- pvalQ(Q.b.common, df.Q.b.common)
     #
-    if (n.random > 1) {
-      pval.Q.b.random <- vector("numeric", n.random)
-      df.Q.b.random <- vector("list", n.random)
-      for (i in seq_len(n.random)) {
-        df.Q.b.random[[i]] <- df.Q.b
-        pval.Q.b.random[i] <- pvalQ(Q.b.random[i], df.Q.b.random[[i]])
+    # A zero SE has no finite inverse-variance weight. Passing it to
+    # metagen() would silently change which subgroups are compared.
+    df.Q.b.random <- pval.Q.b.random <- Q.b.random
+    for (i in seq_len(n.random)) {
+      if (any(se.random[, i] == 0, na.rm = TRUE)) {
+        if (replaceNULL(x$warn, gs("warn")))
+          warning("Cannot test for subgroup differences (", methci[i],
+                  ") because a subgroup has zero standard error.",
+                  call. = FALSE)
+        next
       }
       #
-      names(df.Q.b.random) <- names(pval.Q.b.random) <-
-        colnames(seTE.random.w)
+      test.i <- metagen(TE.random.w, se.random[, i], method.tau = "DL")
+      Q.b.random[i] <- test.i$Q
+      df.Q.b.random[i] <- test.i$df.Q
+      pval.Q.b.random[i] <- test.i$pval.Q
     }
-    else {
-      df.Q.b.random <- df.Q.b
-      pval.Q.b.random <- pvalQ(Q.b.random, df.Q.b.random)
-    }
+    if (n.random > 1)
+      df.Q.b.random <- as.list(df.Q.b.random)
   }
   
   

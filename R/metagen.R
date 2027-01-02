@@ -2365,7 +2365,13 @@ metagen <- function(TE, seTE, studlab,
         w.random <- 1 / (seTE^2 + tau2.calc)
         w.random[!include.ma] <- 0
         #
-        TE.random   <- weighted.mean(TE, w.random, na.rm = TRUE)
+        # Keep identical effects exact so that rounding the weighted mean
+        # cannot introduce spurious Hartung-Knapp dispersion.
+        TE.incl <- TE[include.ma]
+        TE.random <- if (k > 1 && all(TE.incl == TE.incl[1]))
+          unname(TE.incl[1])
+        else
+          weighted.mean(TE, w.random, na.rm = TRUE)
         seTE.random <- sqrt(1 / sum(w.random, na.rm = TRUE))
         #
         seTE.classic <- seTE.random
@@ -2389,7 +2395,7 @@ metagen <- function(TE, seTE, studlab,
         df.hakn <- k - 1
         #
         q <- 1 / (k - 1) *
-          sum(w.random[include.ma] * (TE[include.ma] - TE.random)^2)
+          sum(w.random[include.ma] * (TE.incl - TE.random)^2)
         #
         seTE.hakn.ci <- seTE.hakn.adhoc.ci <-
           seTE.hakn.pi <- seTE.hakn.adhoc.pi <-
